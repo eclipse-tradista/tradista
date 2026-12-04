@@ -1,7 +1,7 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 # Resolve script directory
-SCRIPT_HOME=$(dirname "$(readlink -f $0)")
+SCRIPT_HOME=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 
 export TRADISTA_VERSION="$(cat "$SCRIPT_HOME/tradista-version.txt")"
 

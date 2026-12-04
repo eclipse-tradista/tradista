@@ -28,6 +28,11 @@
 				<exclude>org.openjfx:javafx-media:jar:mac</exclude>
 				<exclude>org.openjfx:javafx-fxml:jar:mac</exclude>
 				<exclude>org.openjfx:javafx-graphics:jar:mac</exclude>
+				<exclude>org.openjfx:javafx-base:jar:mac-aarch64</exclude>
+				<exclude>org.openjfx:javafx-controls:jar:mac-aarch64</exclude>
+				<exclude>org.openjfx:javafx-media:jar:mac-aarch64</exclude>
+				<exclude>org.openjfx:javafx-fxml:jar:mac-aarch64</exclude>
+				<exclude>org.openjfx:javafx-graphics:jar:mac-aarch64</exclude>
 			</excludes>
 			<unpack>false</unpack>
 			<scope>runtime</scope>
@@ -70,6 +75,18 @@
 			<outputDirectory>lib/javafx/mac</outputDirectory>
 		</dependencySet>
 		<dependencySet>
+			<includes>
+				<include>org.openjfx:javafx-base:jar:mac-aarch64</include>
+				<include>org.openjfx:javafx-controls:jar:mac-aarch64</include>
+				<include>org.openjfx:javafx-media:jar:mac-aarch64</include>
+				<include>org.openjfx:javafx-fxml:jar:mac-aarch64</include>
+				<include>org.openjfx:javafx-graphics:jar:mac-aarch64</include>
+			</includes>
+			<unpack>false</unpack>
+			<scope>runtime</scope>
+			<outputDirectory>lib/javafx/mac-aarch64</outputDirectory>
+		</dependencySet>
+		<dependencySet>
 			<excludes>
 				<exclude>org.openjfx:javafx-base</exclude>
 				<exclude>org.openjfx:javafx-controls</exclude>
@@ -96,6 +113,14 @@
 			<includes>
 				<include>*.sh</include>
 				<include>*.command</include>
+			</includes>
+			<lineEnding>unix</lineEnding>
+			<fileMode>0755</fileMode>
+		</fileSet>
+		<fileSet>
+			<directory>src/main/resources/scripts</directory>
+			<outputDirectory></outputDirectory>
+			<includes>
 				<include>*.bat</include>
 			</includes>
 		</fileSet>
