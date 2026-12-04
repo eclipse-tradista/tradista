@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check DERBY_HOME
 if [ -z "$DERBY_HOME" ]; then
@@ -6,7 +6,7 @@ if [ -z "$DERBY_HOME" ]; then
   exit 1
 fi
 
-SCRIPT_HOME=$(dirname "$(readlink -f $0)")
+SCRIPT_HOME=$(dirname "$(readlink -f "$0")")
 
 echo "Executing drop commands..."
 sh "$DERBY_HOME/bin/ij" "$SCRIPT_HOME/dropCommands.txt"

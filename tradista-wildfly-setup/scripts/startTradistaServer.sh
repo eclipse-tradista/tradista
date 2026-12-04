@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check WILDFLY_HOME
 if [ -z "$WILDFLY_HOME" ]; then

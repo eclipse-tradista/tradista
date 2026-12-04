@@ -1,0 +1,7 @@
+# Enforce LF for Unix shell scripts and macOS command scripts
+*.sh text eol=lf
+*.command text eol=lf
+
+# Enforce CRLF for Windows batch scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
