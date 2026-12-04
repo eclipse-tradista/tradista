@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check WILDFLY_HOME
 if [ -z "$WILDFLY_HOME" ]; then
@@ -6,4 +6,4 @@ if [ -z "$WILDFLY_HOME" ]; then
   exit 1
 fi
 
-sh "$WILDFLY_HOME\bin\jboss-cli.sh" --connect --command=:shutdown
+sh "$WILDFLY_HOME/bin/jboss-cli.sh" --connect --command=:shutdown

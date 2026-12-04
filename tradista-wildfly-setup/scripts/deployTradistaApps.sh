@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check WILDFLY_HOME
 if [ -z "$WILDFLY_HOME" ]; then
@@ -6,11 +6,11 @@ if [ -z "$WILDFLY_HOME" ]; then
   exit 1
 fi
 
+# Resolve script directory
+SCRIPT_HOME=$(dirname "$(readlink -f "$0")")
+
 # Get the Tradista version
 source "$SCRIPT_HOME/../../tradista-scripts-common/env/tradista-env.sh"
-
-# Resolve script directory
-SCRIPT_HOME=$(dirname "$(readlink -f $0)")
 
 DEPLOYMENTS_DIR="$WILDFLY_HOME/standalone/deployments"
 

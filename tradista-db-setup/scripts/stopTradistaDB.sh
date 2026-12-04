@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check DERBY_HOME
 if [ -z "$DERBY_HOME" ]; then

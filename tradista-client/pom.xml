@@ -42,8 +42,15 @@
 						<configuration>
 							<target>
 								<zip
-									destfile="${project.build.directory}/${project.build.finalName}.zip"
-									basedir="${project.build.directory}/${project.build.finalName}-bin/${project.build.finalName}" />
+									destfile="${project.build.directory}/${project.build.finalName}.zip">
+									<zipfileset
+										dir="${project.build.directory}/${project.build.finalName}-bin/${project.build.finalName}"
+										includes="**/*.sh,**/*.command"
+										filemode="755" />
+									<zipfileset
+										dir="${project.build.directory}/${project.build.finalName}-bin/${project.build.finalName}"
+										excludes="**/*.sh,**/*.command" />
+								</zip>
 							</target>
 						</configuration>
 					</execution>
