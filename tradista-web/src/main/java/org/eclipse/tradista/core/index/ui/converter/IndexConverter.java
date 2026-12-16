@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.index.ui.converter;
 import java.io.Serializable;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.index.model.Index;
 import org.eclipse.tradista.core.index.service.IndexBusinessDelegate;
 
@@ -49,8 +50,8 @@ public class IndexConverter implements Serializable, Converter<Index> {
 		Index index = null;
 		try {
 			index = indexBusinessDelegate.getIndexByName(value);
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert index %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert index %s", value), te);
 		}
 		return index;
 	}

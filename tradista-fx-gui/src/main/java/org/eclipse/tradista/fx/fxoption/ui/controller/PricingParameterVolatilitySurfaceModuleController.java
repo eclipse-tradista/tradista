@@ -198,8 +198,8 @@ public class PricingParameterVolatilitySurfaceModuleController extends TradistaC
 			fxVolatilitySurfacePrimaryCurrencyComboBox.getSelectionModel().clearSelection();
 			fxVolatilitySurfaceQuoteCurrencyComboBox.getSelectionModel().clearSelection();
 			fxVolatilitySurfaceTable.getSelectionModel().clearSelection();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

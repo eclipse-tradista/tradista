@@ -1,6 +1,7 @@
 package org.eclipse.tradista.core.common.ui.view;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.util.ClientUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
@@ -34,11 +35,13 @@ public class TradistaAlert extends Alert {
 		if (style == null) {
 			try {
 				style = new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle();
-			} catch (TradistaBusinessException _) {
-				// Not expected here.
+			} catch (TradistaBusinessException | TradistaTechnicalException _) {
+				// Not expected here; fall back to default dialog styling if configuration is unavailable.
 			}
 		}
-		getDialogPane().getStylesheets().add("/" + style + "Style.css");
+		if (style != null) {
+			getDialogPane().getStylesheets().add("/" + style + "Style.css");
+		}
 		getDialogPane().getStyleClass().add("root");
 		TradistaGUIUtil.resizeComponents(getDialogPane().getScene().getWindow());
 	}

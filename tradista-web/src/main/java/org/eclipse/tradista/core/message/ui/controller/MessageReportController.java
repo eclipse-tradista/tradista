@@ -225,9 +225,9 @@ public class MessageReportController implements Serializable {
 			if (messages != null) {
 				messages = new ArrayList<>(messages);
 			}
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage("msg",
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 
@@ -286,9 +286,9 @@ public class MessageReportController implements Serializable {
 		try {
 			availableActions = workflowBusinessDelegate.getAvailableActionsFromStatus(selectedMsg.getWorkflow(),
 					selectedMsg.getStatus());
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage("msg",
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 
 		// For now, we hard code the authorized action to "RETRY" and "SEND" but the

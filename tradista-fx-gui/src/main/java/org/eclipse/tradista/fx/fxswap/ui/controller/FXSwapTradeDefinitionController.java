@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.cashflow.model.CashFlow;
 import org.eclipse.tradista.core.cashflow.ui.controller.CashFlowProperty;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaTradeBookingController;
 import org.eclipse.tradista.core.common.ui.publisher.TradistaPublisher;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
@@ -535,23 +536,23 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(amountOneSpot.getText(), "Spot Amount One");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(amountTwoSpot.getText(), "Spot Amount Two");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(amountOneForward.getText(), "Forward Amount One");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(amountTwoForward.getText(), "Forward Amount Two");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());
@@ -574,8 +575,8 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 
 				trade.setId(fxSwapTradeBusinessDelegate.saveFXSwapTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -597,9 +598,9 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 				trade.setId(0);
 				trade.setId(fxSwapTradeBusinessDelegate.saveFXSwapTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				trade.setId(oldTradeId);
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -626,8 +627,8 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 						String.format("The %s trade %s was not found.", FXSwapTrade.FX_SWAP, load.getText()));
 			}
 			load(fxSwapTrade);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -664,8 +665,8 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 						FXCollections.observableArrayList(CashFlowProperty.toCashFlowPropertyList(cashFlows)));
 				generate.setText("Refresh");
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -727,8 +728,8 @@ public class FXSwapTradeDefinitionController extends TradistaTradeBookingControl
 									pricingDate.getValue(), pricingMeasure.getValue(), pricingMethod.getValue())
 							.toString());
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

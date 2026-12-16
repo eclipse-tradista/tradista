@@ -240,8 +240,8 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(notional.getText(), "Notional");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

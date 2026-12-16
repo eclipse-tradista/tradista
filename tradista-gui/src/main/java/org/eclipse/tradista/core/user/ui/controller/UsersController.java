@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.user.ui.controller;
 import java.util.Optional;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaControllerAdapter;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
@@ -115,8 +116,8 @@ public class UsersController extends TradistaControllerAdapter {
 				user.setId(userBusinessDelegate.saveUser(user));
 				load(user);
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -163,11 +164,11 @@ public class UsersController extends TradistaControllerAdapter {
 				login.setText(user.getLogin());
 				copyButton.setDisable(false);
 			}
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			if (oldUserId != 0) {
 				user.setId(oldUserId);
 			}
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -179,8 +180,8 @@ public class UsersController extends TradistaControllerAdapter {
 				throw new TradistaBusinessException("Please select a user.");
 			}
 			load(userComboBox.getValue());
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

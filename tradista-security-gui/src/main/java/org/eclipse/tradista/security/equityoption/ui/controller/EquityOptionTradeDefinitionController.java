@@ -744,8 +744,8 @@ public class EquityOptionTradeDefinitionController extends TradistaTradeBookingC
 					trade.getUnderlying().setId(existingTrade.getUnderlying().getId());
 				}
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -878,8 +878,8 @@ public class EquityOptionTradeDefinitionController extends TradistaTradeBookingC
 					pricerBusinessDelegate.calculate(trade, pricingParameter.getValue(), pricingCurrency.getValue(),
 							pricingDate.getValue(), pricingMeasure.getValue(), pricingMethod.getValue())));
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -905,8 +905,8 @@ public class EquityOptionTradeDefinitionController extends TradistaTradeBookingC
 						String.format("The %s trade %s was not found.", EquityOption.EQUITY_OPTION, load.getText()));
 			}
 			load(equityOptionTrade);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -1008,23 +1008,23 @@ public class EquityOptionTradeDefinitionController extends TradistaTradeBookingC
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(premium.getText(), "Premium");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(underlyingPrice.getText(), "Underlying Price");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(underlyingQuantity.getText(), "Underlying Quantity");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(quantity.getText(), "Quantity");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			if (!settlementDateOffset.getText().isEmpty()) {

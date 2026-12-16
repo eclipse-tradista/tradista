@@ -10,6 +10,7 @@ import org.eclipse.tradista.ai.analysis.service.BookAnalysisBusinessDelegate;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.ColorUtil;
 
 import jakarta.annotation.PostConstruct;
@@ -100,9 +101,9 @@ public class BookController implements Serializable {
 	public void loadBook() throws TradistaBusinessException {
 		try {
 			refresh(bookBusinessDelegate.getBookByNameAndPoId("Demo Book", 2));
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 
@@ -124,9 +125,9 @@ public class BookController implements Serializable {
 
 		try {
 			bookContent = bookBusinessDelegate.getBookContent(book.getId());
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 
 		if (bookContent != null && !bookContent.isEmpty()) {
@@ -168,9 +169,9 @@ public class BookController implements Serializable {
 			} else {
 				analysisResult = "No book selected.";
 			}
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 

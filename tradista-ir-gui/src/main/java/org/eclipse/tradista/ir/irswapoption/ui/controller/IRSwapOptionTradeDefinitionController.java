@@ -10,6 +10,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.book.ui.controller.TradistaBookPieChart;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaTradeBookingController;
 import org.eclipse.tradista.core.common.ui.publisher.TradistaPublisher;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
@@ -719,8 +720,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 					trade.getUnderlying().setId(existingTrade.getUnderlying().getId());
 				}
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -787,8 +788,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 						IRSwapOptionTrade.IR_SWAP_OPTION, load.getText()));
 			}
 			load(irSwapOptionTrade);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -992,8 +993,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 					pricerBusinessDelegate.calculate(trade, pricingParameter.getValue(), pricingCurrency.getValue(),
 							pricingDate.getValue(), pricingMeasure.getValue(), pricingMethod.getValue())));
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -1055,26 +1056,26 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(premium.getText(), "Premium");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(notionalAmount.getText(), "Notional Amount");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (interestsToPayFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(fixedInterestRate.getText(), "Payment Fixed Interest Rate");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		if (settlementType.getValue().equals(SettlementType.CASH)) {
 			try {
 				TradistaGUIUtil.checkAmount(cashSettlementAmount.getText(), "Cash Settlement");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		try {
@@ -1087,20 +1088,20 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 		}
 		try {
 			TradistaGUIUtil.checkAmount(strike.getText(), "Strike");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!interestsToPayFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(paymentSpread.getText(), "Payment Spread");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		try {
 			TradistaGUIUtil.checkAmount(receptionSpread.getText(), "Reception Spread");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

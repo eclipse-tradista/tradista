@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.marketdata.ui.converter;
 import java.io.Serializable;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.service.QuoteBusinessDelegate;
 
@@ -48,8 +49,8 @@ public class QuoteSetConverter implements Serializable, Converter<QuoteSet> {
 	public QuoteSet getAsObject(FacesContext context, UIComponent component, String value) {
 		try {
 			return quoteBusinessDelegate.getQuoteSetByName(value);
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert quote set %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert quote set %s", value), te);
 		}
 	}
 

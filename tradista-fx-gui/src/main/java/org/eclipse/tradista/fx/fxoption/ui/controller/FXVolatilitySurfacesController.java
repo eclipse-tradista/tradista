@@ -167,8 +167,8 @@ public class FXVolatilitySurfacesController extends TradistaVolatilitySurfaceCon
 			try {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), VOLATILITY);
 				t.getTableView().getItems().get(t.getTablePosition().getRow()).setZAxis(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			pointsTable.refresh();
@@ -217,8 +217,8 @@ public class FXVolatilitySurfacesController extends TradistaVolatilitySurfaceCon
 				List<SurfacePointProperty> properties = null;
 				try {
 					properties = buildTableContent(surf.getPoints());
-				} catch (TradistaBusinessException tbe) {
-					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+				} catch (TradistaBusinessException | TradistaTechnicalException te) {
+					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 					alert.showAndWait();
 				}
 

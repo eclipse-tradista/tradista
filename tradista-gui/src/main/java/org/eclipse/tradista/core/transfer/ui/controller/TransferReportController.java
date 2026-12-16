@@ -297,8 +297,8 @@ public class TransferReportController extends TradistaControllerAdapter {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR,
 						String.format("The transfer id: %s is incorrect.", idTextField.getText()));
 				alert.showAndWait();
-			} catch (TradistaBusinessException abe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, abe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 
@@ -387,8 +387,8 @@ public class TransferReportController extends TradistaControllerAdapter {
 			}
 			report.setItems(data);
 			report.refresh();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

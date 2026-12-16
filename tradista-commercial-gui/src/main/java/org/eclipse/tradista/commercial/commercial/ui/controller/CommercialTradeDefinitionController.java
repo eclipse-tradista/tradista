@@ -319,8 +319,8 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 		amountCol.setOnEditCommit(event -> {
 			try {
 				event.getRowValue().amountProperty().set(TradistaGUIUtil.parseAmount(event.getNewValue(), "Amount"));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 				cashFlowsTable.refresh();
 			}

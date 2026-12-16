@@ -149,8 +149,9 @@ public class ProductInventoryReportController extends TradistaControllerAdapter 
 							productComboBox.setItems(FXCollections.emptyObservableList());
 						}
 						productComboBox.getSelectionModel().selectFirst();
-					} catch (TradistaBusinessException _) {
-						// Cannot happen here.
+					} catch (TradistaBusinessException | TradistaTechnicalException te) {
+						TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
+						alert.showAndWait();
 					}
 				}
 			}
@@ -210,8 +211,8 @@ public class ProductInventoryReportController extends TradistaControllerAdapter 
 			report.setItems(data);
 			report.refresh();
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

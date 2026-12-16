@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.common.ui.view.TradistaDialog;
@@ -141,8 +142,8 @@ public class EquityOptionVolatilitySurfaceCreatorDialog extends TradistaDialog<E
 					selectedStrikePriceRatios.getItems()
 							.add(new StrikeProperty(TradistaGUIUtil.formatAmount(strikePriceRatio)));
 				}
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 
 			}
@@ -161,8 +162,8 @@ public class EquityOptionVolatilitySurfaceCreatorDialog extends TradistaDialog<E
 					surface.setStrikes(EquityOptionVolatilitySurfacesController
 							.toStrikeList(selectedStrikePriceRatios.getItems()));
 					return surface;
-				} catch (TradistaBusinessException tbe) {
-					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+				} catch (TradistaBusinessException | TradistaTechnicalException te) {
+					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 					alert.showAndWait();
 				}
 			}

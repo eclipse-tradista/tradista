@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.faces.component.UIComponent;
@@ -53,8 +54,8 @@ public class BookConverter implements Serializable, Converter<Book> {
 		Book book = null;
 		try {
 			book = bookBusinessDelegate.getBookById(Long.parseLong(value));
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert book %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert book %s", value), te);
 		} catch (NumberFormatException nfe) {
 			throw new ConverterException(String.format("Invalid book identifier %s", value), nfe);
 		}

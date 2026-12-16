@@ -15,6 +15,7 @@ import org.eclipse.tradista.ai.analysis.service.CollateralOptimizationBusinessDe
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.ColorUtil;
 import org.eclipse.tradista.core.inventory.model.ProductInventory;
 import org.eclipse.tradista.core.processingorgdefaults.service.ProcessingOrgDefaultsBusinessDelegate;
@@ -625,9 +626,9 @@ public class GCRepoCollateralController implements Serializable {
 				updateSecuryQuoteNames();
 			}
 
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(COL_MSG,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 
@@ -733,9 +734,9 @@ public class GCRepoCollateralController implements Serializable {
 							.setLabels(labels))
 					.setOptions(new DoughnutOptions().setMaintainAspectRatio(Boolean.FALSE)).toJson();
 
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(COL_MSG,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 
@@ -873,9 +874,9 @@ public class GCRepoCollateralController implements Serializable {
 				FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
 						"AI Optimization completed successfully."));
 			}
-		} catch (TradistaBusinessException e) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error",
-					"AI Optimization failed: " + e.getMessage()));
+					"AI Optimization failed: " + te.getMessage()));
 		}
 	}
 }

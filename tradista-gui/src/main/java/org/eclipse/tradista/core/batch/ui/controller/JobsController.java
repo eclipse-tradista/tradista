@@ -233,8 +233,8 @@ public class JobsController extends TradistaControllerAdapter {
 			copyButton.setDisable(false);
 			runButton.setDisable(false);
 			deleteButton.setDisable(false);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -245,8 +245,8 @@ public class JobsController extends TradistaControllerAdapter {
 			batchBusinessDelegate.runJobInstance(jobInstance, po);
 			Thread.sleep(1000);
 			refreshJobExecutionTable();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		} catch (InterruptedException _) {
 			Thread.currentThread().interrupt();
@@ -257,8 +257,8 @@ public class JobsController extends TradistaControllerAdapter {
 	protected void stop(String jobExecutionId) {
 		try {
 			batchBusinessDelegate.stopJobExecution(jobExecutionId);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -281,8 +281,8 @@ public class JobsController extends TradistaControllerAdapter {
 				batchBusinessDelegate.saveJobInstance(currentJobInstance);
 			}
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -339,8 +339,8 @@ public class JobsController extends TradistaControllerAdapter {
 				currentJobInstance = batchBusinessDelegate.getJobInstanceByNameAndPo(copyJobInstanceName,
 						selectedPo != null ? selectedPo.getShortName() : null);
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -353,8 +353,8 @@ public class JobsController extends TradistaControllerAdapter {
 			ObservableList<JobExecutionProperty> data = buildJobExecutionsTableContent(jobExecutions);
 			jobExecutionsTable.setItems(data);
 			jobExecutionsTable.refresh();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -375,8 +375,8 @@ public class JobsController extends TradistaControllerAdapter {
 				batchBusinessDelegate.runJobInstance(currentJobInstance.getName(),
 						TradistaModelUtil.getPoShortName(currentJobInstance));
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -999,8 +999,8 @@ public class JobsController extends TradistaControllerAdapter {
 				jobExecutions = batchBusinessDelegate.getJobExecutions(jobExecutionDate.getValue(), po);
 				ObservableList<JobExecutionProperty> data = buildJobExecutionsTableContent(jobExecutions);
 				jobExecutionsTable.setItems(data);
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		});

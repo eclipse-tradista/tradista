@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.messaging.model.MessagingEventSubscription;
 import org.eclipse.tradista.core.common.messaging.model.MessagingFilter;
 import org.eclipse.tradista.core.common.messaging.model.MessagingListener;
@@ -127,8 +128,8 @@ public class MessagingConfigurationController implements Serializable {
 			newListenerPollerMaxMessages = 20;
 			newListenerEnabled = true;
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -146,8 +147,8 @@ public class MessagingConfigurationController implements Serializable {
 			}
 			refreshData();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -160,8 +161,8 @@ public class MessagingConfigurationController implements Serializable {
 			delegate.saveListener(listener);
 			refreshData();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -176,8 +177,8 @@ public class MessagingConfigurationController implements Serializable {
 			initSubscriptionPickList();
 			initFilterAssignmentPickList();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -204,8 +205,8 @@ public class MessagingConfigurationController implements Serializable {
 			newFilterName = null;
 			newFilterClassName = null;
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -219,8 +220,8 @@ public class MessagingConfigurationController implements Serializable {
 			refreshData();
 			initFilterAssignmentPickList();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -284,8 +285,8 @@ public class MessagingConfigurationController implements Serializable {
 			delegate.saveListener(filterAssignmentListener);
 			refreshData();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 
@@ -345,8 +346,8 @@ public class MessagingConfigurationController implements Serializable {
 			delegate.saveSubscriptions(selectedEventType, listenerIds);
 			refreshData();
 			addInfoMessage(RESTART_SERVER_MSG);
-		} catch (TradistaBusinessException e) {
-			addErrorMessage(e.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			addErrorMessage(te.getMessage());
 		}
 	}
 

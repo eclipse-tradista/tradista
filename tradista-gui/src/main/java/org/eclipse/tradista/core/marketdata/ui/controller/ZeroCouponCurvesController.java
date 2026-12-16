@@ -123,8 +123,8 @@ public class ZeroCouponCurvesController extends TradistaGenerableCurveController
 			try {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Rate");
 				t.getTableView().getItems().get(t.getTablePosition().getRow()).setRate(t.getNewValue());
-			} catch (TradistaBusinessException abe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, abe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			pointsTable.refresh();
