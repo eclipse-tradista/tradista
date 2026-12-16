@@ -38,7 +38,8 @@ public class TradistaChoiceDialog<T> extends ChoiceDialog<T> {
 					"/" + new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle()
 							+ "Style.css");
 		} catch (TradistaBusinessException | TradistaTechnicalException _) {
-			// Not expected here; fall back to default dialog styling if configuration is unavailable.
+			// Not expected here; fall back to default dialog styling if configuration is
+			// unavailable.
 		}
 		getDialogPane().getStyleClass().add("root");
 		TradistaGUIUtil.resizeComponents(getDialogPane().getScene().getWindow());
@@ -53,7 +54,8 @@ public class TradistaChoiceDialog<T> extends ChoiceDialog<T> {
 					"/" + new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle()
 							+ "Style.css");
 		} catch (TradistaBusinessException | TradistaTechnicalException _) {
-			// Not expected here; fall back to default dialog styling if configuration is unavailable.
+			// Not expected here; fall back to default dialog styling if configuration is
+			// unavailable.
 		}
 		getDialogPane().getStyleClass().add("root");
 		TradistaGUIUtil.resizeComponents(getDialogPane().getScene().getWindow());

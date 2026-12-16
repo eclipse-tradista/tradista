@@ -56,15 +56,28 @@ public class TradeServiceBean implements TradeService {
 		currencyBusinessDelegate = new CurrencyBusinessDelegate();
 	}
 
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	@Override
 	public List<Trade<? extends Product>> getTradesByCreationDate(LocalDate creationDate) {
 		return TradeSQL.getTradesByCreationDate(creationDate);
 	}
 
 	@Override
+	public Set<Trade<? extends Product>> getTradesSetByCreationDate(LocalDate creationDate) {
+		return TradeSQL.getTradesSetByCreationDate(creationDate);
+	}
+
+	@Deprecated(forRemoval = true, since = "3.4.0")
+	@Override
 	public List<Trade<? extends Product>> getTradesByDates(LocalDate startCreationDate, LocalDate endCreationDate,
 			LocalDate startTradeDate, LocalDate endTradeDate) {
 		return TradeSQL.getTradesByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate);
+	}
+
+	@Override
+	public Set<Trade<? extends Product>> getTradesSetByDates(LocalDate startCreationDate, LocalDate endCreationDate,
+			LocalDate startTradeDate, LocalDate endTradeDate) {
+		return TradeSQL.getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate);
 	}
 
 	@Override
@@ -82,9 +95,15 @@ public class TradeServiceBean implements TradeService {
 		return TradeSQL.getTrades(posDef);
 	}
 
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	@Override
 	public List<Trade<? extends Product>> getAllTrades() {
 		return TradeSQL.getAllTrades();
+	}
+
+	@Override
+	public Set<Trade<? extends Product>> getAllTradesSet() {
+		return TradeSQL.getAllTradesSet();
 	}
 
 	@Override

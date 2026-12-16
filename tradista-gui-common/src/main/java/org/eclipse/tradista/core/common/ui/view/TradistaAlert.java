@@ -36,7 +36,8 @@ public class TradistaAlert extends Alert {
 			try {
 				style = new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle();
 			} catch (TradistaBusinessException | TradistaTechnicalException _) {
-				// Not expected here; fall back to default dialog styling if configuration is unavailable.
+				// Not expected here; fall back to default dialog styling if configuration is
+				// unavailable.
 			}
 		}
 		if (style != null) {

@@ -30,9 +30,27 @@ import jakarta.ejb.Remote;
 @Remote
 public interface TradeService {
 
+	/**
+	 * @deprecated Use {@link #getTradesSetByCreationDate(LocalDate)} instead (will
+	 *             be renamed to {@code getTradesByCreationDate} once this method is
+	 *             removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	List<Trade<? extends Product>> getTradesByCreationDate(LocalDate creationDate);
 
+	Set<Trade<? extends Product>> getTradesSetByCreationDate(LocalDate creationDate);
+
+	/**
+	 * @deprecated Use
+	 *             {@link #getTradesSetByDates(LocalDate, LocalDate, LocalDate, LocalDate)}
+	 *             instead (will be renamed to {@code getTradesByDates} once this
+	 *             method is removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	List<Trade<? extends Product>> getTradesByDates(LocalDate startCreationDate, LocalDate endCreationDate,
+			LocalDate startTradeDate, LocalDate endTradeDate);
+
+	Set<Trade<? extends Product>> getTradesSetByDates(LocalDate startCreationDate, LocalDate endCreationDate,
 			LocalDate startTradeDate, LocalDate endTradeDate);
 
 	Trade<? extends Product> getTradeById(long id);
@@ -45,5 +63,12 @@ public interface TradeService {
 
 	void checkTradeBasics(Trade<?> trade, boolean checkCurrency) throws TradistaBusinessException;
 
+	/**
+	 * @deprecated Use {@link #getAllTradesSet()} instead (will be renamed to
+	 *             {@code getAllTrades} once this method is removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	List<Trade<? extends Product>> getAllTrades();
+
+	Set<Trade<? extends Product>> getAllTradesSet();
 }

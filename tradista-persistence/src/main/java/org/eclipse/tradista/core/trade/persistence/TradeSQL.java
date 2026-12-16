@@ -120,8 +120,19 @@ public class TradeSQL {
 		return TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, TRADE_TABLE, FIELDS_FOR_UPDATE);
 	}
 
+	/**
+	 * @deprecated Use {@link #getTradesSetByCreationDate(LocalDate)} instead (will
+	 *             be renamed to {@code getTradesByCreationDate} once this method is
+	 *             removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public static List<Trade<? extends Product>> getTradesByCreationDate(LocalDate creationDate) {
-		List<Trade<? extends Product>> trades = null;
+		Set<Trade<? extends Product>> trades = getTradesSetByCreationDate(creationDate);
+		return trades == null ? null : new ArrayList<>(trades);
+	}
+
+	public static Set<Trade<? extends Product>> getTradesSetByCreationDate(LocalDate creationDate) {
+		Set<Trade<? extends Product>> trades = null;
 		StringBuilder query = new StringBuilder(SELECT_QUERY);
 		if (creationDate != null) {
 			TradistaDBUtil.addFilter(query, CREATION_TIME_FIELD, creationDate.atStartOfDay(), true);
@@ -157,7 +168,7 @@ public class TradeSQL {
 						trade.setStatus(StatusSQL.getStatusById(statusId));
 					}
 					if (trades == null) {
-						trades = new ArrayList<>();
+						trades = new HashSet<>();
 					}
 					trades.add(trade);
 				}
@@ -355,9 +366,21 @@ public class TradeSQL {
 				+ product.toLowerCase() + ".persistence." + product + "TradeSQL");
 	}
 
+	/**
+	 * @deprecated Use
+	 *             {@link #getTradesSetByDates(LocalDate, LocalDate, LocalDate, LocalDate)}
+	 *             instead (will be renamed to {@code getTradesByDates} once this
+	 *             method is removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public static List<Trade<? extends Product>> getTradesByDates(LocalDate minCreationDate, LocalDate maxCreationDate,
 			LocalDate minTradeDate, LocalDate maxTradeDate) {
-		List<Trade<? extends Product>> trades = new ArrayList<>();
+		return new ArrayList<>(getTradesSetByDates(minCreationDate, maxCreationDate, minTradeDate, maxTradeDate));
+	}
+
+	public static Set<Trade<? extends Product>> getTradesSetByDates(LocalDate minCreationDate,
+			LocalDate maxCreationDate, LocalDate minTradeDate, LocalDate maxTradeDate) {
+		Set<Trade<? extends Product>> trades = new HashSet<>();
 
 		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
 			StringBuilder query = new StringBuilder(SELECT_QUERY);
@@ -1177,8 +1200,17 @@ public class TradeSQL {
 		return null;
 	}
 
+	/**
+	 * @deprecated Use {@link #getAllTradesSet()} instead (will be renamed to
+	 *             {@code getAllTrades} once this method is removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public static List<Trade<? extends Product>> getAllTrades() {
 		return getTradesByDates(null, null, null, null);
+	}
+
+	public static Set<Trade<? extends Product>> getAllTradesSet() {
+		return getTradesSetByDates(null, null, null, null);
 	}
 
 }
