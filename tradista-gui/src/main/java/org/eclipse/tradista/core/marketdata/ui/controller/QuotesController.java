@@ -196,8 +196,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Bid");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setBid(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -208,8 +208,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Ask");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setAsk(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -220,8 +220,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Open");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setOpen(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -232,8 +232,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Close");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setClose(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -244,8 +244,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "High");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setHigh(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -256,8 +256,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Low");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setLow(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();
@@ -268,8 +268,8 @@ public class QuotesController extends TradistaControllerAdapter {
 				TradistaGUIUtil.parseAmount(t.getNewValue(), "Last");
 				QuoteProperty qp = t.getTableView().getItems().get(t.getTablePosition().getRow());
 				qp.setLast(t.getNewValue());
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 			quotesTable.refresh();

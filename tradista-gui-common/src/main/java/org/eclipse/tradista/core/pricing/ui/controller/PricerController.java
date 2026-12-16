@@ -3,9 +3,11 @@ package org.eclipse.tradista.core.pricing.ui.controller;
 import java.io.IOException;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaController;
 import org.eclipse.tradista.core.common.ui.controller.TradistaControllerAdapter;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
+import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.pricing.pricer.Pricer;
@@ -17,6 +19,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -77,8 +80,9 @@ public class PricerController extends TradistaControllerAdapter implements Tradi
 		try {
 			Pricer pricer = new PricerBusinessDelegate().getPricer("FX", pricingParameter.getValue());
 			TradistaGUIUtil.fillComboBox(pricer.getPricerMeasures(), pricingMeasure);
-		} catch (TradistaBusinessException tbe) {
-			// Will never happen in this case.
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
+			alert.showAndWait();
 		}
 
 		pricingMeasure.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<PricerMeasure>() {
@@ -94,8 +98,9 @@ public class PricerController extends TradistaControllerAdapter implements Tradi
 		try {
 			Pricer pricer = new PricerBusinessDelegate().getPricer(productType, pricingParameter.getValue());
 			TradistaGUIUtil.fillComboBox(pricer.getPricerMeasures(), pricingMeasure);
-		} catch (TradistaBusinessException tbe) {
-			// Will never happen in this case.
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
+			alert.showAndWait();
 		}
 	}
 

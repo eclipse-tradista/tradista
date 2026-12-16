@@ -15,6 +15,7 @@ import java.util.TreeSet;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.ColorUtil;
 import org.eclipse.tradista.core.inventory.model.ProductInventory;
 import org.eclipse.tradista.core.productinventory.service.ProductInventoryBusinessDelegate;
@@ -93,9 +94,9 @@ public class InventoryController implements Serializable {
 			book = bookBusinessDelegate.getBookByNameAndPoId("Demo Book", 2);
 			inventory = productInventoryBusinessDelegate.getProductInventories(LocalDate.now(),
 					LocalDate.now().plusDays(6), "Equity", 0, book.getId(), false);
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 
 		if (inventory != null && !inventory.isEmpty()) {

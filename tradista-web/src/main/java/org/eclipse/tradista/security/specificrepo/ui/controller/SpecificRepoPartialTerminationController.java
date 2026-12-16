@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.security.repo.ui.controller.PartialTermination;
 import org.eclipse.tradista.security.specificrepo.model.SpecificRepoTrade;
 import org.eclipse.tradista.security.specificrepo.service.SpecificRepoTradeBusinessDelegate;
@@ -61,9 +62,9 @@ public class SpecificRepoPartialTerminationController implements Serializable {
 					partialTerminations = null;
 				}
 			}
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
-					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
 

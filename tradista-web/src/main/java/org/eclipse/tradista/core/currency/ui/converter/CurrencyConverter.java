@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.currency.ui.converter;
 import java.io.Serializable;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
 
@@ -49,8 +50,8 @@ public class CurrencyConverter implements Serializable, Converter<Currency> {
 		Currency currency = null;
 		try {
 			currency = currencyBusinessDelegate.getCurrencyByIsoCode(value);
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert currency %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert currency %s", value), te);
 		}
 		return currency;
 	}

@@ -110,8 +110,8 @@ public class TradeReportController extends TradistaControllerAdapter {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR,
 						String.format("The trade id: %s is incorrect.", idTextField.getText()));
 				alert.showAndWait();
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 
@@ -155,8 +155,8 @@ public class TradeReportController extends TradistaControllerAdapter {
 			}
 			report.setItems(data);
 			report.refresh();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

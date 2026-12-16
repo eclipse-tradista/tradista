@@ -900,27 +900,27 @@ public class IRSwapTradeDefinitionController extends TradistaTradeBookingControl
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(notionalAmount.getText(), "Notional Amount");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 
 		if (interestsToPayFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(fixedInterestRate.getText(), "Payment Fixed Interest Rate");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		} else {
 			try {
 				TradistaGUIUtil.checkAmount(paymentSpread.getText(), "Payment Spread");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		try {
 			TradistaGUIUtil.checkAmount(receptionSpread.getText(), "Reception Spread");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

@@ -700,18 +700,18 @@ public class FXOptionTradeDefinitionController extends TradistaTradeBookingContr
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(premium.getText(), "Premium");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(amountOne.getText(), "Underlying's Amount One");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(amountTwo.getText(), "Underlying's Amount Two");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			if (!settlementDateOffset.getText().isEmpty()) {

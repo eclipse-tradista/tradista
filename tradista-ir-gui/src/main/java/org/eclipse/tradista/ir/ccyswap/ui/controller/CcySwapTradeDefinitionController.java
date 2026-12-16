@@ -1020,32 +1020,32 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(notionalAmountOne.getText(), "Notional Amount One");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(notionalAmountTwo.getText(), "Notional Amount Two");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (interestsToPayFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(fixedInterestRate.getText(), "Payment Fixed Interest Rate");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		if (!interestsToPayFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(paymentSpread.getText(), "Payment Spread");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 		try {
 			TradistaGUIUtil.checkAmount(receptionSpread.getText(), "Reception Spread");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

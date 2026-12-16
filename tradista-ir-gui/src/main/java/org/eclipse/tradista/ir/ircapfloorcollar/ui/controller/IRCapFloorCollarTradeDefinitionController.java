@@ -11,6 +11,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.book.ui.controller.TradistaBookPieChart;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaTradeBookingController;
 import org.eclipse.tradista.core.common.ui.publisher.TradistaPublisher;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
@@ -487,8 +488,8 @@ public class IRCapFloorCollarTradeDefinitionController extends TradistaTradeBook
 					trade.getIrForwardTrade().setId(existingTrade.getIrForwardTrade().getId());
 				}
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -556,8 +557,8 @@ public class IRCapFloorCollarTradeDefinitionController extends TradistaTradeBook
 						IRCapFloorCollarTrade.IR_CAP_FLOOR_COLLAR, load.getText()));
 			}
 			load(irCapFloorCollarTrade);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -677,8 +678,8 @@ public class IRCapFloorCollarTradeDefinitionController extends TradistaTradeBook
 					pricerBusinessDelegate.calculate(trade, pricingParameter.getValue(), pricingCurrency.getValue(),
 							pricingDate.getValue(), pricingMeasure.getValue(), pricingMethod.getValue())));
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -737,23 +738,23 @@ public class IRCapFloorCollarTradeDefinitionController extends TradistaTradeBook
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(notionalAmount.getText(), "Notional Amount");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(premium.getText(), "Premium");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(capStrike.getText(), "Cap Strike");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		try {
 			TradistaGUIUtil.checkAmount(floorStrike.getText(), "Floor Strike");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

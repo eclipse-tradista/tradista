@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.book.ui.controller.TradistaBookPieChart;
 import org.eclipse.tradista.core.cashflow.model.CashFlow;
 import org.eclipse.tradista.core.cashflow.ui.controller.CashFlowProperty;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaTradeBookingController;
 import org.eclipse.tradista.core.common.ui.publisher.TradistaPublisher;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
@@ -554,8 +555,8 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 
 				trade.setId(loanDepositTradeBusinessDelegate.saveLoanDepositTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -578,9 +579,9 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 				trade.setId(0);
 				trade.setId(loanDepositTradeBusinessDelegate.saveLoanDepositTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
-			} catch (TradistaBusinessException tbe) {
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				trade.setId(oldTradeId);
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -607,8 +608,8 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 						String.format("The %s trade %s was not found.", LoanDepositTrade.LOAN_DEPOSIT, load.getText()));
 			}
 			load(loanDepositTrade);
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -660,8 +661,8 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 						FXCollections.observableArrayList(CashFlowProperty.toCashFlowPropertyList(cashFlows)));
 				generate.setText("Refresh");
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -744,8 +745,8 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 					pricerBusinessDelegate.calculate(trade, pricingParameter.getValue(), pricingCurrency.getValue(),
 							pricingDate.getValue(), pricingMeasure.getValue(), pricingMethod.getValue())));
 
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -802,21 +803,21 @@ public class LoanDepositTradeDefinitionController extends TradistaTradeBookingCo
 		StringBuilder errMsg = new StringBuilder();
 		try {
 			TradistaGUIUtil.checkAmount(principal.getText(), "Principal");
-		} catch (TradistaBusinessException tbe) {
-			errMsg.append(tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 
 		if (interestRateIsFixed.isSelected()) {
 			try {
 				TradistaGUIUtil.checkAmount(fixedRate.getText(), "Premium");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		} else {
 			try {
 				TradistaGUIUtil.checkAmount(spread.getText(), "Spread");
-			} catch (TradistaBusinessException tbe) {
-				errMsg.append(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				errMsg.append(te.getMessage());
 			}
 		}
 

@@ -158,8 +158,8 @@ public class PricingParameterVolatilitySurfaceModuleController extends TradistaC
 							irSwapOptionVolatilitySurfaceComboBox.getValue()));
 			irSwapOptionVolatilitySurfaceIndexComboBox.getSelectionModel().clearSelection();
 			irSwapOptionVolatilitySurfaceTable.getSelectionModel().clearSelection();
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}

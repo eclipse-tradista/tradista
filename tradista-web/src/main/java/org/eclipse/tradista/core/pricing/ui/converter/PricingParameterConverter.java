@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.pricing.ui.converter;
 import java.io.Serializable;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
 import org.eclipse.tradista.core.pricing.service.PricerBusinessDelegate;
@@ -56,8 +57,8 @@ public class PricingParameterConverter implements Serializable, Converter<Pricin
 			LegalEntity currentPo = userManager.getCurrentProcessingOrg();
 			long poId = currentPo != null ? currentPo.getId() : 0;
 			pricingParameter = pricerBusinessDelegate.getPricingParameterByNameAndPoId(value, poId);
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert index %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert index %s", value), te);
 		}
 		return pricingParameter;
 	}

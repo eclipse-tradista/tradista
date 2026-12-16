@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaControllerAdapter;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.common.util.ClientUtil;
@@ -61,7 +62,10 @@ public class UIConfigurationController extends TradistaControllerAdapter {
 		UIConfiguration uiConfiguration = null;
 		try {
 			uiConfiguration = configurationBusinessDelegate.getUIConfiguration(ClientUtil.getCurrentUser());
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
+			alert.showAndWait();
+			return;
 		}
 		decimalDigits
 				.setItems(FXCollections.observableArrayList((short) 1, (short) 2, (short) 3, (short) 4, (short) 5));
@@ -114,8 +118,8 @@ public class UIConfigurationController extends TradistaControllerAdapter {
 			uiConfiguration.setStyle(styles.getValue());
 			try {
 				configurationBusinessDelegate.saveUIConfiguration(uiConfiguration);
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -127,7 +131,10 @@ public class UIConfigurationController extends TradistaControllerAdapter {
 		UIConfiguration uiConfiguration = null;
 		try {
 			uiConfiguration = configurationBusinessDelegate.getUIConfiguration(ClientUtil.getCurrentUser());
-		} catch (TradistaBusinessException abe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
+			alert.showAndWait();
+			return;
 		}
 
 		if (uiConfiguration.getDecimalFormat().getDecimalFormatSymbols() != null) {

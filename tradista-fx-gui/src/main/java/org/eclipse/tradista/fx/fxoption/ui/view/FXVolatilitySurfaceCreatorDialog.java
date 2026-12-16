@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.common.ui.view.TradistaDialog;
@@ -135,8 +136,8 @@ public class FXVolatilitySurfaceCreatorDialog extends TradistaDialog<FXVolatilit
 						selectedDeltas.getItems().add(new DeltaProperty(addDeltaTextField.getText()));
 					}
 				}
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		});
@@ -153,8 +154,8 @@ public class FXVolatilitySurfaceCreatorDialog extends TradistaDialog<FXVolatilit
 					FXVolatilitySurface surface = new FXVolatilitySurface(nameTextField.getText(), po);
 					surface.setDeltas(FXVolatilitySurfacesController.toDeltaList(selectedDeltas.getItems()));
 					return surface;
-				} catch (TradistaBusinessException tbe) {
-					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+				} catch (TradistaBusinessException | TradistaTechnicalException te) {
+					TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 					alert.showAndWait();
 				}
 			}

@@ -3,6 +3,7 @@ package org.eclipse.tradista.security.gcrepo.ui.converter;
 import java.io.Serializable;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.security.gcrepo.model.GCBasket;
 import org.eclipse.tradista.security.gcrepo.service.GCBasketBusinessDelegate;
 
@@ -54,8 +55,8 @@ public class GCBasketConverter implements Serializable, Converter<GCBasket> {
 		if (value != null) {
 			try {
 				gcBasket = gcBasketBusinessDelegate.getGCBasketByName(value);
-			} catch (TradistaBusinessException tbe) {
-				throw new ConverterException(tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				throw new ConverterException(te.getMessage());
 			}
 		}
 		return gcBasket;

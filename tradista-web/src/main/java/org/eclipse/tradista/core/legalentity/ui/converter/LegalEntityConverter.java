@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.legalentity.service.LegalEntityBusinessDelegate;
 
@@ -56,8 +57,8 @@ public class LegalEntityConverter implements Serializable, Converter<LegalEntity
 		LegalEntity legalEntity = null;
 		try {
 			legalEntity = legalEntityBusinessDelegate.getLegalEntityByShortName(value);
-		} catch (TradistaBusinessException tbe) {
-			throw new ConverterException(String.format("Could not convert legal entity %s", value), tbe);
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			throw new ConverterException(String.format("Could not convert legal entity %s", value), te);
 		}
 		return legalEntity;
 	}

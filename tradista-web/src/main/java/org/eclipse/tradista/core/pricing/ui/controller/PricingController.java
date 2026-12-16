@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
@@ -211,8 +212,8 @@ public class PricingController implements Serializable {
 			}
 			pricerResult = TradistaGUIUtil.formatAmount(pricerBusinessDelegate.calculate(tradeToBePriced,
 					pricingParameter, pricingCurrency, pricingDate, pricerMeasure, pricingMethod));
-		} catch (TradistaBusinessException tbe) {
-			String[] msgs = tbe.getMessage().split(System.lineSeparator());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			String[] msgs = te.getMessage().split(System.lineSeparator());
 			for (String msg : msgs) {
 				FacesContext.getCurrentInstance().addMessage(PRICING_MSG,
 						new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", msg));
@@ -242,9 +243,9 @@ public class PricingController implements Serializable {
 		} else {
 			try {
 				pricer = pricerBusinessDelegate.getPricer(productType, pricingParameter);
-			} catch (TradistaBusinessException tbe) {
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				FacesContext.getCurrentInstance().addMessage(null,
-						new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", tbe.getMessage()));
+						new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 			}
 		}
 	}

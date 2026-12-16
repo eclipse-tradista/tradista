@@ -180,9 +180,9 @@ public class RatingAgencyController implements Serializable {
 			boolean softDeleted = false;
 			try {
 				ratingBusinessDelegate.deleteRatingAgency(agency.getId());
-			} catch (TradistaBusinessException tbe) {
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				FacesContext.getCurrentInstance().addMessage(null,
-						new FacesMessage(FacesMessage.SEVERITY_WARN, "Warning", tbe.getMessage()));
+						new FacesMessage(FacesMessage.SEVERITY_WARN, "Warning", te.getMessage()));
 				softDeleted = true;
 			}
 

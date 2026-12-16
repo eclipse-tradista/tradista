@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaController;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
@@ -280,8 +281,8 @@ public class EquityDefinitionController implements TradistaController {
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
 
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -309,8 +310,8 @@ public class EquityDefinitionController implements TradistaController {
 				exchange.setVisible(false);
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
-			} catch (TradistaBusinessException tbe) {
-				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
 			}
 		}
@@ -362,8 +363,8 @@ public class EquityDefinitionController implements TradistaController {
 			} else {
 				load((Equity) equities.toArray()[0]);
 			}
-		} catch (TradistaBusinessException tbe) {
-			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, tbe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 			alert.showAndWait();
 		}
 	}
@@ -444,8 +445,8 @@ public class EquityDefinitionController implements TradistaController {
 			long id = ratingBusinessDelegate.saveRatingAssignment(assignment);
 			assignment.setId(id);
 			ratingsTable.getItems().add(assignment);
-		} catch (TradistaBusinessException ex) {
-			new TradistaAlert(AlertType.ERROR, ex.getMessage()).showAndWait();
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			new TradistaAlert(AlertType.ERROR, te.getMessage()).showAndWait();
 		}
 	}
 
@@ -456,8 +457,8 @@ public class EquityDefinitionController implements TradistaController {
 			try {
 				ratingBusinessDelegate.deleteRatingAssignment(selected.getId());
 				ratingsTable.getItems().remove(selected);
-			} catch (TradistaBusinessException ex) {
-				new TradistaAlert(AlertType.ERROR, ex.getMessage()).showAndWait();
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				new TradistaAlert(AlertType.ERROR, te.getMessage()).showAndWait();
 			}
 		}
 	}
@@ -473,8 +474,8 @@ public class EquityDefinitionController implements TradistaController {
 				if (assignments != null) {
 					ratingsTable.setItems(FXCollections.observableArrayList(assignments));
 				}
-			} catch (TradistaBusinessException e) {
-				new TradistaAlert(AlertType.ERROR, e.getMessage()).showAndWait();
+			} catch (TradistaBusinessException | TradistaTechnicalException te) {
+				new TradistaAlert(AlertType.ERROR, te.getMessage()).showAndWait();
 			}
 		}
 	}
@@ -506,8 +507,8 @@ public class EquityDefinitionController implements TradistaController {
 		}
 		try {
 			TradistaGUIUtil.checkAmount(issuePrice.getText(), "Issue Price");
-		} catch (TradistaBusinessException abe) {
-			errMsg.append(abe.getMessage());
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			errMsg.append(te.getMessage());
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());

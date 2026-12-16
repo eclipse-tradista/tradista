@@ -498,9 +498,9 @@ public class GCRepoTradeController implements Serializable {
 		trade = GCRepoTrade.create();
 		try {
 			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
-		} catch (TradistaBusinessException tbe) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR,
-					"Error", String.format("Could not clear trade data: %s", tbe.getMessage())));
+					"Error", String.format("Could not clear trade data: %s", te.getMessage())));
 		}
 		setTradeDate(LocalDate.now(ZoneId.systemDefault()));
 		setStartDate(LocalDate.now(ZoneId.systemDefault()));
