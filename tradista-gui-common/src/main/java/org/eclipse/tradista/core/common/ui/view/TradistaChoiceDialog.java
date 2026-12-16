@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.common.ui.view;
 import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.util.ClientUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
@@ -36,8 +37,8 @@ public class TradistaChoiceDialog<T> extends ChoiceDialog<T> {
 			getDialogPane().getStylesheets().add(
 					"/" + new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle()
 							+ "Style.css");
-		} catch (TradistaBusinessException _) {
-			// Not expected here.
+		} catch (TradistaBusinessException | TradistaTechnicalException _) {
+			// Not expected here; fall back to default dialog styling if configuration is unavailable.
 		}
 		getDialogPane().getStyleClass().add("root");
 		TradistaGUIUtil.resizeComponents(getDialogPane().getScene().getWindow());
@@ -51,8 +52,8 @@ public class TradistaChoiceDialog<T> extends ChoiceDialog<T> {
 			getDialogPane().getStylesheets().add(
 					"/" + new ConfigurationBusinessDelegate().getUIConfiguration(ClientUtil.getCurrentUser()).getStyle()
 							+ "Style.css");
-		} catch (TradistaBusinessException _) {
-			// Not expected here.
+		} catch (TradistaBusinessException | TradistaTechnicalException _) {
+			// Not expected here; fall back to default dialog styling if configuration is unavailable.
 		}
 		getDialogPane().getStyleClass().add("root");
 		TradistaGUIUtil.resizeComponents(getDialogPane().getScene().getWindow());
