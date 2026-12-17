@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -68,8 +69,7 @@ class EquitySQLTest {
 		cal.setName("Equity Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		eur = new Currency("EUR");
-		eur.setName("Euro");
+		eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
@@ -78,9 +78,7 @@ class EquitySQLTest {
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		issuer = new LegalEntity("EQ_ISSUER");
-		issuer.setLongName("Equity Issuer");
-		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
+		issuer = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(issuer);
 	}
 

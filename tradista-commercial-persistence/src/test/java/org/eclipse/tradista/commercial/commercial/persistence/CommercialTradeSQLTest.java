@@ -17,6 +17,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -62,21 +63,16 @@ class CommercialTradeSQLTest {
 	}
 
 	private CommercialTrade createSampleTrade() {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
 
-		LegalEntity po = new LegalEntity("PO_COMM");
-		po.setLongName("Processing Org");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_COMM");
-		cpty.setLongName("Counterparty");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		cpty.setId(LegalEntitySQL.saveLegalEntity(cpty));
 
-		Book book = new Book("BOOK_COMM", po);
+		Book book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 
 		CommercialCashFlow cf1 = new CommercialCashFlow();

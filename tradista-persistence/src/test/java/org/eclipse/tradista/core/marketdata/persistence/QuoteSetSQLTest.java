@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mockStatic;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
@@ -50,9 +51,7 @@ class QuoteSetSQLTest {
 	void clearData() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM QUOTE_VALUE", "DELETE FROM QUOTE_SET",
 				"DELETE FROM LEGAL_ENTITY");
-		po = new LegalEntity("PO_QS");
-		po.setLongName("PO QuoteSet");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 	}
 

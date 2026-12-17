@@ -16,6 +16,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.Quote;
@@ -61,9 +62,7 @@ class QuoteSQLTest {
 	void clearData() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM QUOTE_VALUE", "DELETE FROM QUOTE",
 				"DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
-		LegalEntity po = new LegalEntity("PO_Q");
-		po.setLongName("PO Quote");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
 		qs = new QuoteSet("Q_SET", po);

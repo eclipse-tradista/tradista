@@ -13,6 +13,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.FeedConfig;
@@ -58,9 +59,7 @@ class FeedConfigSQLTest {
 	void clearData() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FEED_MAPPING_VALUE",
 				"DELETE FROM FEED_CONFIG", "DELETE FROM QUOTE", "DELETE FROM LEGAL_ENTITY");
-		po = new LegalEntity("PO_FEED");
-		po.setLongName("PO Feed");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 	}
 

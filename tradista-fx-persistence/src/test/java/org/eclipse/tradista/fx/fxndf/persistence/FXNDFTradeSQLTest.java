@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -69,17 +70,13 @@ class FXNDFTradeSQLTest {
 		brl.setNonDeliverable(true);
 		brl.setId(CurrencySQL.saveCurrency(brl));
 
-		LegalEntity po = new LegalEntity("PO_NDF");
-		po.setLongName("NDF PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_NDF");
-		cpty.setLongName("NDF Cpty");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		cpty.setId(LegalEntitySQL.saveLegalEntity(cpty));
 
-		Book book = new Book("BOOK_NDF", po);
+		Book book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 
 		return FXNDFTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))

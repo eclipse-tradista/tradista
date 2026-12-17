@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -60,25 +61,20 @@ class FXSwapTradeSQLTest {
 	}
 
 	private FXSwapTrade createSampleTrade() {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
 
 		Currency usd = new Currency("USD");
 		usd.setName("US Dollar");
 		usd.setId(CurrencySQL.saveCurrency(usd));
 
-		LegalEntity po = new LegalEntity("PO_SWAP");
-		po.setLongName("Swap PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_SWAP");
-		cpty.setLongName("Swap Cpty");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		cpty.setId(LegalEntitySQL.saveLegalEntity(cpty));
 
-		Book book = new Book("BOOK_SWAP", po);
+		Book book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 
 		return FXSwapTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))

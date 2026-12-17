@@ -10,6 +10,7 @@ import java.sql.Connection;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
@@ -61,9 +62,7 @@ class ProcessingOrgDefaultsCollateralManagementSQLTest {
 				"DELETE FROM PROCESSING_ORG_DEFAULTS_COLLATERAL_MANAGEMENT",
 				"DELETE FROM ALLOCATION_CONFIGURATION_BOOK", "DELETE FROM ALLOCATION_CONFIGURATION",
 				"DELETE FROM QUOTE_SET", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
-		LegalEntity po = new LegalEntity("PO_CM");
-		po.setLongName("PO CM");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		poId = LegalEntitySQL.saveLegalEntity(po);
 
 		qs = new QuoteSet("QS_CM", po);

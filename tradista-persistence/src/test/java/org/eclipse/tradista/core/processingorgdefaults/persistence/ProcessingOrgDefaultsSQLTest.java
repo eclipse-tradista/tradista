@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mockStatic;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.processingorgdefaults.model.ProcessingOrgDefaults;
@@ -49,9 +50,7 @@ class ProcessingOrgDefaultsSQLTest {
 
 	@Test
 	void testGetProcessingOrgDefaultsByPoId() {
-		LegalEntity po = new LegalEntity("PO_DEF");
-		po.setLongName("Processing Org Defaults");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		long poId = LegalEntitySQL.saveLegalEntity(po);
 
 		ProcessingOrgDefaults defaults = ProcessingOrgDefaultsSQL.getProcessingOrgDefaultsByPoId(poId);
@@ -62,9 +61,7 @@ class ProcessingOrgDefaultsSQLTest {
 
 	@Test
 	void testSaveProcessingOrgDefaultsWithEmptyModules() {
-		LegalEntity po = new LegalEntity("PO_DEF2");
-		po.setLongName("Processing Org Defaults 2");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		long poId = LegalEntitySQL.saveLegalEntity(po);
 
 		ProcessingOrgDefaults defaults = ProcessingOrgDefaultsSQL.getProcessingOrgDefaultsByPoId(poId);

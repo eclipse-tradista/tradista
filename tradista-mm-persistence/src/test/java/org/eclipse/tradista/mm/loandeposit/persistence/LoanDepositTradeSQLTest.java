@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
@@ -76,17 +77,13 @@ class LoanDepositTradeSQLTest {
 		usd.setName("US Dollar");
 		usd.setId(CurrencySQL.saveCurrency(usd));
 
-		LegalEntity po = new LegalEntity("PO_MM");
-		po.setLongName("MM PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		cpty = new LegalEntity("CPTY_MM");
-		cpty.setLongName("MM Cpty");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		cpty = TradistaTestUtil.createCounterparty();
 		cpty.setId(LegalEntitySQL.saveLegalEntity(cpty));
 
-		book = new Book("BOOK_MM", po);
+		book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(),

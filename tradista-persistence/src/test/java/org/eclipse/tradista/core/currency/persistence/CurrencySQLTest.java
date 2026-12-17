@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,8 +60,7 @@ class CurrencySQLTest {
 
 	@Test
 	void testSaveAndGetCurrency() {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setNonDeliverable(false);
 		eur.setCalendar(cal);
 		long eurId = CurrencySQL.saveCurrency(eur);
@@ -73,8 +73,7 @@ class CurrencySQLTest {
 
 	@Test
 	void testCurrencyExistsAndUpdate() {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		long eurId = CurrencySQL.saveCurrency(eur);
 
@@ -88,8 +87,7 @@ class CurrencySQLTest {
 
 	@Test
 	void testGetAllDeliverableAndNonDeliverableCurrencies() {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setNonDeliverable(false);
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);

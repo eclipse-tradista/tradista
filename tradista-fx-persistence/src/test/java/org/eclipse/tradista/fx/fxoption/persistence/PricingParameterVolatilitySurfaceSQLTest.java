@@ -12,6 +12,7 @@ import java.util.Map;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.model.CurrencyPair;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -65,8 +66,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				"DELETE FROM FX_VOLATILITY_SURFACE_DELTA", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
 				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM CURRENCY");
 
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
 
 		Currency usd = new Currency("USD");

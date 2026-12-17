@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -103,26 +104,23 @@ class PositionDefinitionSQLTest {
 	}
 
 	private PositionDefinition createAndSavePositionDefinition(String name, String ccyCode) {
-		LegalEntity po = new LegalEntity("PO_" + name);
-		po.setLongName("PO " + name);
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		Book book = new Book("BOOK_" + name, po);
+		Book book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 
-		Currency ccy = new Currency(ccyCode);
-		ccy.setName("Currency " + ccyCode);
+		Currency ccy = TradistaTestUtil.createCurrency("Currency " + ccyCode);
 		ccy.setId(CurrencySQL.saveCurrency(ccy));
 
 		QuoteSet qs = new QuoteSet("QS_" + name, po);
 		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
 
-		PricingParameter pp = new PricingParameter("PP_" + name, po);
+		PricingParameter pp = TradistaTestUtil.createPricingParameter(po);
 		pp.setQuoteSet(qs);
 		pp.setId(PricingParameterSQL.savePricingParameter(pp));
 
-		PositionDefinition pd = new PositionDefinition(name, po);
+		PositionDefinition pd = TradistaTestUtil.createPositionDefinition(name, po);
 		pd.setBook(book);
 		pd.setCurrency(ccy);
 		pd.setPricingParameter(pp);

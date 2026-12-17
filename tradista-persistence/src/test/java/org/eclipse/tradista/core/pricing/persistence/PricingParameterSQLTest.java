@@ -12,6 +12,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
@@ -67,11 +68,11 @@ class PricingParameterSQLTest {
 
 		PricingParameter byId = PricingParameterSQL.getPricingParameterById(pp.getId());
 		assertNotNull(byId);
-		assertEquals("PP_1", byId.getName());
+		assertEquals("PricingParameter", byId.getName());
 		assertEquals("true", byId.getParams().get("discounting"));
 		assertEquals("CustomBondPricer", byId.getCustomPricers().get("Bond"));
 
-		PricingParameter byName = PricingParameterSQL.getPricingParameterByNameAndPoId("PP_1",
+		PricingParameter byName = PricingParameterSQL.getPricingParameterByNameAndPoId("PricingParameter",
 				pp.getProcessingOrg().getId());
 		assertNotNull(byName);
 		assertEquals(pp.getId(), byName.getId());
@@ -85,7 +86,7 @@ class PricingParameterSQLTest {
 		assertEquals(1, PricingParameterSQL.getPricingParametersByPoId(pp.getProcessingOrg().getId()).size());
 		Set<String> byQs = PricingParameterSQL.getPricingParametersSetByQuoteSetId(pp.getQuoteSet().getId());
 		assertNotNull(byQs);
-		assertTrue(byQs.contains("PP_2"));
+		assertTrue(byQs.contains("PricingParameter"));
 	}
 
 	@Test
@@ -101,15 +102,13 @@ class PricingParameterSQLTest {
 	}
 
 	private PricingParameter createAndSavePricingParameter(String name) {
-		LegalEntity po = new LegalEntity("PO_" + name);
-		po.setLongName("PO " + name);
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
 		QuoteSet qs = new QuoteSet("QS_" + name, po);
 		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
 
-		PricingParameter pp = new PricingParameter(name, po);
+		PricingParameter pp = TradistaTestUtil.createPricingParameter(po);
 		pp.setQuoteSet(qs);
 		pp.setParams(Map.of("discounting", "true"));
 		pp.setCustomPricers(Map.of("Bond", "CustomBondPricer"));

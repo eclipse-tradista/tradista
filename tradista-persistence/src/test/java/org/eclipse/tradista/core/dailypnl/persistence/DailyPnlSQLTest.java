@@ -21,6 +21,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.dailypnl.model.DailyPnl;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -77,9 +78,7 @@ class DailyPnlSQLTest {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM DAILY_PNL",
 				"DELETE FROM POSITION_DEFINITION", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY",
 				"DELETE FROM CALENDAR", "DELETE FROM LEGAL_ENTITY");
-		LegalEntity po = new LegalEntity("PO_PNL");
-		po.setLongName("PO PNL");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		long poId = LegalEntitySQL.saveLegalEntity(po);
 
 		cal = new Calendar("PNLCAL");
@@ -100,7 +99,7 @@ class DailyPnlSQLTest {
 			}
 		}
 
-		posDef = new PositionDefinition("POS_DEF_1", po);
+		posDef = TradistaTestUtil.createPositionDefinition("POS_DEF_1", po);
 		posDef.setId(posDefId);
 	}
 

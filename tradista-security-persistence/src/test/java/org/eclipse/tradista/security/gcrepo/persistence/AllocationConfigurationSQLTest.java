@@ -12,6 +12,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.security.repo.model.AllocationConfiguration;
@@ -55,12 +56,10 @@ class AllocationConfigurationSQLTest {
 	void setUp() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM ALLOCATION_CONFIGURATION_BOOK",
 				"DELETE FROM ALLOCATION_CONFIGURATION", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
-		po = new LegalEntity("PO_AC");
-		po.setLongName("Processing Org AC");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		book1 = new Book("BOOK_AC_1", po);
+		book1 = TradistaTestUtil.createBook(po);
 		BookSQL.saveBook(book1);
 		book2 = new Book("BOOK_AC_2", po);
 		BookSQL.saveBook(book2);

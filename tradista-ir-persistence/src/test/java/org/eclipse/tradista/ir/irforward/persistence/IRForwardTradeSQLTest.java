@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
@@ -66,19 +67,16 @@ class IRForwardTradeSQLTest {
 	}
 
 	private IRForwardTrade<Product> createAndSaveIRForwardTrade() throws Exception {
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		CurrencySQL.saveCurrency(eur);
 
-		LegalEntity po = new LegalEntity("PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("IR_BOOK", po);
+		Book book = TradistaTestUtil.createBook(po);
 		BookSQL.saveBook(book);
 
 		Index index = new Index("EURIBOR");

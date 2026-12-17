@@ -16,6 +16,7 @@ import java.util.Map;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -73,13 +74,10 @@ class FXCurveSQLTest {
 				"DELETE FROM INTEREST_RATE_CURVE", "DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT",
 				"DELETE FROM CURVE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET", "DELETE FROM CURRENCY",
 				"DELETE FROM LEGAL_ENTITY");
-		po = new LegalEntity("PO_FXC");
-		po.setLongName("PO FX Curve");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		eur = new Currency("EUR");
-		eur.setName("Euro");
+		eur = TradistaTestUtil.createCurrency("Euro");
 		CurrencySQL.saveCurrency(eur);
 
 		usd = new Currency("USD");

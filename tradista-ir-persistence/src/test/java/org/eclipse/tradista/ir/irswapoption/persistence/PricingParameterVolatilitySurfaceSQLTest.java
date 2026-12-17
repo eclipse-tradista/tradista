@@ -12,6 +12,7 @@ import java.util.Map;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.index.model.Index;
 import org.eclipse.tradista.core.index.persistence.IndexSQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -68,8 +69,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 	}
 
 	private ModuleFixture createFixture() throws Exception {
-		LegalEntity po = new LegalEntity("PO_PP");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		long poId = LegalEntitySQL.saveLegalEntity(po);
 
 		QuoteSet qs = new QuoteSet("QS_PP", po);

@@ -16,6 +16,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -90,8 +91,7 @@ class PricingParameterDividendYieldCurveSQLTest {
 		cal.setName("PP DY Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
@@ -100,14 +100,10 @@ class PricingParameterDividendYieldCurveSQLTest {
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		LegalEntity po = new LegalEntity("PO_PPDY");
-		po.setLongName("PO PPDY");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity issuer = new LegalEntity("ISS_PPDY");
-		issuer.setLongName("Issuer PPDY");
-		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity issuer = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(issuer);
 
 		equity = Equity.builder(exchange, "FR0000120271").build();
@@ -129,7 +125,7 @@ class PricingParameterDividendYieldCurveSQLTest {
 		curve.setQuoteSet(qs);
 		InterestRateCurveSQL.saveInterestRateCurve(curve);
 
-		PricingParameter pp = new PricingParameter("PP_DY", po);
+		PricingParameter pp = TradistaTestUtil.createPricingParameter(po);
 		pp.setQuoteSet(qs);
 		ppId = PricingParameterSQL.savePricingParameter(pp);
 	}

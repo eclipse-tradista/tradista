@@ -25,6 +25,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -102,21 +103,16 @@ class TradeSQLTest {
 	}
 
 	private long insertDummyTrade() throws Exception {
-		LegalEntity po = new LegalEntity("PO_TR");
-		po.setLongName("PO Trade");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_TR");
-		cpty.setLongName("Counterparty Trade");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		long cptyId = LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_TR", po);
+		Book book = TradistaTestUtil.createBook(po);
 		long bookId = BookSQL.saveBook(book);
 
-		Currency ccy = new Currency("EUR");
-		ccy.setName("Euro");
+		Currency ccy = TradistaTestUtil.createCurrency("Euro");
 		long ccyId = CurrencySQL.saveCurrency(ccy);
 
 		Instant now = Instant.now();

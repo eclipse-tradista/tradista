@@ -14,6 +14,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
@@ -63,9 +64,7 @@ class EquityOptionVolatilitySurfaceSQLTest {
 				"DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
 				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET",
 				"DELETE FROM LEGAL_ENTITY");
-		po = new LegalEntity("PO_VS");
-		po.setLongName("Processing Org VS");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
 		qs = new QuoteSet("QS_VS", po);

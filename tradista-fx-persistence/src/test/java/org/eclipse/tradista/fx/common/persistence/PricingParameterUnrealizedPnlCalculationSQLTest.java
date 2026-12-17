@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.common.model.PricingParameterUnrealizedPnlCalculationModule;
@@ -64,12 +65,10 @@ class PricingParameterUnrealizedPnlCalculationSQLTest {
 				"DELETE FROM PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION", "DELETE FROM BOOK",
 				"DELETE FROM LEGAL_ENTITY");
 
-		LegalEntity po = new LegalEntity("PO_PNL");
-		po.setLongName("PO PNL");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		book = new Book("BOOK_PNL", po);
+		book = TradistaTestUtil.createBook(po);
 		book.setId(BookSQL.saveBook(book));
 	}
 

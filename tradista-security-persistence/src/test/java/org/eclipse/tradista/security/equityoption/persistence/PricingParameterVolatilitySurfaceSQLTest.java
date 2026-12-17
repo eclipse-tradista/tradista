@@ -16,6 +16,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -91,8 +92,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		cal.setName("PP VS Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
@@ -101,14 +101,10 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		LegalEntity po = new LegalEntity("PO_PPVS");
-		po.setLongName("PO PPVS");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity issuer = new LegalEntity("ISS_PPVS");
-		issuer.setLongName("Issuer PPVS");
-		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity issuer = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(issuer);
 
 		equity = Equity.builder(exchange, "FR0000120271").build();
@@ -130,7 +126,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		surface.setQuoteSet(qs);
 		EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(surface);
 
-		PricingParameter pp = new PricingParameter("PP_VS", po);
+		PricingParameter pp = TradistaTestUtil.createPricingParameter(po);
 		pp.setQuoteSet(qs);
 		ppId = PricingParameterSQL.savePricingParameter(pp);
 	}

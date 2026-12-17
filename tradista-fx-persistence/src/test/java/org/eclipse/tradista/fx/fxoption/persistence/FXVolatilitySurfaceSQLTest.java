@@ -14,6 +14,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.SurfacePoint;
@@ -59,9 +60,7 @@ class FXVolatilitySurfaceSQLTest {
 	}
 
 	private FXVolatilitySurface createSampleSurface() {
-		LegalEntity po = new LegalEntity("PO_VOL");
-		po.setLongName("Vol PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
 		FXVolatilitySurface surface = new FXVolatilitySurface("EURUSD_VOL", po);

@@ -11,6 +11,7 @@ import java.text.DecimalFormatSymbols;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.configuration.model.UIConfiguration;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
@@ -54,9 +55,7 @@ class UIConfigurationSQLTest {
 	void clearData() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM UI_CONFIGURATION",
 				"DELETE FROM TRADISTA_USER", "DELETE FROM LEGAL_ENTITY");
-		LegalEntity po = new LegalEntity("PO_UI");
-		po.setLongName("PO UI");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
 		user = new User("John", "Doe", po);

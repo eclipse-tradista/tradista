@@ -19,6 +19,7 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -72,8 +73,7 @@ class SecuritySQLTest {
 		cal.setName("Security Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		eur = new Currency("EUR");
-		eur.setName("Euro");
+		eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
@@ -82,9 +82,7 @@ class SecuritySQLTest {
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		issuer = new LegalEntity("ISSUER1");
-		issuer.setLongName("Issuer One");
-		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
+		issuer = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(issuer);
 	}
 
@@ -129,7 +127,7 @@ class SecuritySQLTest {
 			}
 		}
 		assertNotNull(loaded.getIssuer());
-		assertEquals("ISSUER1", loaded.getIssuer().getShortName());
+		assertEquals("CP", loaded.getIssuer().getShortName());
 		assertEquals(LocalDate.of(2025, 1, 15), loaded.getIssueDate());
 		assertEquals(0, new BigDecimal("100.00").compareTo(loaded.getIssuePrice()));
 		assertEquals("EUR", loaded.getCurrency().getIsoCode());

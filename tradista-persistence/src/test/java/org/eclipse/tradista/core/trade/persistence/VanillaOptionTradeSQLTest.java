@@ -21,6 +21,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -115,21 +116,16 @@ class VanillaOptionTradeSQLTest {
 	}
 
 	private long[] createUnderlyingAndOptionTrades() throws Exception {
-		LegalEntity po = new LegalEntity("PO_OPT");
-		po.setLongName("PO Option");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_OPT");
-		cpty.setLongName("Counterparty Option");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
 		long cptyId = LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_OPT", po);
+		Book book = TradistaTestUtil.createBook(po);
 		long bookId = BookSQL.saveBook(book);
 
-		Currency ccy = new Currency("USD");
-		ccy.setName("US Dollar");
+		Currency ccy = TradistaTestUtil.createCurrency("Euro");
 		long ccyId = CurrencySQL.saveCurrency(ccy);
 
 		return new long[] { insertDummyTrade(cptyId, ccyId, bookId), insertDummyTrade(cptyId, ccyId, bookId) };

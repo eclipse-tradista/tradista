@@ -21,6 +21,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.exchange.model.Exchange;
 import org.eclipse.tradista.core.inventory.model.ProductInventory;
@@ -77,12 +78,10 @@ class ProductInventorySQLTest {
 	void clearData() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PRODUCT_INVENTORY",
 				"DELETE FROM PRODUCT", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
-		LegalEntity po = new LegalEntity("PO_PROD");
-		po.setLongName("PO Prod");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		book = new Book("PROD_BOOK", po);
+		book = TradistaTestUtil.createBook(po);
 		BookSQL.saveBook(book);
 
 		long productId;

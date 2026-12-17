@@ -25,6 +25,7 @@ import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
@@ -76,22 +77,20 @@ class AssetManagerAgentSQLTest {
 
 	@BeforeAll
 	static void setUpData() throws Exception {
-		LegalEntity po = new LegalEntity("PO");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		eur = new Currency("EUR");
-		eur.setName("Euro");
+		eur = TradistaTestUtil.createCurrency("Euro");
 		CurrencySQL.saveCurrency(eur);
 
-		book = new Book("MAIN_BOOK", po);
+		book = TradistaTestUtil.createBook(po);
 		BookSQL.saveBook(book);
 
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
 				"INSERT INTO QUOTE_SET(NAME, PROCESSING_ORG_ID) VALUES ('QS1', " + po.getId() + ")",
 				"INSERT INTO PRICING_PARAMETER(NAME, QUOTE_SET_ID, PROCESSING_ORG_ID) VALUES ('PP1', 1, " + po.getId()
 						+ ")");
-		pricingParameter = new PricingParameter("PP1", po);
+		pricingParameter = TradistaTestUtil.createPricingParameter(po);
 		pricingParameter.setId(1L);
 	}
 

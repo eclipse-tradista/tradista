@@ -25,6 +25,7 @@ import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -87,17 +88,14 @@ class TransferSQLTest {
 
 	@Test
 	void testInsertAndGetAllTransfers() throws Exception {
-		LegalEntity po = new LegalEntity("PO_TRF");
-		po.setLongName("PO Transfer");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		Book book = new Book("BOOK_TRF", po);
+		Book book = TradistaTestUtil.createBook(po);
 		long bookId = BookSQL.saveBook(book);
 		book.setId(bookId);
 
-		Currency ccy = new Currency("EUR");
-		ccy.setName("Euro");
+		Currency ccy = TradistaTestUtil.createCurrency("Euro");
 		long ccyId = CurrencySQL.saveCurrency(ccy);
 		ccy.setId(ccyId);
 

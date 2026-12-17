@@ -16,6 +16,7 @@ import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -71,8 +72,7 @@ class EquityTradeSQLTest {
 		cal.setName("Equity Trade Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
-		eur.setName("Euro");
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
@@ -81,17 +81,13 @@ class EquityTradeSQLTest {
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		LegalEntity po = new LegalEntity("PO_EQ");
-		po.setLongName("Processing Org Equity");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 
-		cpty = new LegalEntity("CPTY_EQ");
-		cpty.setLongName("Counterparty Equity");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		cpty = TradistaTestUtil.createCounterparty();
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		book = new Book("BOOK_EQ", po);
+		book = TradistaTestUtil.createBook(po);
 		BookSQL.saveBook(book);
 
 		equity = Equity.builder(exchange, "FR0000120271").build();

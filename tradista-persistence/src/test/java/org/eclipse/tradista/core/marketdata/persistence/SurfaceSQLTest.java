@@ -16,6 +16,7 @@ import java.sql.Types;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.VolatilitySurface;
@@ -103,9 +104,7 @@ class SurfaceSQLTest {
 	}
 
 	private LegalEntity createPo(String shortName) {
-		LegalEntity po = new LegalEntity(shortName);
-		po.setLongName("Processing Org " + shortName);
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 		return po;
 	}
