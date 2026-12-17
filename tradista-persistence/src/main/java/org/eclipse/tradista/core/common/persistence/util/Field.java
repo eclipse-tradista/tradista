@@ -83,7 +83,7 @@ public final class Field implements Expression {
 	 * @return the full name, ie table name.field name
 	 */
 	public String getFullName() {
-		return table + "." + name;
+		return (table != null ? table.getReference() : null) + "." + name;
 	}
 
 	public String getAlias() {
@@ -157,7 +157,7 @@ public final class Field implements Expression {
 
 	@Override
 	public String toString() {
-		return table + "." + name + StringUtils.SPACE + ((alias != null) ? alias : StringUtils.EMPTY);
+		return getFullName() + StringUtils.SPACE + ((alias != null) ? alias : StringUtils.EMPTY);
 	}
 
 }

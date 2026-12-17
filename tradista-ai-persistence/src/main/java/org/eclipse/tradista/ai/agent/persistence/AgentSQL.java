@@ -1,16 +1,21 @@
 package org.eclipse.tradista.ai.agent.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.eclipse.tradista.ai.agent.model.Agent;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -30,15 +35,27 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class AgentSQL {
 
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field NAME_FIELD = new Field(NAME);
+
+	public static final Field ONLY_INFORMATIVE_FIELD = new Field("ONLY_INFORMATIVE");
+
+	public static final Field STARTED_FIELD = new Field("STARTED");
+
+	private static final Field[] FIELDS = { ID_FIELD, NAME_FIELD, ONLY_INFORMATIVE_FIELD, STARTED_FIELD };
+
+	public static final Table AGENT_TABLE = new Table("AGENT", FIELDS);
+
 	public static long saveAgent(Agent agent) {
 		long agentId = 0;
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveAgent = (agent.getId() != 0)
-						? con.prepareStatement(
-								"UPDATE AGENT SET NAME = ?, ONLY_INFORMATIVE = ?, STARTED = ? WHERE ID = ? ")
-						: con.prepareStatement("INSERT INTO AGENT(NAME, ONLY_INFORMATIVE, STARTED) VALUES (?, ?, ?) ",
-								Statement.RETURN_GENERATED_KEYS)) {
+						? TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, AGENT_TABLE, NAME_FIELD,
+								ONLY_INFORMATIVE_FIELD, STARTED_FIELD)
+						: TradistaDBUtil.buildInsertPreparedStatement(con, AGENT_TABLE, NAME_FIELD,
+								ONLY_INFORMATIVE_FIELD, STARTED_FIELD)) {
 			if (agent.getId() != 0) {
 				stmtSaveAgent.setLong(4, agent.getId());
 			}
@@ -51,7 +68,6 @@ public class AgentSQL {
 				try (ResultSet generatedKeys = stmtSaveAgent.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						agentId = generatedKeys.getLong(1);
-						agent.setId(agentId);
 					} else {
 						throw new SQLException("Creating agent failed, no generated key obtained.");
 					}
@@ -69,20 +85,17 @@ public class AgentSQL {
 
 	public static Agent getAgentById(long id) {
 		Agent agent = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(AGENT_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAgentById = con.prepareStatement("SELECT * FROM AGENT WHERE ID = ?")) {
+				PreparedStatement stmtGetAgentById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetAgentById.setLong(1, id);
 			try (ResultSet results = stmtGetAgentById.executeQuery()) {
-
 				while (results.next()) {
-					agent = new Agent(results.getString("name"));
-					agent.setId(results.getLong("id"));
-					agent.setOnlyInformative(results.getBoolean("only_informative"));
-					agent.setStarted(results.getBoolean("started"));
+					agent = buildAgent(results);
 				}
 			}
-
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
 		}
@@ -91,20 +104,17 @@ public class AgentSQL {
 
 	public static Agent getAgentByName(String name) {
 		Agent agent = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(AGENT_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, NAME_FIELD);
 
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAgentByName = con.prepareStatement("SELECT * FROM AGENT WHERE NAME = ?")) {
+				PreparedStatement stmtGetAgentByName = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetAgentByName.setString(1, name);
 			try (ResultSet results = stmtGetAgentByName.executeQuery()) {
-
 				while (results.next()) {
-					agent = new Agent(results.getString("name"));
-					agent.setId(results.getLong("id"));
-					agent.setOnlyInformative(results.getBoolean("only_informative"));
-					agent.setStarted(results.getBoolean("started"));
+					agent = buildAgent(results);
 				}
 			}
-
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
 		}
@@ -113,25 +123,29 @@ public class AgentSQL {
 
 	public static Set<Agent> getAllStartedAgents() {
 		Set<Agent> agents = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(AGENT_TABLE));
+		TradistaDBUtil.addFilter(sqlQuery, STARTED_FIELD, true);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllStartedAgents = con
-						.prepareStatement("SELECT * FROM AGENT WHERE STARTED = TRUE");
+				PreparedStatement stmtGetAllStartedAgents = con.prepareStatement(sqlQuery.toString());
 				ResultSet results = stmtGetAllStartedAgents.executeQuery()) {
 			while (results.next()) {
 				if (agents == null) {
-					agents = new HashSet<Agent>();
+					agents = new HashSet<>();
 				}
-				Agent agent = new Agent(results.getString("name"));
-				agent.setId(results.getLong("id"));
-				agent.setOnlyInformative(results.getBoolean("only_informative"));
-				agent.setStarted(results.getBoolean("started"));
-				agents.add(agent);
+				agents.add(buildAgent(results));
 			}
-
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
 		}
 		return agents;
+	}
+
+	private static Agent buildAgent(ResultSet results) throws SQLException {
+		Agent agent = new Agent(results.getString(NAME_FIELD.getName()));
+		agent.setId(results.getLong(ID_FIELD.getName()));
+		agent.setOnlyInformative(results.getBoolean(ONLY_INFORMATIVE_FIELD.getName()));
+		agent.setStarted(results.getBoolean(STARTED_FIELD.getName()));
+		return agent;
 	}
 
 }

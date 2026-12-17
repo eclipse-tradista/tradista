@@ -26,9 +26,15 @@ public final class Table {
 
 	private final String id;
 
+	private final String alias;
+
 	private final Field[] fields;
 
 	public Table(String name, Field[] fields) {
+		this(name, fields, null);
+	}
+
+	private Table(String name, Field[] fields, String alias) {
 		StringBuilder errMsg = new StringBuilder();
 		if (StringUtils.isBlank(name)) {
 			errMsg.append(String.format("the table name is mandatory.%n"));
@@ -46,6 +52,14 @@ public final class Table {
 		this.name = name;
 		this.fields = fields;
 		this.id = null;
+		this.alias = StringUtils.isBlank(alias) ? null : alias;
+	}
+
+	public static Table aliased(String name, String alias, Field... fields) {
+		if (StringUtils.isBlank(alias)) {
+			throw new IllegalArgumentException("the table alias is mandatory.");
+		}
+		return new Table(name, fields, alias);
 	}
 
 	/**
@@ -76,6 +90,7 @@ public final class Table {
 		this.name = name;
 		this.id = id;
 		this.fields = fields;
+		this.alias = null;
 	}
 
 	/**
@@ -110,9 +125,33 @@ public final class Table {
 		return name;
 	}
 
+	public String getAlias() {
+		return alias;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	/**
+	 * Returns the SQL reference to use for qualifying fields (the alias if defined,
+	 * otherwise the table name).
+	 */
+	public String getReference() {
+		return alias != null ? alias : name;
+	}
+
+	/**
+	 * Returns the SQL table declaration for FROM / JOIN clauses (including alias if
+	 * defined).
+	 */
+	public String getDeclaration() {
+		return alias != null ? name + StringUtils.SPACE + alias : name;
+	}
+
 	@Override
 	public int hashCode() {
-		return Objects.hash(name);
+		return Objects.hash(name, alias);
 	}
 
 	@Override
@@ -124,7 +163,7 @@ public final class Table {
 		if (getClass() != obj.getClass())
 			return false;
 		Table other = (Table) obj;
-		return Objects.equals(name, other.name);
+		return Objects.equals(name, other.name) && Objects.equals(alias, other.alias);
 	}
 
 	@Override

@@ -1,5 +1,8 @@
 package org.eclipse.tradista.core.daycountconvention.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,6 +12,9 @@ import java.util.TreeSet;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
 
 /********************************************************************************
@@ -29,48 +35,53 @@ import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
 
 public class DayCountConventionSQL {
 
-	public static DayCountConvention getDayCountConventionById(long id) {
+	public static final Field ID_FIELD = new Field(ID);
 
+	public static final Field NAME_FIELD = new Field(NAME);
+
+	public static final Table DAY_COUNT_CONVENTION_TABLE = new Table("DAY_COUNT_CONVENTION",
+			new Field[] { ID_FIELD, NAME_FIELD });
+
+	public static DayCountConvention getDayCountConventionById(long id) {
 		DayCountConvention dayCountConvention = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(DAY_COUNT_CONVENTION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetDayCountConventionById = con
-						.prepareStatement("SELECT * FROM DAY_COUNT_CONVENTION WHERE DAY_COUNT_CONVENTION.ID = ? ")) {
+				PreparedStatement stmtGetDayCountConventionById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetDayCountConventionById.setLong(1, id);
 			try (ResultSet results = stmtGetDayCountConventionById.executeQuery()) {
 				while (results.next()) {
-					dayCountConvention = new DayCountConvention(results.getString("name"));
-					dayCountConvention.setId(results.getLong("id"));
+					dayCountConvention = buildDayCountConvention(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return dayCountConvention;
 	}
 
 	public static Set<DayCountConvention> getAllDayCountConventions() {
-
 		Set<DayCountConvention> dayCountConventions = null;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetAllDayCountConventions = con
-						.prepareStatement("SELECT * FROM DAY_COUNT_CONVENTION");
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(DAY_COUNT_CONVENTION_TABLE));
 				ResultSet results = stmtGetAllDayCountConventions.executeQuery()) {
 			while (results.next()) {
 				if (dayCountConventions == null) {
-					dayCountConventions = new TreeSet<DayCountConvention>();
+					dayCountConventions = new TreeSet<>();
 				}
-				DayCountConvention dayCountConvention = new DayCountConvention(results.getString("name"));
-				dayCountConvention.setId(results.getLong("id"));
-				dayCountConventions.add(dayCountConvention);
+				dayCountConventions.add(buildDayCountConvention(results));
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return dayCountConventions;
+	}
+
+	private static DayCountConvention buildDayCountConvention(ResultSet results) throws SQLException {
+		DayCountConvention dayCountConvention = new DayCountConvention(results.getString(NAME_FIELD.getName()));
+		dayCountConvention.setId(results.getLong(ID_FIELD.getName()));
+		return dayCountConvention;
 	}
 
 }

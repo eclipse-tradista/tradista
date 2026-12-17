@@ -262,6 +262,9 @@
 		<tradista-test-util.version>
 			3.4.0-SNAPSHOT
 		</tradista-test-util.version>
+		<tradista-test-db-util.version>
+			3.4.0-SNAPSHOT
+		</tradista-test-db-util.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -285,6 +288,12 @@
 				<version>${tradista-test-util.version}</version>
 				<scope>test</scope>
 			</dependency>
+			<dependency>
+				<groupId>org.eclipse.tradista.core</groupId>
+				<artifactId>tradista-test-db-util</artifactId>
+				<version>${tradista-test-db-util.version}</version>
+				<scope>test</scope>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 	<modules>
@@ -298,6 +307,7 @@
 		<module>../tradista-commercial-gui</module>
 		<module>../tradista-model</module>
 		<module>../tradista-test-util</module>
+		<module>../tradista-test-db-util</module>
 		<module>../tradista-model-mapping</module>
 		<module>../tradista-ejb-interface</module>
 		<module>../tradista-ir-model</module>
@@ -421,6 +431,15 @@
 							<addDefaultImplementationEntries>true</addDefaultImplementationEntries>
 						</manifest>
 					</archive>
+				</configuration>
+			</plugin>
+			<plugin>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.7.0</version>
+				<configuration>
+					<forkCount>1</forkCount>
+					<reuseForks>true</reuseForks>
+					<argLine>-XX:+TieredCompilation -XX:TieredStopAtLevel=1</argLine>
 				</configuration>
 			</plugin>
 			<plugin>

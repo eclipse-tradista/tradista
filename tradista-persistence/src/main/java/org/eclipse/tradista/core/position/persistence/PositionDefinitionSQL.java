@@ -50,7 +50,7 @@ import org.eclipse.tradista.core.product.persistence.ProductSQL;
 
 public class PositionDefinitionSQL {
 
-	private static final Field NAME_FIELD = new Field(NAME);
+	public static final Field NAME_FIELD = new Field(NAME);
 	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
 	private static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
 	private static final Field PRODUCT_TYPE_FIELD = new Field(PRODUCT_TYPE);
@@ -59,7 +59,7 @@ public class PositionDefinitionSQL {
 	private static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
 	private static final Field IS_REAL_TIME_FIELD = new Field(IS_REAL_TIME);
 	private static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-	private static final Field ID_FIELD = new Field(ID);
+	public static final Field ID_FIELD = new Field(ID);
 
 	private static final Field[] FIELDS = { NAME_FIELD, PRICING_PARAMETER_ID_FIELD, BOOK_ID_FIELD, PRODUCT_TYPE_FIELD,
 			PRODUCT_ID_FIELD, COUNTERPARTY_ID_FIELD, CURRENCY_ID_FIELD, IS_REAL_TIME_FIELD, PROCESSING_ORG_ID_FIELD,

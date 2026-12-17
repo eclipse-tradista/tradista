@@ -1,15 +1,23 @@
 package org.eclipse.tradista.security.equityoption.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.EXCHANGE_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.MULTIPLIER;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.QUANTITY;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daterule.service.DateRuleSQL;
 import org.eclipse.tradista.core.exchange.persistence.ExchangeSQL;
@@ -35,16 +43,46 @@ import org.eclipse.tradista.security.equityoption.model.EquityOptionContractSpec
 
 public class EquityOptionContractSpecificationSQL {
 
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field NAME_FIELD = new Field(NAME);
+
+	public static final Field STYLE_FIELD = new Field("STYLE");
+
+	public static final Field QUANTITY_FIELD = new Field(QUANTITY);
+
+	public static final Field SETTLEMENT_TYPE_FIELD = new Field("SETTLEMENT_TYPE");
+
+	public static final Field SETTLEMENT_DATE_OFFSET_FIELD = new Field("SETTLEMENT_DATE_OFFSET");
+
+	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = new Field("MATURITY_DATES_DATE_RULE_ID");
+
+	public static final Field MULTIPLIER_FIELD = new Field(MULTIPLIER);
+
+	public static final Field PREMIUM_CURRENCY_ID_FIELD = new Field("PREMIUM_CURRENCY_ID");
+
+	public static final Field EXCHANGE_ID_FIELD = new Field(EXCHANGE_ID);
+
+	private static final Field[] FIELDS = { ID_FIELD, NAME_FIELD, STYLE_FIELD, QUANTITY_FIELD, SETTLEMENT_TYPE_FIELD,
+			SETTLEMENT_DATE_OFFSET_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD, MULTIPLIER_FIELD,
+			PREMIUM_CURRENCY_ID_FIELD, EXCHANGE_ID_FIELD };
+
+	public static final Table EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE = new Table(
+			"EQUITY_OPTION_CONTRACT_SPECIFICATION", FIELDS);
+
 	public static long saveEquityOptionContractSpecification(EquityOptionContractSpecification eocs) {
 		long equityOptionContractSpecificationId = 0;
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveEquityOptionContractSpecification = (eocs.getId() == 0)
-						? con.prepareStatement(
-								"INSERT INTO EQUITY_OPTION_CONTRACT_SPECIFICATION(NAME, STYLE, QUANTITY, SETTLEMENT_TYPE, SETTLEMENT_DATE_OFFSET, MATURITY_DATES_DATE_RULE_ID, MULTIPLIER, PREMIUM_CURRENCY_ID, EXCHANGE_ID) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ",
-								Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE EQUITY_OPTION_CONTRACT_SPECIFICATION SET NAME=?, STYLE=?, QUANTITY=?, SETTLEMENT_TYPE=?, SETTLEMENT_DATE_OFFSET=?, MATURITY_DATES_DATE_RULE_ID=?, MULTIPLIER=?, PREMIUM_CURRENCY_ID=?, EXCHANGE_ID = ? WHERE ID=?")) {
+						? TradistaDBUtil.buildInsertPreparedStatement(con, EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE,
+								NAME_FIELD, STYLE_FIELD, QUANTITY_FIELD, SETTLEMENT_TYPE_FIELD,
+								SETTLEMENT_DATE_OFFSET_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD, MULTIPLIER_FIELD,
+								PREMIUM_CURRENCY_ID_FIELD, EXCHANGE_ID_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+								EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE, NAME_FIELD, STYLE_FIELD, QUANTITY_FIELD,
+								SETTLEMENT_TYPE_FIELD, SETTLEMENT_DATE_OFFSET_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD,
+								MULTIPLIER_FIELD, PREMIUM_CURRENCY_ID_FIELD, EXCHANGE_ID_FIELD)) {
 			if (eocs.getId() != 0) {
 				stmtSaveEquityOptionContractSpecification.setLong(10, eocs.getId());
 			}
@@ -69,9 +107,10 @@ public class EquityOptionContractSpecificationSQL {
 								"Creation of equity option contract specification failed, no generated key obtained.");
 					}
 				}
+			} else {
+				equityOptionContractSpecificationId = eocs.getId();
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		eocs.setId(equityOptionContractSpecificationId);
@@ -83,32 +122,15 @@ public class EquityOptionContractSpecificationSQL {
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetAllEquityOptionContractSpecifications = con
-						.prepareStatement("SELECT * FROM EQUITY_OPTION_CONTRACT_SPECIFICATION");
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE));
 				ResultSet results = stmtGetAllEquityOptionContractSpecifications.executeQuery()) {
 			while (results.next()) {
 				if (equityOptionContractSpecifications == null) {
-					equityOptionContractSpecifications = new HashSet<EquityOptionContractSpecification>();
+					equityOptionContractSpecifications = new HashSet<>();
 				}
-				EquityOptionContractSpecification equityOptionContractSpecification = new EquityOptionContractSpecification(
-						results.getString("name"));
-				equityOptionContractSpecification.setId(results.getLong("id"));
-				equityOptionContractSpecification.setQuantity(results.getBigDecimal("quantity"));
-				equityOptionContractSpecification
-						.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-				equityOptionContractSpecification
-						.setStyle(VanillaOptionTrade.Style.valueOf(results.getString("style")));
-				equityOptionContractSpecification
-						.setSettlementType(SettlementType.valueOf(results.getString("settlement_type")));
-				equityOptionContractSpecification.setSettlementDateOffset(results.getShort("settlement_date_offset"));
-				equityOptionContractSpecification.setMaturityDatesDateRule(
-						DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
-				equityOptionContractSpecification.setMultiplier(results.getBigDecimal("multiplier"));
-				equityOptionContractSpecification
-						.setPremiumCurrency(CurrencySQL.getCurrencyById(results.getLong("premium_currency_id")));
-				equityOptionContractSpecifications.add(equityOptionContractSpecification);
+				equityOptionContractSpecifications.add(buildEquityOptionContractSpecification(results));
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return equityOptionContractSpecifications;
@@ -116,34 +138,20 @@ public class EquityOptionContractSpecificationSQL {
 
 	public static EquityOptionContractSpecification getEquityOptionContractSpecificationById(long id) {
 		EquityOptionContractSpecification equityOptionContractSpecification = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetEquityOptionContractSpecificationById = con
-						.prepareStatement("SELECT * FROM EQUITY_OPTION_CONTRACT_SPECIFICATION WHERE ID = ?")) {
+						.prepareStatement(sqlQuery.toString())) {
 			stmtGetEquityOptionContractSpecificationById.setLong(1, id);
 			try (ResultSet results = stmtGetEquityOptionContractSpecificationById.executeQuery()) {
 				while (results.next()) {
-					equityOptionContractSpecification = new EquityOptionContractSpecification(
-							results.getString("name"));
-					equityOptionContractSpecification.setId(results.getLong("id"));
-					equityOptionContractSpecification.setQuantity(results.getBigDecimal("quantity"));
-					equityOptionContractSpecification
-							.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-					equityOptionContractSpecification
-							.setStyle(VanillaOptionTrade.Style.valueOf(results.getString("style")));
-					equityOptionContractSpecification
-							.setSettlementType(SettlementType.valueOf(results.getString("settlement_type")));
-					equityOptionContractSpecification
-							.setSettlementDateOffset(results.getShort("settlement_date_offset"));
-					equityOptionContractSpecification.setMaturityDatesDateRule(
-							DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
-					equityOptionContractSpecification.setMultiplier(results.getBigDecimal("multiplier"));
-					equityOptionContractSpecification
-							.setPremiumCurrency(CurrencySQL.getCurrencyById(results.getLong("premium_currency_id")));
+					equityOptionContractSpecification = buildEquityOptionContractSpecification(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return equityOptionContractSpecification;
@@ -151,36 +159,44 @@ public class EquityOptionContractSpecificationSQL {
 
 	public static EquityOptionContractSpecification getEquityOptionContractSpecificationByName(String name) {
 		EquityOptionContractSpecification equityOptionContractSpecification = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, NAME_FIELD);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetEquityOptionContractSpecificationByName = con
-						.prepareStatement("SELECT * FROM EQUITY_OPTION_CONTRACT_SPECIFICATION WHERE NAME = ?")) {
+						.prepareStatement(sqlQuery.toString())) {
 			stmtGetEquityOptionContractSpecificationByName.setString(1, name);
 			try (ResultSet results = stmtGetEquityOptionContractSpecificationByName.executeQuery()) {
 				while (results.next()) {
-					equityOptionContractSpecification = new EquityOptionContractSpecification(
-							results.getString("name"));
-					equityOptionContractSpecification.setId(results.getLong("id"));
-					equityOptionContractSpecification.setQuantity(results.getBigDecimal("quantity"));
-					equityOptionContractSpecification
-							.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-					equityOptionContractSpecification
-							.setStyle(VanillaOptionTrade.Style.valueOf(results.getString("style")));
-					equityOptionContractSpecification
-							.setSettlementType(SettlementType.valueOf(results.getString("settlement_type")));
-					equityOptionContractSpecification
-							.setSettlementDateOffset(results.getShort("settlement_date_offset"));
-					equityOptionContractSpecification.setMaturityDatesDateRule(
-							DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
-					equityOptionContractSpecification.setMultiplier(results.getBigDecimal("multiplier"));
-					equityOptionContractSpecification
-							.setPremiumCurrency(CurrencySQL.getCurrencyById(results.getLong("premium_currency_id")));
+					equityOptionContractSpecification = buildEquityOptionContractSpecification(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
+		return equityOptionContractSpecification;
+	}
+
+	private static EquityOptionContractSpecification buildEquityOptionContractSpecification(ResultSet results)
+			throws SQLException {
+		EquityOptionContractSpecification equityOptionContractSpecification = new EquityOptionContractSpecification(
+				results.getString(NAME_FIELD.getName()));
+		equityOptionContractSpecification.setId(results.getLong(ID_FIELD.getName()));
+		equityOptionContractSpecification.setQuantity(results.getBigDecimal(QUANTITY_FIELD.getName()));
+		equityOptionContractSpecification
+				.setExchange(ExchangeSQL.getExchangeById(results.getLong(EXCHANGE_ID_FIELD.getName())));
+		equityOptionContractSpecification
+				.setStyle(VanillaOptionTrade.Style.valueOf(results.getString(STYLE_FIELD.getName())));
+		equityOptionContractSpecification
+				.setSettlementType(SettlementType.valueOf(results.getString(SETTLEMENT_TYPE_FIELD.getName())));
+		equityOptionContractSpecification
+				.setSettlementDateOffset(results.getShort(SETTLEMENT_DATE_OFFSET_FIELD.getName()));
+		equityOptionContractSpecification.setMaturityDatesDateRule(
+				DateRuleSQL.getDateRuleById(results.getLong(MATURITY_DATES_DATE_RULE_ID_FIELD.getName())));
+		equityOptionContractSpecification.setMultiplier(results.getBigDecimal(MULTIPLIER_FIELD.getName()));
+		equityOptionContractSpecification
+				.setPremiumCurrency(CurrencySQL.getCurrencyById(results.getLong(PREMIUM_CURRENCY_ID_FIELD.getName())));
 		return equityOptionContractSpecification;
 	}
 

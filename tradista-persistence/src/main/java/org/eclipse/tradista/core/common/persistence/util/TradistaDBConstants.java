@@ -90,6 +90,27 @@ public final class TradistaDBConstants {
 	public static final String INTEREST_FIXING = "INTEREST_FIXING";
 	public static final String START_DATE = "START_DATE";
 	public static final String FIXED_RATE = "FIXED_RATE";
+	public static final String SHORT_NAME = "SHORT_NAME";
+	public static final String LONG_NAME = "LONG_NAME";
+	public static final String ROLE = "ROLE";
+	public static final String TIME_ZONE = "TIME_ZONE";
+	public static final String FROM_DATE = "FROM_DATE";
+	public static final String TO_DATE = "TO_DATE";
+	public static final String SECURITY_ID = "SECURITY_ID";
+	public static final String SOLVING_DATE = "SOLVING_DATE";
+	public static final String MESSAGE = "MESSAGE";
+	public static final String POSITION_DEFINITION_ID = "POSITION_DEFINITION_ID";
+	public static final String PNL = "PNL";
+	public static final String REALIZED_PNL = "REALIZED_PNL";
+	public static final String UNREALIZED_PNL = "UNREALIZED_PNL";
+	public static final String AVERAGE_PRICE = "AVERAGE_PRICE";
+	public static final String VALUE_DATETIME = "VALUE_DATETIME";
+	public static final String ISIN = "ISIN";
+	public static final String CONTRACT_SIZE = "CONTRACT_SIZE";
+	public static final String LOT_SIZE = "LOT_SIZE";
+	public static final String MULTIPLIER = "MULTIPLIER";
+	public static final String REFERENCE_RATE_INDEX_ID = "REFERENCE_RATE_INDEX_ID";
+	public static final String REFERENCE_RATE_INDEX_TENOR = "REFERENCE_RATE_INDEX_TENOR";
 
 	private TradistaDBConstants() {
 	}

@@ -1,16 +1,22 @@
 package org.eclipse.tradista.ai.reasoning.prm.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.TYPE;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import org.eclipse.tradista.ai.reasoning.prm.model.Function;
 import org.eclipse.tradista.ai.reasoning.prm.model.Parameter;
 import org.eclipse.tradista.ai.reasoning.prm.model.Type;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -30,29 +36,58 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class FunctionSQL {
 
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field NAME_FIELD = new Field(NAME);
+
+	public static final Field RETURN_TYPE_FIELD = new Field("RETURN_TYPE");
+
+	public static final Table FUNCTION_TABLE = new Table("\"FUNCTION\"",
+			new Field[] { ID_FIELD, NAME_FIELD, RETURN_TYPE_FIELD });
+
+	public static final Field PARAM_ID_FIELD = new Field(ID);
+
+	public static final Field PARAM_POSITION_FIELD = new Field("POSITION");
+
+	public static final Field PARAM_TYPE_FIELD = new Field(TYPE);
+
+	public static final Field PARAM_FUNCTION_ID_FIELD = new Field("FUNCTION_ID");
+
+	public static final Table PARAMETER_TABLE = new Table("PARAMETER",
+			new Field[] { PARAM_ID_FIELD, PARAM_POSITION_FIELD, PARAM_TYPE_FIELD, PARAM_FUNCTION_ID_FIELD });
+
+	private static String buildParametersByFunctionIdQuery() {
+		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(PARAMETER_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sql, PARAM_FUNCTION_ID_FIELD);
+		TradistaDBUtil.addOrderBy(sql, PARAM_POSITION_FIELD);
+		return sql.toString();
+	}
+
 	public static long saveFunction(Function function) {
 		long functionId = 0;
+		boolean exists = function.getId() != 0;
+		boolean hasParams = function.getParameters() != null && !function.getParameters().isEmpty();
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveFunction = (function.getId() == 0)
-						? con.prepareStatement("INSERT INTO FUNCTION(NAME, RETURN_TYPE) VALUES (?, ?) ",
-								Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement("UPDATE FUNCTION SET NAME=?, RETURN_TYPE = ? WHERE ID = ? ");
-				PreparedStatement stmtDeleteParameter = (function.getId() != 0)
-						? con.prepareStatement("DELETE FROM PARAMETER WHERE FUNCTION_ID = ?")
+				PreparedStatement stmtSaveFunction = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, FUNCTION_TABLE, NAME_FIELD,
+								RETURN_TYPE_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, FUNCTION_TABLE, NAME_FIELD,
+								RETURN_TYPE_FIELD);
+				PreparedStatement stmtDeleteParameter = exists
+						? TradistaDBUtil.buildDeletePreparedStatement(con, PARAMETER_TABLE, PARAM_FUNCTION_ID_FIELD)
 						: null;
-				PreparedStatement stmtSaveParameter = (function.getParameters() != null
-						&& !function.getParameters().isEmpty())
-								? con.prepareStatement(
-										"INSERT INTO PARAMETER(POSITION, TYPE, FUNCTION_ID) VALUES (?, ?, ?)")
-								: null) {
-			if (function.getId() != 0) {
+				PreparedStatement stmtSaveParameter = hasParams
+						? TradistaDBUtil.buildInsertPreparedStatement(con, PARAMETER_TABLE, PARAM_POSITION_FIELD,
+								PARAM_TYPE_FIELD, PARAM_FUNCTION_ID_FIELD)
+						: null) {
+			if (exists) {
 				stmtSaveFunction.setLong(3, function.getId());
 			}
 			stmtSaveFunction.setString(1, function.getName());
 			stmtSaveFunction.setString(2, function.getReturnType().getName());
 			stmtSaveFunction.executeUpdate();
 
-			if (function.getId() == 0) {
+			if (!exists) {
 				try (ResultSet generatedKeys = stmtSaveFunction.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						functionId = generatedKeys.getLong(1);
@@ -63,14 +98,11 @@ public class FunctionSQL {
 				}
 			} else {
 				functionId = function.getId();
-			}
-
-			if (function.getId() != 0) {
-				stmtDeleteParameter.setLong(1, function.getId());
+				stmtDeleteParameter.setLong(1, functionId);
 				stmtDeleteParameter.executeUpdate();
 			}
 
-			if (function.getParameters() != null && !function.getParameters().isEmpty()) {
+			if (hasParams) {
 				int position = 1;
 				for (Parameter param : function.getParameters()) {
 					stmtSaveParameter.setLong(1, position);
@@ -83,62 +115,38 @@ public class FunctionSQL {
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return functionId;
 	}
 
 	public static Function getFunctionById(long id) {
-		Function function = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetFunctionById = con.prepareStatement("SELECT * FROM FUNCTION WHERE ID = ?");
-				PreparedStatement stmtGetParametersByFunctionId = con
-						.prepareStatement("SELECT * FROM PARAMETER WHERE FUNCTION_ID = ?  ORDER BY POSITION")) {
-			stmtGetFunctionById.setLong(1, id);
-			try (ResultSet results = stmtGetFunctionById.executeQuery()) {
-				while (results.next()) {
-					function = new Function(results.getString("name"));
-					function.setId(results.getLong("id"));
-					function.setReturnType(new Type(results.getString("return_type")));
-				}
-			}
-
-			if (function == null) {
-				return null;
-			}
-
-			stmtGetParametersByFunctionId.setLong(1, id);
-			try (ResultSet results = stmtGetParametersByFunctionId.executeQuery()) {
-				while (results.next()) {
-					Parameter param = new Parameter(function, results.getShort("position"));
-					param.setId(results.getLong("id"));
-					param.setType(new Type(results.getString("type")));
-					function.addParameter(param);
-				}
-			}
-
-		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return function;
+		return getFunctionByField(ID_FIELD, stmt -> stmt.setLong(1, id));
 	}
 
 	public static Function getFunctionByName(String name) {
+		return getFunctionByField(NAME_FIELD, stmt -> stmt.setString(1, name));
+	}
+
+	@FunctionalInterface
+	private interface StatementBinder {
+		void bind(PreparedStatement stmt) throws SQLException;
+	}
+
+	private static Function getFunctionByField(Field filterField, StatementBinder binder) {
 		Function function = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(FUNCTION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, filterField);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetFunctionByName = con.prepareStatement("SELECT * FROM FUNCTION WHERE NAME = ?");
+				PreparedStatement stmtGetFunction = con.prepareStatement(sqlQuery.toString());
 				PreparedStatement stmtGetParametersByFunctionId = con
-						.prepareStatement("SELECT * FROM PARAMETER WHERE FUNCTION_ID = ?  ORDER BY POSITION")) {
-			stmtGetFunctionByName.setString(1, name);
-			try (ResultSet results = stmtGetFunctionByName.executeQuery()) {
+						.prepareStatement(buildParametersByFunctionIdQuery())) {
+			binder.bind(stmtGetFunction);
+			try (ResultSet results = stmtGetFunction.executeQuery()) {
 				while (results.next()) {
-					function = new Function(results.getString("name"));
-					function.setId(results.getLong("id"));
-					function.setReturnType(new Type(results.getString("return_type")));
+					function = new Function(results.getString(NAME_FIELD.getName()));
+					function.setId(results.getLong(ID_FIELD.getName()));
+					function.setReturnType(new Type(results.getString(RETURN_TYPE_FIELD.getName())));
 				}
 			}
 
@@ -149,16 +157,14 @@ public class FunctionSQL {
 			stmtGetParametersByFunctionId.setLong(1, function.getId());
 			try (ResultSet results = stmtGetParametersByFunctionId.executeQuery()) {
 				while (results.next()) {
-					Parameter param = new Parameter(function, results.getShort("position"));
-					param.setId(results.getLong("id"));
-					param.setType(new Type(results.getString("type")));
+					Parameter param = new Parameter(function, results.getShort(PARAM_POSITION_FIELD.getName()));
+					param.setId(results.getLong(PARAM_ID_FIELD.getName()));
+					param.setType(new Type(results.getString(PARAM_TYPE_FIELD.getName())));
 					function.addParameter(param);
 				}
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return function;

@@ -20,6 +20,11 @@
 		</dependency>
 		<dependency>
 			<groupId>org.eclipse.tradista.core</groupId>
+			<artifactId>tradista-test-db-util</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.tradista.core</groupId>
 			<artifactId>core-common</artifactId>
 			<version>${core-common.version}</version>
 		</dependency>

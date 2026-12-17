@@ -1,10 +1,13 @@
 package org.eclipse.tradista.security.gcrepo.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.SECURITY_ID;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -12,6 +15,10 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Join;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.security.bond.persistence.BondSQL;
 import org.eclipse.tradista.security.common.model.Security;
 import org.eclipse.tradista.security.equity.persistence.EquitySQL;
@@ -35,18 +42,35 @@ import org.eclipse.tradista.security.gcrepo.model.GCBasket;
 
 public class GCBasketSQL {
 
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field NAME_FIELD = new Field(NAME);
+
+	public static final Table GCBASKET_TABLE = new Table("GCBASKET", new Field[] { ID_FIELD, NAME_FIELD });
+
+	public static final Field GCBASKET_ID_FIELD = new Field("GCBASKET_ID");
+
+	public static final Field SECURITY_ID_FIELD = new Field(SECURITY_ID);
+
+	private static final Field[] GCBASKET_SECURITY_FIELDS = { GCBASKET_ID_FIELD, SECURITY_ID_FIELD };
+
+	public static final Table GCBASKET_SECURITY_TABLE = new Table("GCBASKET_SECURITY", GCBASKET_SECURITY_FIELDS);
+
+	private static final Join GCBASKET_JOIN = Join.leftOuterEq(GCBASKET_SECURITY_TABLE, ID_FIELD, GCBASKET_ID_FIELD);
+
+	private static final Field[] SELECT_FIELDS = { NAME_FIELD, ID_FIELD, SECURITY_ID_FIELD };
+
 	public static long saveGCBasket(GCBasket gcBasket) {
 		long gcBasketId = 0;
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveGCBasket = (gcBasket.getId() == 0)
-						? con.prepareStatement("INSERT INTO GCBASKET(NAME) VALUES (?) ",
-								Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement("UPDATE GCBASKET SET NAME=? WHERE ID=? ");
-				PreparedStatement stmtDeleteGCBasketSecurity = con
-						.prepareStatement("DELETE FROM GCBASKET_SECURITY WHERE GCBASKET_ID = ? ");
-				PreparedStatement stmtSaveGCBasketSecurity = con
-						.prepareStatement("INSERT INTO GCBASKET_SECURITY VALUES (?, ?) ");) {
+						? TradistaDBUtil.buildInsertPreparedStatement(con, GCBASKET_TABLE, NAME_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, GCBASKET_TABLE, NAME_FIELD);
+				PreparedStatement stmtDeleteGCBasketSecurity = TradistaDBUtil.buildDeletePreparedStatement(con,
+						GCBASKET_SECURITY_TABLE, GCBASKET_ID_FIELD);
+				PreparedStatement stmtSaveGCBasketSecurity = TradistaDBUtil.buildInsertPreparedStatement(con,
+						GCBASKET_SECURITY_TABLE, GCBASKET_SECURITY_FIELDS)) {
 			if (gcBasket.getId() != 0) {
 				stmtSaveGCBasket.setLong(2, gcBasket.getId());
 			}
@@ -80,7 +104,6 @@ public class GCBasketSQL {
 			stmtSaveGCBasketSecurity.executeBatch();
 
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		gcBasket.setId(gcBasketId);
@@ -90,9 +113,9 @@ public class GCBasketSQL {
 	public static Set<GCBasket> getAllGCBaskets() {
 		Set<GCBasket> gcBaskets = null;
 		Map<Long, GCBasket> gcBasketsMap = null;
+		String sqlQuery = TradistaDBUtil.buildSelectQuery(SELECT_FIELDS, GCBASKET_TABLE, GCBASKET_JOIN);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllGCBaskets = con.prepareStatement(
-						"SELECT GCBASKET.NAME, GCBASKET.ID, GCBASKET_SECURITY.SECURITY_ID FROM GCBASKET LEFT OUTER JOIN GCBASKET_SECURITY ON GCBASKET.ID = GCBASKET_SECURITY.GCBASKET_ID");
+				PreparedStatement stmtGetAllGCBaskets = con.prepareStatement(sqlQuery);
 				ResultSet results = stmtGetAllGCBaskets.executeQuery()) {
 			while (results.next()) {
 				if (gcBasketsMap == null) {
@@ -108,27 +131,10 @@ public class GCBasketSQL {
 					gcBasket.setName(results.getString(1));
 					gcBasket.setId(results.getLong(2));
 				}
-				Long securityId = results.getLong(3);
-				if (securityId != 0) {
-					Set<Security> securities;
-					if (gcBasket.getSecurities() == null) {
-						securities = new HashSet<>();
-					} else {
-						securities = gcBasket.getSecurities();
-					}
-
-					Security security = BondSQL.getBondById(securityId);
-					if (security == null) {
-						security = EquitySQL.getEquityById(securityId);
-					}
-					securities.add(security);
-					gcBasket.setSecurities(securities);
-				}
+				addSecurityIfPresent(gcBasket, results.getLong(3));
 				gcBasketsMap.put(basketId, gcBasket);
-
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		if (gcBasketsMap != null) {
@@ -139,36 +145,23 @@ public class GCBasketSQL {
 
 	public static GCBasket getGCBasketById(long id) {
 		GCBasket gcBasket = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(SELECT_FIELDS, GCBASKET_TABLE, GCBASKET_JOIN));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetGCBasketById = con.prepareStatement(
-						"SELECT GCBASKET.NAME, GCBASKET.ID, GCBASKET_SECURITY.SECURITY_ID FROM GCBASKET LEFT OUTER JOIN GCBASKET_SECURITY ON GCBASKET.ID = GCBASKET_SECURITY.GCBASKET_ID WHERE GCBASKET.ID = ?");) {
+				PreparedStatement stmtGetGCBasketById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetGCBasketById.setLong(1, id);
-			ResultSet results = stmtGetGCBasketById.executeQuery();
-			while (results.next()) {
-				if (gcBasket == null) {
-					gcBasket = new GCBasket();
-					gcBasket.setName(results.getString(1));
-					gcBasket.setId(results.getLong(2));
-				}
-				Long securityId = results.getLong(3);
-				if (securityId != 0) {
-					Set<Security> securities;
-					if (gcBasket.getSecurities() == null) {
-						securities = new HashSet<>();
-					} else {
-						securities = gcBasket.getSecurities();
+			try (ResultSet results = stmtGetGCBasketById.executeQuery()) {
+				while (results.next()) {
+					if (gcBasket == null) {
+						gcBasket = new GCBasket();
+						gcBasket.setName(results.getString(1));
+						gcBasket.setId(results.getLong(2));
 					}
-
-					Security security = BondSQL.getBondById(securityId);
-					if (security == null) {
-						security = EquitySQL.getEquityById(securityId);
-					}
-					securities.add(security);
-					gcBasket.setSecurities(securities);
+					addSecurityIfPresent(gcBasket, results.getLong(3));
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return gcBasket;
@@ -176,39 +169,38 @@ public class GCBasketSQL {
 
 	public static GCBasket getGCBasketByName(String name) {
 		GCBasket gcBasket = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(SELECT_FIELDS, GCBASKET_TABLE, GCBASKET_JOIN));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, NAME_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetGCBasketByName = con.prepareStatement(
-						"SELECT GCBASKET.NAME, GCBASKET.ID, GCBASKET_SECURITY.SECURITY_ID FROM GCBASKET LEFT OUTER JOIN GCBASKET_SECURITY ON GCBASKET.ID = GCBASKET_SECURITY.GCBASKET_ID WHERE GCBASKET.NAME = ?");) {
+				PreparedStatement stmtGetGCBasketByName = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetGCBasketByName.setString(1, name);
-			ResultSet results = stmtGetGCBasketByName.executeQuery();
-			while (results.next()) {
-				if (gcBasket == null) {
-					gcBasket = new GCBasket();
-					gcBasket.setName(results.getString(1));
-					gcBasket.setId(results.getLong(2));
-				}
-				Long securityId = results.getLong(3);
-				if (securityId != 0) {
-					Set<Security> securities;
-					if (gcBasket.getSecurities() == null) {
-						securities = new HashSet<>();
-					} else {
-						securities = gcBasket.getSecurities();
+			try (ResultSet results = stmtGetGCBasketByName.executeQuery()) {
+				while (results.next()) {
+					if (gcBasket == null) {
+						gcBasket = new GCBasket();
+						gcBasket.setName(results.getString(1));
+						gcBasket.setId(results.getLong(2));
 					}
-
-					Security security = BondSQL.getBondById(securityId);
-					if (security == null) {
-						security = EquitySQL.getEquityById(securityId);
-					}
-					securities.add(security);
-					gcBasket.setSecurities(securities);
+					addSecurityIfPresent(gcBasket, results.getLong(3));
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return gcBasket;
+	}
+
+	private static void addSecurityIfPresent(GCBasket gcBasket, long securityId) {
+		if (securityId != 0) {
+			Set<Security> securities = (gcBasket.getSecurities() == null) ? new HashSet<>() : gcBasket.getSecurities();
+			Security security = BondSQL.getBondById(securityId);
+			if (security == null) {
+				security = EquitySQL.getEquityById(securityId);
+			}
+			securities.add(security);
+			gcBasket.setSecurities(securities);
+		}
 	}
 
 }

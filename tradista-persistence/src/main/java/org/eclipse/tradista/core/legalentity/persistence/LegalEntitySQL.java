@@ -1,10 +1,27 @@
 package org.eclipse.tradista.core.legalentity.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.DESCRIPTION;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.LONG_NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ROLE;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.SHORT_NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.TIME_ZONE;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.Types;
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
+
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
+import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
+import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 
 /********************************************************************************
  * Copyright (c) 2015 Olivier Asuncion
@@ -22,25 +39,33 @@ import java.sql.Statement;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import java.sql.Types;
-import java.time.ZoneId;
-import java.util.HashSet;
-import java.util.Set;
-
-import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
-import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
-import org.eclipse.tradista.core.legalentity.model.LegalEntity;
-
 public class LegalEntitySQL {
+
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field SHORT_NAME_FIELD = new Field(SHORT_NAME);
+
+	public static final Field LONG_NAME_FIELD = new Field(LONG_NAME);
+
+	public static final Field ROLE_FIELD = new Field(ROLE);
+
+	public static final Field TIME_ZONE_FIELD = new Field(TIME_ZONE);
+
+	public static final Field DESCRIPTION_FIELD = new Field(DESCRIPTION);
+
+	private static final Field[] FIELDS = { ID_FIELD, SHORT_NAME_FIELD, LONG_NAME_FIELD, ROLE_FIELD, TIME_ZONE_FIELD,
+			DESCRIPTION_FIELD };
+
+	public static final Table LEGAL_ENTITY_TABLE = new Table("LEGAL_ENTITY", FIELDS);
 
 	public static long saveLegalEntity(LegalEntity legalEntity) {
 		long legalEntityId = 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveLegalEntity = (legalEntity.getId() == 0) ? con.prepareStatement(
-						"INSERT INTO LEGAL_ENTITY(SHORT_NAME, LONG_NAME, ROLE, TIME_ZONE, DESCRIPTION) VALUES (?, ?, ?, ?, ?) ",
-						Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE LEGAL_ENTITY SET SHORT_NAME=?, LONG_NAME=?, ROLE=?, TIME_ZONE=?, DESCRIPTION=? WHERE ID=?")) {
+				PreparedStatement stmtSaveLegalEntity = (legalEntity.getId() == 0)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, LEGAL_ENTITY_TABLE, SHORT_NAME_FIELD,
+								LONG_NAME_FIELD, ROLE_FIELD, TIME_ZONE_FIELD, DESCRIPTION_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, LEGAL_ENTITY_TABLE,
+								SHORT_NAME_FIELD, LONG_NAME_FIELD, ROLE_FIELD, TIME_ZONE_FIELD, DESCRIPTION_FIELD)) {
 			if (legalEntity.getId() != 0) {
 				stmtSaveLegalEntity.setLong(6, legalEntity.getId());
 			}
@@ -67,7 +92,6 @@ public class LegalEntitySQL {
 				legalEntityId = legalEntity.getId();
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		legalEntity.setId(legalEntityId);
@@ -76,9 +100,10 @@ public class LegalEntitySQL {
 
 	public static LegalEntity getLegalEntityById(long id) {
 		LegalEntity legalEntity = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetLegalEntityById = con
-						.prepareStatement("SELECT * FROM LEGAL_ENTITY WHERE LEGAL_ENTITY.ID = ? ")) {
+				PreparedStatement stmtGetLegalEntityById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetLegalEntityById.setLong(1, id);
 			try (ResultSet results = stmtGetLegalEntityById.executeQuery()) {
 				while (results.next()) {
@@ -86,7 +111,6 @@ public class LegalEntitySQL {
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return legalEntity;
@@ -95,81 +119,76 @@ public class LegalEntitySQL {
 	public static Set<LegalEntity> getAllLegalEntities() {
 		Set<LegalEntity> legalEntities = null;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllLegalEntities = con.prepareStatement("SELECT * FROM LEGAL_ENTITY");
+				PreparedStatement stmtGetAllLegalEntities = con
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
 				ResultSet results = stmtGetAllLegalEntities.executeQuery()) {
 			while (results.next()) {
 				if (legalEntities == null) {
-					legalEntities = new HashSet<LegalEntity>();
+					legalEntities = new HashSet<>();
 				}
 				legalEntities.add(buildLegalEntity(results));
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return legalEntities;
 	}
 
 	public static Set<LegalEntity> getAllProcessingOrgs() {
-		Set<LegalEntity> pos = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllLegalEntities = con
-						.prepareStatement("SELECT * FROM LEGAL_ENTITY WHERE ROLE = 'PROCESSING_ORG'");
-				ResultSet results = stmtGetAllLegalEntities.executeQuery()) {
-			while (results.next()) {
-				if (pos == null) {
-					pos = new HashSet<LegalEntity>();
-				}
-				pos.add(buildLegalEntity(results));
-			}
-		} catch (SQLException sqle) {
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return pos;
+		return getLegalEntitiesByRole(LegalEntity.Role.PROCESSING_ORG);
 	}
 
 	public static Set<LegalEntity> getAllCounterparties() {
-		Set<LegalEntity> pos = null;
+		return getLegalEntitiesByRole(LegalEntity.Role.COUNTERPARTY);
+	}
+
+	private static Set<LegalEntity> getLegalEntitiesByRole(LegalEntity.Role role) {
+		Set<LegalEntity> entities = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ROLE_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllLegalEntities = con
-						.prepareStatement("SELECT * FROM LEGAL_ENTITY WHERE ROLE = 'COUNTERPARTY'");
-				ResultSet results = stmtGetAllLegalEntities.executeQuery()) {
-			while (results.next()) {
-				if (pos == null) {
-					pos = new HashSet<LegalEntity>();
+				PreparedStatement stmtGetAllLegalEntities = con.prepareStatement(sqlQuery.toString())) {
+			stmtGetAllLegalEntities.setString(1, role.name());
+			try (ResultSet results = stmtGetAllLegalEntities.executeQuery()) {
+				while (results.next()) {
+					if (entities == null) {
+						entities = new HashSet<>();
+					}
+					entities.add(buildLegalEntity(results));
 				}
-				pos.add(buildLegalEntity(results));
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
-		return pos;
+		return entities;
 	}
 
 	public static Set<LegalEntity> getLegalEntitiesByShortNameAndRole(String shortName, LegalEntity.Role role) {
 		Set<LegalEntity> legalEntities = null;
-		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
-			String query = "SELECT * FROM LEGAL_ENTITY WHERE SHORT_NAME ";
-			if (!shortName.contains("%")) {
-				query += " = '" + shortName + "'";
-			} else {
-				query += " LIKE '" + shortName + "'";
-			}
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
+		if (!shortName.contains("%")) {
+			TradistaDBUtil.addParameterizedFilter(sqlQuery, SHORT_NAME_FIELD);
+		} else {
+			TradistaDBUtil.addParameterizedLikeFilter(sqlQuery, SHORT_NAME_FIELD);
+		}
+		if (role != null) {
+			TradistaDBUtil.addParameterizedFilter(sqlQuery, ROLE_FIELD);
+		}
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement stmt = con.prepareStatement(sqlQuery.toString())) {
+			stmt.setString(1, shortName);
 			if (role != null) {
-				query += " AND ROLE = '" + role.name() + "'";
+				stmt.setString(2, role.name());
 			}
-			try (ResultSet results = stmt.executeQuery(query)) {
+			try (ResultSet results = stmt.executeQuery()) {
 				while (results.next()) {
 					if (legalEntities == null) {
-						legalEntities = new HashSet<LegalEntity>();
+						legalEntities = new HashSet<>();
 					}
 					legalEntities.add(buildLegalEntity(results));
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return legalEntities;
@@ -177,16 +196,17 @@ public class LegalEntitySQL {
 
 	public static LegalEntity getLegalEntityByShortName(String shortName) {
 		LegalEntity legalEntity = null;
-		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
-			String query = "SELECT * FROM LEGAL_ENTITY WHERE SHORT_NAME ";
-			query += " = '" + shortName + "'";
-			try (ResultSet results = stmt.executeQuery(query)) {
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, SHORT_NAME_FIELD);
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement stmt = con.prepareStatement(sqlQuery.toString())) {
+			stmt.setString(1, shortName);
+			try (ResultSet results = stmt.executeQuery()) {
 				while (results.next()) {
 					legalEntity = buildLegalEntity(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return legalEntity;
@@ -194,28 +214,29 @@ public class LegalEntitySQL {
 
 	public static LegalEntity getLegalEntityByLongName(String longName) {
 		LegalEntity legalEntity = null;
-		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
-			String query = "SELECT * FROM LEGAL_ENTITY WHERE LONG_NAME ";
-			query += " = '" + longName + "'";
-			try (ResultSet results = stmt.executeQuery(query)) {
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(LEGAL_ENTITY_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, LONG_NAME_FIELD);
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement stmt = con.prepareStatement(sqlQuery.toString())) {
+			stmt.setString(1, longName);
+			try (ResultSet results = stmt.executeQuery()) {
 				while (results.next()) {
 					legalEntity = buildLegalEntity(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return legalEntity;
 	}
 
 	private static LegalEntity buildLegalEntity(ResultSet results) throws SQLException {
-		LegalEntity legalEntity = new LegalEntity(results.getString("short_name"));
-		legalEntity.setId(results.getLong("id"));
-		legalEntity.setLongName(results.getString("long_name"));
-		legalEntity.setDescription(results.getString("description"));
-		legalEntity.setRole(LegalEntity.Role.valueOf(results.getString("role")));
-		String tz = results.getString("time_zone");
+		LegalEntity legalEntity = new LegalEntity(results.getString(SHORT_NAME_FIELD.getName()));
+		legalEntity.setId(results.getLong(ID_FIELD.getName()));
+		legalEntity.setLongName(results.getString(LONG_NAME_FIELD.getName()));
+		legalEntity.setDescription(results.getString(DESCRIPTION_FIELD.getName()));
+		legalEntity.setRole(LegalEntity.Role.valueOf(results.getString(ROLE_FIELD.getName())));
+		String tz = results.getString(TIME_ZONE_FIELD.getName());
 		if (tz != null && !tz.isBlank()) {
 			legalEntity.setTimeZone(ZoneId.of(tz));
 		}
