@@ -31,6 +31,7 @@ import org.eclipse.tradista.core.pricing.pricer.PricerMeasure;
 import org.eclipse.tradista.core.pricing.pricer.Pricing;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameterModule;
+import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.product.service.ProductBusinessDelegate;
 import org.eclipse.tradista.core.trade.model.Trade;
 import org.eclipse.tradista.core.trade.persistence.TradeSQL;
@@ -38,6 +39,7 @@ import org.eclipse.tradista.core.trade.service.CheckTradeAccess;
 import org.eclipse.tradista.core.trade.service.ProductScope;
 import org.eclipse.tradista.core.trade.service.TradeService;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.springframework.util.CollectionUtils;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.PermitAll;
@@ -333,9 +335,9 @@ public class PricerServiceBean implements PricerService {
 	@Override
 	public List<CashFlow> generateAllCashFlows(@CheckProcessingOrg PricingParameter pp, LocalDate valueDate)
 			throws TradistaBusinessException {
-		List<Trade<?>> trades = tradeService.getAllTrades();
+		Set<Trade<? extends Product>> trades = tradeService.getAllTradesSet();
 		List<CashFlow> cfs = new ArrayList<>();
-		if (trades != null && !trades.isEmpty()) {
+		if (!CollectionUtils.isEmpty(trades)) {
 			for (Trade<?> trade : trades) {
 				try {
 					String productFamily = productBusinessDelegate.getProductFamily(trade.getProductType());

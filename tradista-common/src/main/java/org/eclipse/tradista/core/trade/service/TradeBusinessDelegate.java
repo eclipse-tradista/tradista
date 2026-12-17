@@ -1,6 +1,7 @@
 package org.eclipse.tradista.core.trade.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -35,11 +36,36 @@ public class TradeBusinessDelegate {
 		tradeService = TradistaServiceLocator.getInstance().getTradeService();
 	}
 
+	/**
+	 * @deprecated Use {@link #getTradesSetByCreationDate(LocalDate)} instead (will
+	 *             be renamed to {@code getTradesByCreationDate} once this method is
+	 *             removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public List<Trade<? extends Product>> getTradesByCreationDate(LocalDate creationDate) {
-		return SecurityUtil.run(() -> tradeService.getTradesByCreationDate(creationDate));
+		Set<Trade<? extends Product>> trades = getTradesSetByCreationDate(creationDate);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
+	public Set<Trade<? extends Product>> getTradesSetByCreationDate(LocalDate creationDate) {
+		return SecurityUtil.run(() -> tradeService.getTradesSetByCreationDate(creationDate));
+	}
+
+	/**
+	 * @deprecated Use
+	 *             {@link #getTradesSetByDates(LocalDate, LocalDate, LocalDate, LocalDate)}
+	 *             instead (will be renamed to {@code getTradesByDates} once this
+	 *             method is removed).
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public List<Trade<? extends Product>> getTradesByDates(LocalDate startCreationDate, LocalDate endCreationDate,
+			LocalDate startTradeDate, LocalDate endTradeDate) throws TradistaBusinessException {
+		Set<Trade<? extends Product>> trades = getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate,
+				endTradeDate);
+		return trades == null ? null : new ArrayList<>(trades);
+	}
+
+	public Set<Trade<? extends Product>> getTradesSetByDates(LocalDate startCreationDate, LocalDate endCreationDate,
 			LocalDate startTradeDate, LocalDate endTradeDate) throws TradistaBusinessException {
 		StringBuilder errorMsg = new StringBuilder();
 		if (startCreationDate != null && endCreationDate != null) {
@@ -55,8 +81,8 @@ public class TradeBusinessDelegate {
 		if (!errorMsg.isEmpty()) {
 			throw new TradistaBusinessException(errorMsg.toString());
 		}
-		return SecurityUtil.run(
-				() -> tradeService.getTradesByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate));
+		return SecurityUtil.run(() -> tradeService.getTradesSetByDates(startCreationDate, endCreationDate,
+				startTradeDate, endTradeDate));
 	}
 
 	public Trade<? extends Product> getTradeById(long id) throws TradistaBusinessException {

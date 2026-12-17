@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.trade.ui.controller;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
@@ -12,6 +13,7 @@ import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.trade.model.Trade;
 import org.eclipse.tradista.core.trade.service.TradeBusinessDelegate;
+import org.springframework.util.CollectionUtils;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -141,17 +143,15 @@ public class TradeReportController extends TradistaControllerAdapter {
 	private void fillReport() {
 		ObservableList<TradeProperty> data = null;
 		try {
-			List<Trade<? extends Product>> trades = tradeBusinessDelegate.getTradesByDates(
+			Set<Trade<? extends Product>> trades = tradeBusinessDelegate.getTradesSetByDates(
 					creationDateFromDatePicker.getValue(), creationDateToDatePicker.getValue(),
 					tradeDateFromDatePicker.getValue(), tradeDateToDatePicker.getValue());
-			if (trades != null) {
-				if (!trades.isEmpty()) {
-					List<TradeProperty> tpList = new ArrayList<TradeProperty>(trades.size());
-					for (Trade<? extends Product> trade : trades) {
-						tpList.add(new TradeProperty(trade));
-					}
-					data = FXCollections.observableArrayList(tpList);
+			if (!CollectionUtils.isEmpty(trades)) {
+				List<TradeProperty> tpList = new ArrayList<TradeProperty>(trades.size());
+				for (Trade<? extends Product> trade : trades) {
+					tpList.add(new TradeProperty(trade));
 				}
+				data = FXCollections.observableArrayList(tpList);
 			}
 			report.setItems(data);
 			report.refresh();
