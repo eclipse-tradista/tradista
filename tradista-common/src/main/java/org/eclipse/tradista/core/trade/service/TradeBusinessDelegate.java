@@ -62,7 +62,7 @@ public class TradeBusinessDelegate {
 			LocalDate startTradeDate, LocalDate endTradeDate) throws TradistaBusinessException {
 		Set<Trade<? extends Product>> trades = getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate,
 				endTradeDate);
-		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
 	public Set<Trade<? extends Product>> getTradesSetByDates(LocalDate startCreationDate, LocalDate endCreationDate,

@@ -377,7 +377,7 @@ public class TradeSQL {
 			LocalDate minTradeDate, LocalDate maxTradeDate) {
 		Set<Trade<? extends Product>> trades = getTradesSetByDates(minCreationDate, maxCreationDate, minTradeDate,
 				maxTradeDate);
-		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
 	public static Set<Trade<? extends Product>> getTradesSetByDates(LocalDate minCreationDate,

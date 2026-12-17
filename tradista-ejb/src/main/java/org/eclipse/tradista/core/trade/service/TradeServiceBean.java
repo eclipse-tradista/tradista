@@ -86,7 +86,7 @@ public class TradeServiceBean implements TradeService {
 			LocalDate startTradeDate, LocalDate endTradeDate) {
 		Set<Trade<? extends Product>> trades = getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate,
 				endTradeDate);
-		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
 	@Override
@@ -118,7 +118,7 @@ public class TradeServiceBean implements TradeService {
 	@Override
 	public List<Trade<? extends Product>> getAllTrades() {
 		Set<Trade<? extends Product>> trades = getAllTradesSet();
-		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
 	@Override
