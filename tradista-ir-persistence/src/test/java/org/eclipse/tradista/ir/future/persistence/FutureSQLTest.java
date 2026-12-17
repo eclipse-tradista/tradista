@@ -25,6 +25,7 @@ import org.eclipse.tradista.core.index.persistence.IndexSQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.future.model.Future;
 import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -58,8 +59,15 @@ class FutureSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFutureCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUTURE", "DELETE FROM PRODUCT",
+				"DELETE FROM FUTURE_CONTRACT_SPECIFICATION", "DELETE FROM DATE_RULE",
+				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM EXCHANGE",
+				"DELETE FROM CURRENCY");
+	}
+
+	private Future createAndSaveFuture(String symbol) throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -91,26 +99,48 @@ class FutureSQLTest {
 		spec.setMaturityDatesDateRule(dateRule);
 		FutureContractSpecificationSQL.saveFutureContractSpecification(spec);
 
-		Future future = Future.builder("FEZ26", spec).maturityDate(LocalDate.of(2026, 12, 16)).build();
-		long id = FutureSQL.saveFuture(future);
-		assertTrue(id > 0);
+		Future future = Future.builder(symbol, spec).maturityDate(LocalDate.of(2026, 12, 16)).build();
+		FutureSQL.saveFuture(future);
+		return future;
+	}
 
-		Future byId = FutureSQL.getFutureById(id);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		Future future = createAndSaveFuture("FEZ26");
+		assertTrue(future.getId() > 0);
+
+		Future byId = FutureSQL.getFutureById(future.getId());
 		assertNotNull(byId);
 		assertEquals("FEZ26", byId.getSymbol());
 		assertEquals(LocalDate.of(2026, 12, 16), byId.getMaturityDate());
+	}
+
+	@Test
+	void testGetFutureByContractSpecificationAndSymbol() throws Exception {
+		Future future = createAndSaveFuture("FEZ26");
 
 		Future bySpecAndSymbol = FutureSQL.getFutureByContractSpecificationAndSymbol("EURIBOR3M", "FEZ26");
 		assertNotNull(bySpecAndSymbol);
-		assertEquals(id, bySpecAndSymbol.getId());
+		assertEquals(future.getId(), bySpecAndSymbol.getId());
+	}
+
+	@Test
+	void testGetAllFutures() throws Exception {
+		createAndSaveFuture("FEZ26");
 
 		Set<Future> all = FutureSQL.getAllFutures();
 		assertNotNull(all);
 		assertEquals(1, all.size());
+	}
 
-		byId.setMaturityDate(LocalDate.of(2026, 12, 21));
-		FutureSQL.saveFuture(byId);
-		assertEquals(LocalDate.of(2026, 12, 21), FutureSQL.getFutureById(id).getMaturityDate());
+	@Test
+	void testUpdateFuture() throws Exception {
+		Future future = createAndSaveFuture("FEZ26");
+		Future loaded = FutureSQL.getFutureById(future.getId());
+		loaded.setMaturityDate(LocalDate.of(2026, 12, 21));
+		FutureSQL.saveFuture(loaded);
+
+		assertEquals(LocalDate.of(2026, 12, 21), FutureSQL.getFutureById(future.getId()).getMaturityDate());
 	}
 
 }

@@ -2,6 +2,7 @@ package org.eclipse.tradista.security.repo.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
@@ -18,6 +19,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.index.model.Index;
@@ -27,6 +29,7 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.core.trade.persistence.TradeSQL;
 import org.eclipse.tradista.security.gcrepo.model.GCRepoTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -59,13 +62,22 @@ class RepoTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testRepoTradeHelpersAndPartialTerminations() throws Exception {
+	private Currency eur;
+	private LegalEntity cpty;
+	private Book book;
+	private Index index;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PARTIAL_TERMINATION",
+				"DELETE FROM REPO_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM INDEX",
+				"DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY",
+				"DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("RT_CAL");
 		cal.setName("RT Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
@@ -75,25 +87,20 @@ class RepoTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY_RT");
+		cpty = new LegalEntity("CPTY_RT");
 		cpty.setLongName("Cpty RT");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_RT", po);
+		book = new Book("BOOK_RT", po);
 		BookSQL.saveBook(book);
 
-		Index index = new Index("ESTR");
+		index = new Index("ESTR");
 		index.setDescription("ESTR");
 		IndexSQL.saveIndex(index);
+	}
 
-		GCRepoTrade trade = GCRepoTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 1, 5))
-				.settlementDate(LocalDate.of(2026, 1, 7)).amount(new BigDecimal("1000000")).currency(eur)
-				.counterparty(cpty).book(book).repoRate(new BigDecimal("3.00")).marginRate(new BigDecimal("102.00"))
-				.index(index).indexTenor(Tenor.ONE_MONTH).indexOffset(new BigDecimal("0.10"))
-				.endDate(LocalDate.of(2026, 4, 7)).rightOfSubstitution(true).rightOfReuse(false)
-				.crossCurrencyCollateral(false).terminableOnDemand(false).noticePeriod((short) 0).build();
-
+	private long insertRepoTrade(GCRepoTrade trade) throws Exception {
 		long tradeId;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtTrade = TradeSQL.getInsertStatement(con);
@@ -107,7 +114,22 @@ class RepoTradeSQLTest {
 			trade.setId(tradeId);
 			RepoTradeSQL.setPreparedStatementCommonFields(trade, stmtRepo);
 			stmtRepo.executeUpdate();
-			trade.addParTialTermination(LocalDate.of(2026, 2, 1), new BigDecimal("250000"));
+		}
+		return tradeId;
+	}
+
+	@Test
+	void testSaveAndGetPartialTerminations() throws Exception {
+		GCRepoTrade trade = GCRepoTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 1, 5))
+				.settlementDate(LocalDate.of(2026, 1, 7)).amount(new BigDecimal("1000000")).currency(eur)
+				.counterparty(cpty).book(book).repoRate(new BigDecimal("3.00")).marginRate(new BigDecimal("102.00"))
+				.index(index).indexTenor(Tenor.ONE_MONTH).indexOffset(new BigDecimal("0.10"))
+				.endDate(LocalDate.of(2026, 4, 7)).rightOfSubstitution(true).rightOfReuse(false)
+				.crossCurrencyCollateral(false).terminableOnDemand(false).noticePeriod((short) 0).build();
+
+		long tradeId = insertRepoTrade(trade);
+		trade.addParTialTermination(LocalDate.of(2026, 2, 1), new BigDecimal("250000"));
+		try (Connection con = TradistaDB.getConnection()) {
 			RepoTradeSQL.savePartialTermination(con, trade);
 		}
 
@@ -115,6 +137,11 @@ class RepoTradeSQLTest {
 		assertNotNull(pts);
 		assertEquals(1, pts.size());
 		assertEquals(0, new BigDecimal("250000").compareTo(pts.get(LocalDate.of(2026, 2, 1))));
+	}
+
+	@Test
+	void testGetPartialTerminationsEmpty() {
+		assertNull(RepoTradeSQL.getPartialTerminations(999999L));
 	}
 
 }

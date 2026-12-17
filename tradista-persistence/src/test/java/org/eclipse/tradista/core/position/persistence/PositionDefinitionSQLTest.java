@@ -12,6 +12,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -21,6 +22,7 @@ import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.core.position.model.PositionDefinition;
 import org.eclipse.tradista.core.pricing.persistence.PricingParameterSQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,58 +59,77 @@ class PositionDefinitionSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM POSITION_DEFINITION",
+				"DELETE FROM PRICING_PARAMETER", "DELETE FROM QUOTE_SET", "DELETE FROM BOOK", "DELETE FROM CURRENCY",
+				"DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testPositionDefinitionCRUD() {
-		LegalEntity po = new LegalEntity("PO_PD");
-		po.setLongName("PO PosDef");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+	void testSaveAndGetPositionDefinition() {
+		PositionDefinition pd = createAndSavePositionDefinition("POS_DEF_1", "EUR");
 
-		Book book = new Book("BOOK_PD", po);
-		long bookId = BookSQL.saveBook(book);
-		book.setId(bookId);
-
-		Currency ccy = new Currency("EUR");
-		ccy.setName("Euro");
-		long ccyId = CurrencySQL.saveCurrency(ccy);
-		ccy.setId(ccyId);
-
-		QuoteSet qs = new QuoteSet("QS_PD", po);
-		long qsId = QuoteSetSQL.saveQuoteSet(qs);
-		qs.setId(qsId);
-
-		PricingParameter pp = new PricingParameter("PP_PD", po);
-		pp.setQuoteSet(qs);
-		long ppId = PricingParameterSQL.savePricingParameter(pp);
-		pp.setId(ppId);
-
-		PositionDefinition pd = new PositionDefinition("POS_DEF_1", po);
-		pd.setBook(book);
-		pd.setCurrency(ccy);
-		pd.setPricingParameter(pp);
-		pd.setRealTime(true);
-
-		long pdId = PositionDefinitionSQL.savePositionDefinition(pd);
-		assertTrue(pdId > 0);
-
-		assertNotNull(PositionDefinitionSQL.getPositionDefinitionById(pdId));
+		assertNotNull(PositionDefinitionSQL.getPositionDefinitionById(pd.getId()));
 		assertNotNull(PositionDefinitionSQL.getPositionDefinitionByName("POS_DEF_1"));
-		assertNotNull(PositionDefinitionSQL.getPositionDefinitionByNameAndPoId("POS_DEF_1", poId));
+		assertNotNull(
+				PositionDefinitionSQL.getPositionDefinitionByNameAndPoId("POS_DEF_1", pd.getProcessingOrg().getId()));
+	}
+
+	@Test
+	void testGetAllAndFilteredPositionDefinitions() {
+		PositionDefinition pd = createAndSavePositionDefinition("POS_DEF_2", "USD");
+
 		assertEquals(1, PositionDefinitionSQL.getAllPositionDefinitionNames().size());
 		assertEquals(1, PositionDefinitionSQL.getAllPositionDefinitions().size());
-		assertEquals(1, PositionDefinitionSQL.getPositionDefinitionsByPoId(poId).size());
+		assertEquals(1, PositionDefinitionSQL.getPositionDefinitionsByPoId(pd.getProcessingOrg().getId()).size());
 		assertEquals(1, PositionDefinitionSQL.getAllRealTimePositionDefinitions().size());
-		Set<String> byPp = PositionDefinitionSQL.getPositionDefinitionsByPricingParametersSetId(ppId);
+		Set<String> byPp = PositionDefinitionSQL
+				.getPositionDefinitionsByPricingParametersSetId(pd.getPricingParameter().getId());
 		assertNotNull(byPp);
-		assertTrue(byPp.contains("POS_DEF_1"));
+		assertTrue(byPp.contains("POS_DEF_2"));
+	}
+
+	@Test
+	void testUpdateAndDeletePositionDefinition() {
+		PositionDefinition pd = createAndSavePositionDefinition("POS_DEF_3", "GBP");
 
 		pd.setRealTime(false);
 		PositionDefinitionSQL.savePositionDefinition(pd);
 		assertNull(PositionDefinitionSQL.getAllRealTimePositionDefinitions());
 
-		assertTrue(PositionDefinitionSQL.deletePositionDefinition("POS_DEF_1", poId));
-		assertNull(PositionDefinitionSQL.getPositionDefinitionById(pdId));
+		assertTrue(PositionDefinitionSQL.deletePositionDefinition("POS_DEF_3", pd.getProcessingOrg().getId()));
+		assertNull(PositionDefinitionSQL.getPositionDefinitionById(pd.getId()));
+	}
+
+	private PositionDefinition createAndSavePositionDefinition(String name, String ccyCode) {
+		LegalEntity po = new LegalEntity("PO_" + name);
+		po.setLongName("PO " + name);
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+
+		Book book = new Book("BOOK_" + name, po);
+		book.setId(BookSQL.saveBook(book));
+
+		Currency ccy = new Currency(ccyCode);
+		ccy.setName("Currency " + ccyCode);
+		ccy.setId(CurrencySQL.saveCurrency(ccy));
+
+		QuoteSet qs = new QuoteSet("QS_" + name, po);
+		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
+
+		PricingParameter pp = new PricingParameter("PP_" + name, po);
+		pp.setQuoteSet(qs);
+		pp.setId(PricingParameterSQL.savePricingParameter(pp));
+
+		PositionDefinition pd = new PositionDefinition(name, po);
+		pd.setBook(book);
+		pd.setCurrency(ccy);
+		pd.setPricingParameter(pp);
+		pd.setRealTime(true);
+		long pdId = PositionDefinitionSQL.savePositionDefinition(pd);
+		assertTrue(pdId > 0);
+		return pd;
 	}
 
 }

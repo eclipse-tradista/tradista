@@ -13,12 +13,14 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.common.model.PricingParameterUnrealizedPnlCalculationModule;
 import org.eclipse.tradista.fx.common.model.PricingParameterUnrealizedPnlCalculationModule.BookProductTypePair;
 import org.eclipse.tradista.fx.common.model.PricingParameterUnrealizedPnlCalculationModule.UnrealizedPnlCalculation;
 import org.eclipse.tradista.fx.fx.model.FXTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -54,16 +56,25 @@ class PricingParameterUnrealizedPnlCalculationSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndDeleteModule() throws Exception {
+	private Book book;
+
+	@BeforeEach
+	void setUpData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION", "DELETE FROM BOOK",
+				"DELETE FROM LEGAL_ENTITY");
+
 		LegalEntity po = new LegalEntity("PO_PNL");
 		po.setLongName("PO PNL");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		Book book = new Book("BOOK_PNL", po);
+		book = new Book("BOOK_PNL", po);
 		book.setId(BookSQL.saveBook(book));
+	}
 
+	@Test
+	void testSaveAndGetPricingParameterModule() throws Exception {
 		PricingParameterUnrealizedPnlCalculationModule module = new PricingParameterUnrealizedPnlCalculationModule();
 		BookProductTypePair pair = new BookProductTypePair(book, FXTrade.FX);
 		module.setUnrealizedPnlCalculations(Map.of(pair, UnrealizedPnlCalculation.MARK_TO_MARKET));
@@ -75,7 +86,17 @@ class PricingParameterUnrealizedPnlCalculationSQLTest {
 					.getPricingParameterModuleByPricingParameterId(con, 1L);
 			assertNotNull(loaded);
 			assertEquals(UnrealizedPnlCalculation.MARK_TO_MARKET, loaded.getUnrealizedPnlCalculations().get(pair));
+		}
+	}
 
+	@Test
+	void testDeletePricingParameterModule() throws Exception {
+		PricingParameterUnrealizedPnlCalculationModule module = new PricingParameterUnrealizedPnlCalculationModule();
+		BookProductTypePair pair = new BookProductTypePair(book, FXTrade.FX);
+		module.setUnrealizedPnlCalculations(Map.of(pair, UnrealizedPnlCalculation.MARK_TO_MODEL));
+
+		try (Connection con = DB.getDataSource().getConnection()) {
+			PricingParameterUnrealizedPnlCalculationSQL.savePricingParameterModule(con, module, 1L);
 			assertTrue(PricingParameterUnrealizedPnlCalculationSQL.deletePricingParameterModule(con, 1L));
 			assertNull(
 					PricingParameterUnrealizedPnlCalculationSQL.getPricingParameterModuleByPricingParameterId(con, 1L));

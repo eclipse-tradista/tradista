@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
@@ -14,6 +15,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daterule.model.DateRule;
@@ -30,6 +32,7 @@ import org.eclipse.tradista.security.equity.persistence.EquitySQL;
 import org.eclipse.tradista.security.equityoption.model.EquityOption;
 import org.eclipse.tradista.security.equityoption.model.EquityOptionContractSpecification;
 import org.eclipse.tradista.security.equityoption.model.EquityOptionTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -64,13 +67,27 @@ class EquityOptionTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testEquityOptionTradeCRUDAndQueries() throws Exception {
+	private Currency eur;
+	private LegalEntity cpty;
+	private Book book;
+	private Equity equity;
+	private EquityOption option;
+	private LocalDate maturity;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM VANILLA_OPTION_TRADE",
+				"DELETE FROM EQUITY_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM EQUITY_OPTION",
+				"DELETE FROM EQUITY_OPTION_CONTRACT_SPECIFICATION", "DELETE FROM MONTH",
+				"DELETE FROM DATE_RULE_SUB_DATE_RULE", "DELETE FROM DATE_RULE_CALENDAR", "DELETE FROM DATE_RULE",
+				"DELETE FROM EQUITY", "DELETE FROM SECURITY", "DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM EXCHANGE", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY",
+				"DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("EOT_CAL");
 		cal.setName("EOT Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
@@ -85,15 +102,15 @@ class EquityOptionTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY_EOT");
+		cpty = new LegalEntity("CPTY_EOT");
 		cpty.setLongName("Counterparty EOT");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_EOT", po);
+		book = new Book("BOOK_EOT", po);
 		BookSQL.saveBook(book);
 
-		Equity equity = Equity.builder(exchange, "FR0000120271").build();
+		equity = Equity.builder(exchange, "FR0000120271").build();
 		equity.setIssuer(cpty);
 		equity.setCurrency(eur);
 		equity.setIssueDate(LocalDate.of(2020, 1, 1));
@@ -121,12 +138,13 @@ class EquityOptionTradeSQLTest {
 		spec.setExchange(exchange);
 		EquityOptionContractSpecificationSQL.saveEquityOptionContractSpecification(spec);
 
-		LocalDate maturity = LocalDate.of(2027, 6, 18);
-		EquityOption option = EquityOption
-				.builder("EOT_CALL", OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, spec).underlying(equity)
-				.build();
+		maturity = LocalDate.of(2027, 6, 18);
+		option = EquityOption.builder("EOT_CALL", OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, spec)
+				.underlying(equity).build();
 		EquityOptionSQL.saveEquityOption(option);
+	}
 
+	private EquityOptionTrade createSampleTrade(BigDecimal quantity) {
 		EquityTrade underlying = EquityTrade.of(equity);
 		underlying.setBuySell(true);
 		underlying.setAmount(new BigDecimal("60.00"));
@@ -148,25 +166,44 @@ class EquityOptionTradeSQLTest {
 		trade.setMaturityDate(maturity);
 		trade.setSettlementType(OptionTrade.SettlementType.PHYSICAL);
 		trade.setSettlementDateOffset(2);
-		trade.setQuantity(new BigDecimal("10"));
+		trade.setQuantity(quantity);
 		trade.setUnderlying(underlying);
+		return trade;
+	}
 
-		long tradeId = EquityOptionTradeSQL.saveEquityOptionTrade(trade);
+	@Test
+	void testSaveAndGetById() {
+		long tradeId = EquityOptionTradeSQL.saveEquityOptionTrade(createSampleTrade(new BigDecimal("10")));
 		assertTrue(tradeId > 0);
 
 		EquityOptionTrade loaded = EquityOptionTradeSQL.getTradeById(tradeId);
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("10").compareTo(loaded.getQuantity()));
 		assertNotNull(loaded.getUnderlying());
+	}
 
+	@Test
+	void testUpdate() {
+		long tradeId = EquityOptionTradeSQL.saveEquityOptionTrade(createSampleTrade(new BigDecimal("10")));
+
+		EquityOptionTrade loaded = EquityOptionTradeSQL.getTradeById(tradeId);
 		loaded.setQuantity(new BigDecimal("20"));
 		EquityOptionTradeSQL.saveEquityOptionTrade(loaded);
 
 		EquityOptionTrade updated = EquityOptionTradeSQL.getTradeById(tradeId);
+		assertNotNull(updated);
 		assertEquals(0, new BigDecimal("20").compareTo(updated.getQuantity()));
+	}
 
-		assertNotNull(EquityOptionTradeSQL.getEquityOptionTradesBeforeTradeDateByEquityOptionAndBookIds(
-				LocalDate.of(2026, 4, 10), option.getId(), book.getId()));
+	@Test
+	void testGetBeforeTradeDate() {
+		EquityOptionTradeSQL.saveEquityOptionTrade(createSampleTrade(new BigDecimal("10")));
+
+		List<EquityOptionTrade> before = EquityOptionTradeSQL
+				.getEquityOptionTradesBeforeTradeDateByEquityOptionAndBookIds(LocalDate.of(2026, 4, 10), option.getId(),
+						book.getId());
+		assertNotNull(before);
+		assertEquals(1, before.size());
 	}
 
 }

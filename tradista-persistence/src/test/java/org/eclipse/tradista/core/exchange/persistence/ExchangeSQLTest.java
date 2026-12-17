@@ -11,7 +11,9 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.exchange.model.Exchange;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -43,12 +45,19 @@ class ExchangeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testExchangeCRUDAndQueries() {
-		Calendar cal = new Calendar("PAR_EX");
+	private Calendar cal;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM EXCHANGE", "DELETE FROM WEEK_END",
+				"DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
+		cal = new Calendar("PAR_EX");
 		cal.setName("Paris Exchange Cal");
 		CalendarSQL.saveCalendar(cal);
+	}
 
+	@Test
+	void testSaveAndGetExchange() {
 		Exchange ex = new Exchange("XPAR");
 		ex.setName("Euronext Paris");
 		ex.setOtc(false);
@@ -59,9 +68,17 @@ class ExchangeSQLTest {
 		Exchange byId = ExchangeSQL.getExchangeById(id);
 		assertNotNull(byId);
 		assertEquals("Euronext Paris", byId.getName());
-
 		assertEquals(id, ExchangeSQL.getExchangeByCode("XPAR").getId());
 		assertEquals(id, ExchangeSQL.getExchangeByName("Euronext Paris").getId());
+	}
+
+	@Test
+	void testUpdateExchangeAndGetAll() {
+		Exchange ex = new Exchange("XPAR");
+		ex.setName("Euronext Paris");
+		ex.setOtc(false);
+		ex.setCalendar(cal);
+		long id = ExchangeSQL.saveExchange(ex);
 
 		ex.setName("Euronext Paris Updated");
 		ex.setOtc(true);

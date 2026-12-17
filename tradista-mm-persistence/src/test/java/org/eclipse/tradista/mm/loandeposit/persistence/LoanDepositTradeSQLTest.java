@@ -28,6 +28,7 @@ import org.eclipse.tradista.mm.loandeposit.model.DepositTrade;
 import org.eclipse.tradista.mm.loandeposit.model.LoanDepositTrade;
 import org.eclipse.tradista.mm.loandeposit.model.LoanDepositTrade.InterestType;
 import org.eclipse.tradista.mm.loandeposit.model.LoanTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,9 +61,18 @@ class LoanDepositTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndUpdateLoanAndDepositTrades() throws Exception {
-		Currency usd = new Currency("USD");
+	private Currency usd;
+	private LegalEntity cpty;
+	private Book book;
+	private DayCountConvention dcc;
+
+	@BeforeEach
+	void setUpReferenceData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM LOAN_DEPOSIT_TRADE",
+				"DELETE FROM TRADE", "DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM BOOK",
+				"DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
+
+		usd = new Currency("USD");
 		usd.setName("US Dollar");
 		usd.setId(CurrencySQL.saveCurrency(usd));
 
@@ -71,22 +81,21 @@ class LoanDepositTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
-		LegalEntity cpty = new LegalEntity("CPTY_MM");
+		cpty = new LegalEntity("CPTY_MM");
 		cpty.setLongName("MM Cpty");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		cpty.setId(LegalEntitySQL.saveLegalEntity(cpty));
 
-		Book book = new Book("BOOK_MM", po);
+		book = new Book("BOOK_MM", po);
 		book.setId(BookSQL.saveBook(book));
 
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
-		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
+		dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
+	}
 
-		Index index = new Index("SOFR");
-		index.setDescription("Secured Overnight Financing Rate");
-		index.setId(IndexSQL.saveIndex(index));
-
+	@Test
+	void testSaveAndGetFixedLoanTrade() {
 		LoanTrade loan = LoanTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 5, 5)).endDate(LocalDate.of(2026, 11, 5))
 				.amount(new BigDecimal("1000000")).currency(usd).counterparty(cpty).book(book).dayCountConvention(dcc)
@@ -101,6 +110,13 @@ class LoanDepositTradeSQLTest {
 		assertTrue(loadedLoan instanceof LoanTrade);
 		assertEquals(0, new BigDecimal("0.045").compareTo(loadedLoan.getFixedRate()));
 		assertEquals(Tenor.THREE_MONTHS, loadedLoan.getPaymentFrequency());
+	}
+
+	@Test
+	void testSaveAndGetFloatingDepositTrade() {
+		Index index = new Index("SOFR");
+		index.setDescription("Secured Overnight Financing Rate");
+		index.setId(IndexSQL.saveIndex(index));
 
 		DepositTrade deposit = DepositTrade.builder().buySell(false).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 5, 5)).endDate(LocalDate.of(2026, 11, 5))
@@ -118,10 +134,25 @@ class LoanDepositTradeSQLTest {
 		assertTrue(loadedDeposit instanceof DepositTrade);
 		assertEquals("SOFR", loadedDeposit.getFloatingRateIndex().getName());
 		assertEquals(0, new BigDecimal("0.0025").compareTo(loadedDeposit.getSpread()));
+	}
 
+	@Test
+	void testUpdateLoanTrade() {
+		LoanTrade loan = LoanTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+				.settlementDate(LocalDate.of(2026, 5, 5)).endDate(LocalDate.of(2026, 11, 5))
+				.amount(new BigDecimal("1000000")).currency(usd).counterparty(cpty).book(book).dayCountConvention(dcc)
+				.fixedRate(new BigDecimal("0.045")).paymentFrequency(Tenor.THREE_MONTHS).maturity(Tenor.SIX_MONTHS)
+				.interestType(InterestType.SIMPLE).interestPayment(InterestPayment.END_OF_PERIOD).build();
+
+		long loanId = LoanDepositTradeSQL.saveLoanDepositTrade(loan);
+		LoanDepositTrade loadedLoan = LoanDepositTradeSQL.getTradeById(loanId);
 		loadedLoan.setFixedRate(new BigDecimal("0.05"));
 		LoanDepositTradeSQL.saveLoanDepositTrade(loadedLoan);
 		assertEquals(0, new BigDecimal("0.05").compareTo(LoanDepositTradeSQL.getTradeById(loanId).getFixedRate()));
+	}
+
+	@Test
+	void testGetTradeByIdNotFound() {
 		assertNull(LoanDepositTradeSQL.getTradeById(-1L));
 	}
 

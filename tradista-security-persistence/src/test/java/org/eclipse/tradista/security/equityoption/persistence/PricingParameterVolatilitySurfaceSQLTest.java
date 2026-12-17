@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -29,6 +30,7 @@ import org.eclipse.tradista.security.equity.model.Equity;
 import org.eclipse.tradista.security.equity.persistence.EquitySQL;
 import org.eclipse.tradista.security.equityoption.model.EquityOptionVolatilitySurface;
 import org.eclipse.tradista.security.equityoption.model.PricingParameterVolatilitySurfaceModule;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -67,8 +69,24 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndDeleteModule() throws Exception {
+	private Equity equity;
+	private EquityOptionVolatilitySurface surface;
+	private long ppId;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM PRICING_PARAMETER_EQUITY_OPTION_VOLATILITY_SURFACE",
+				"DELETE FROM PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION", "DELETE FROM BOOK",
+				"DELETE FROM PRICING_PARAMETER_CUSTOM_PRICER", "DELETE FROM PRICING_PARAMETER_FX_CURVE",
+				"DELETE FROM PRICING_PARAMETER_INDEX_CURVE", "DELETE FROM PRICING_PARAMETER_DISCOUNT_CURVE",
+				"DELETE FROM PRICING_PARAMETER_VALUE", "DELETE FROM PRICING_PARAMETER", "DELETE FROM FX_CURVE",
+				"DELETE FROM INDEX", "DELETE FROM INTEREST_RATE_CURVE", "DELETE FROM CURVE_QUOTE",
+				"DELETE FROM CURVE_POINT", "DELETE FROM CURVE", "DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_STRIKE",
+				"DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
+				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET", "DELETE FROM EQUITY",
+				"DELETE FROM SECURITY", "DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE",
+				"DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("PP_VS_CAL");
 		cal.setName("PP VS Calendar");
 		CalendarSQL.saveCalendar(cal);
@@ -93,7 +111,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(issuer);
 
-		Equity equity = Equity.builder(exchange, "FR0000120271").build();
+		equity = Equity.builder(exchange, "FR0000120271").build();
 		equity.setIssuer(issuer);
 		equity.setCurrency(eur);
 		equity.setIssueDate(LocalDate.of(2020, 1, 1));
@@ -108,14 +126,17 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		QuoteSet qs = new QuoteSet("QS_PPVS", po);
 		QuoteSetSQL.saveQuoteSet(qs);
 
-		EquityOptionVolatilitySurface surface = new EquityOptionVolatilitySurface("PP_EO_VS", po);
+		surface = new EquityOptionVolatilitySurface("PP_EO_VS", po);
 		surface.setQuoteSet(qs);
 		EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(surface);
 
 		PricingParameter pp = new PricingParameter("PP_VS", po);
 		pp.setQuoteSet(qs);
-		long ppId = PricingParameterSQL.savePricingParameter(pp);
+		ppId = PricingParameterSQL.savePricingParameter(pp);
+	}
 
+	@Test
+	void testSaveAndGetModule() throws Exception {
 		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
 		module.setVolatilitySurfaces(Map.of(equity, surface));
 
@@ -125,6 +146,16 @@ class PricingParameterVolatilitySurfaceSQLTest {
 					.getPricingParameterModuleByPricingParameterId(con, ppId);
 			assertNotNull(loaded);
 			assertEquals(1, loaded.getVolatilitySurfaces().size());
+		}
+	}
+
+	@Test
+	void testDeleteModule() throws Exception {
+		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
+		module.setVolatilitySurfaces(Map.of(equity, surface));
+
+		try (Connection con = TradistaDB.getConnection()) {
+			PricingParameterVolatilitySurfaceSQL.savePricingParameterModule(con, module, ppId);
 			assertTrue(PricingParameterVolatilitySurfaceSQL.deletePricingParameterModule(con, ppId));
 			assertNull(PricingParameterVolatilitySurfaceSQL.getPricingParameterModuleByPricingParameterId(con, ppId));
 		}

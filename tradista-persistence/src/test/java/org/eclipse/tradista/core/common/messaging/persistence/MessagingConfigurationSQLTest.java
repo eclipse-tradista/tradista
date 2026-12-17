@@ -14,6 +14,8 @@ import org.eclipse.tradista.core.common.messaging.model.MessagingFilter;
 import org.eclipse.tradista.core.common.messaging.model.MessagingListener;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -45,14 +47,30 @@ class MessagingConfigurationSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MESSAGING_EVENT_SUBSCRIPTION",
+				"DELETE FROM MESSAGING_LISTENER_FILTER", "DELETE FROM MESSAGING_LISTENER",
+				"DELETE FROM MESSAGING_FILTER");
+	}
+
 	@Test
-	void testListenerFilterAndSubscriptionCRUD() {
+	void testFilterCRUD() {
 		MessagingFilter filter = new MessagingFilter("TradeFilter", "org.eclipse.tradista.TestFilter");
 		long filterId = MessagingConfigurationSQL.saveFilter(filter);
 		assertTrue(filterId > 0);
 		assertNotNull(MessagingConfigurationSQL.getFilterById(filterId));
 		assertEquals("TradeFilter", MessagingConfigurationSQL.getFilterByName("TradeFilter").getName());
 		assertEquals(1, MessagingConfigurationSQL.getAllFilters().size());
+
+		MessagingConfigurationSQL.deleteFilter(filterId);
+		assertNull(MessagingConfigurationSQL.getFilterById(filterId));
+	}
+
+	@Test
+	void testListenerCRUDAndQueries() {
+		MessagingFilter filter = new MessagingFilter("TradeFilter", "org.eclipse.tradista.TestFilter");
+		MessagingConfigurationSQL.saveFilter(filter);
 
 		MessagingListener listener = new MessagingListener("TradeListener", "queue/trades", 1000L, 10, true);
 		listener.setFilters(List.of(filter));
@@ -69,16 +87,20 @@ class MessagingConfigurationSQLTest {
 		assertEquals(List.of("TradeFilter"),
 				MessagingConfigurationSQL.getFilterNamesByListenerQueueName("queue/trades"));
 
+		MessagingConfigurationSQL.deleteListener(listenerId);
+		assertNull(MessagingConfigurationSQL.getListenerById(listenerId));
+	}
+
+	@Test
+	void testSubscriptionsAndQueueRouting() {
+		MessagingListener listener = new MessagingListener("TradeListener", "queue/trades", 1000L, 10, true);
+		long listenerId = MessagingConfigurationSQL.saveListener(listener);
+
 		MessagingConfigurationSQL.saveSubscriptions("TradeSaved", Set.of(listenerId));
 		List<MessagingEventSubscription> subs = MessagingConfigurationSQL.getSubscriptionsByEventType("TradeSaved");
 		assertEquals(1, subs.size());
 		assertEquals(1, MessagingConfigurationSQL.getAllSubscriptions().size());
 		assertEquals(List.of("queue/trades"), MessagingConfigurationSQL.getQueueNamesByEventType("TradeSaved"));
-
-		MessagingConfigurationSQL.deleteListener(listenerId);
-		assertNull(MessagingConfigurationSQL.getListenerById(listenerId));
-		MessagingConfigurationSQL.deleteFilter(filterId);
-		assertNull(MessagingConfigurationSQL.getFilterById(filterId));
 	}
 
 }

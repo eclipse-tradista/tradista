@@ -12,7 +12,9 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.product.service.ProductBusinessDelegate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -45,16 +47,27 @@ class ProductSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PRODUCT");
+	}
+
 	@Test
-	void testGetProductTableByTypeAndLookup() throws Exception {
+	void testGetProductTableByType() {
 		assertEquals("BOND", ProductSQL.getProductTableByType("Bond"));
 		assertEquals("EQUITY", ProductSQL.getProductTableByType("Equity"));
 		assertEquals("EQUITY_OPTION", ProductSQL.getProductTableByType("EquityOption"));
 		assertEquals("FUTURE", ProductSQL.getProductTableByType("Future"));
 		assertNull(ProductSQL.getProductTableByType("FX"));
+	}
 
+	@Test
+	void testGetProductByIdNotFound() {
 		assertNull(ProductSQL.getProductById(999L));
+	}
 
+	@Test
+	void testGetProductByIdAndAllProductsByTypeWithDelegate() throws Exception {
 		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
 			stmt.executeUpdate(
 					"INSERT INTO PRODUCT (CREATION_TIME, LAST_UPDATE_TIME) VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");

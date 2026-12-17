@@ -23,6 +23,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.fra.model.FRATrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,8 +57,14 @@ class FRATradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFRATradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FRA_TRADE",
+				"DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
+	}
+
+	private FRATrade createAndSaveFRATrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -95,19 +102,30 @@ class FRATradeSQLTest {
 		trade.setReferenceRateIndexTenor(Tenor.THREE_MONTHS);
 		trade.setDayCountConvention(dcc);
 		trade.setFixedRate(new BigDecimal("0.025"));
+		FRATradeSQL.saveFRATrade(trade);
+		return trade;
+	}
 
-		long id = FRATradeSQL.saveFRATrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		FRATrade trade = createAndSaveFRATrade();
+		assertTrue(trade.getId() > 0);
 
-		FRATrade loaded = FRATradeSQL.getTradeById(id);
+		FRATrade loaded = FRATradeSQL.getTradeById(trade.getId());
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("0.025").compareTo(loaded.getFixedRate()));
 		assertEquals(LocalDate.of(2026, 5, 3), loaded.getStartDate());
 		assertEquals(Tenor.THREE_MONTHS, loaded.getReferenceRateIndexTenor());
+	}
 
+	@Test
+	void testUpdateFRATrade() throws Exception {
+		FRATrade trade = createAndSaveFRATrade();
+		FRATrade loaded = FRATradeSQL.getTradeById(trade.getId());
 		loaded.setFixedRate(new BigDecimal("0.03"));
 		FRATradeSQL.saveFRATrade(loaded);
-		assertEquals(0, new BigDecimal("0.03").compareTo(FRATradeSQL.getTradeById(id).getFixedRate()));
+
+		assertEquals(0, new BigDecimal("0.03").compareTo(FRATradeSQL.getTradeById(trade.getId()).getFixedRate()));
 	}
 
 }

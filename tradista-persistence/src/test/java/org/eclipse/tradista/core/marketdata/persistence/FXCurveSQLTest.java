@@ -15,6 +15,7 @@ import java.util.Map;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -25,6 +26,7 @@ import org.eclipse.tradista.core.marketdata.model.Quote;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
 import org.eclipse.tradista.core.marketdata.model.RatePoint;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,36 +59,49 @@ class FXCurveSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFXCurveCRUDAndPoints() {
-		LegalEntity po = new LegalEntity("PO_FXC");
+	private LegalEntity po;
+	private Currency eur;
+	private Currency usd;
+	private InterestRateCurve eurIr;
+	private InterestRateCurve usdIr;
+	private QuoteSet qs;
+	private Quote q;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FX_CURVE",
+				"DELETE FROM INTEREST_RATE_CURVE", "DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT",
+				"DELETE FROM CURVE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET", "DELETE FROM CURRENCY",
+				"DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_FXC");
 		po.setLongName("PO FX Curve");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
 
-		Currency usd = new Currency("USD");
+		usd = new Currency("USD");
 		usd.setName("US Dollar");
 		CurrencySQL.saveCurrency(usd);
 
-		InterestRateCurve eurIr = new InterestRateCurve("EUR_IR", po);
+		eurIr = new InterestRateCurve("EUR_IR", po);
 		eurIr.setPoints(Map.of());
 		InterestRateCurveSQL.saveInterestRateCurve(eurIr);
 
-		InterestRateCurve usdIr = new InterestRateCurve("USD_IR", po);
+		usdIr = new InterestRateCurve("USD_IR", po);
 		usdIr.setPoints(Map.of());
 		InterestRateCurveSQL.saveInterestRateCurve(usdIr);
 
-		QuoteSet qs = new QuoteSet("FX_QS", po);
+		qs = new QuoteSet("FX_QS", po);
 		QuoteSetSQL.saveQuoteSet(qs);
 
-		Quote q = new Quote("EUR/USD", QuoteType.EXCHANGE_RATE);
+		q = new Quote("EUR/USD", QuoteType.EXCHANGE_RATE);
 		QuoteSQL.saveQuote(q);
+	}
 
-		LocalDate ptDate = LocalDate.of(2026, 7, 15);
+	private long saveSampleFXCurve(LocalDate ptDate) {
 		FXCurve curve = new FXCurve("EURUSD_CURVE", po);
 		curve.setAlgorithm("Interpolation");
 		curve.setInterpolator("Linear");
@@ -99,8 +114,12 @@ class FXCurveSQLTest {
 		curve.setQuoteCurrencyIRCurve(usdIr);
 		curve.setQuotes(List.of(q));
 		curve.setPoints(Map.of(ptDate, new BigDecimal("1.1050")));
+		return FXCurveSQL.saveFXCurve(curve);
+	}
 
-		long curveId = FXCurveSQL.saveFXCurve(curve);
+	@Test
+	void testSaveAndQueryFXCurve() {
+		long curveId = saveSampleFXCurve(LocalDate.of(2026, 7, 15));
 		assertTrue(curveId > 0);
 
 		FXCurve byId = FXCurveSQL.getFXCurveById(curveId);
@@ -109,13 +128,17 @@ class FXCurveSQLTest {
 		assertEquals("EUR", byId.getPrimaryCurrency().getIsoCode());
 
 		assertNotNull(FXCurveSQL.getFXCurveByName("EURUSD_CURVE"));
-		assertNotNull(FXCurveSQL.getFXCurveByNameAndPo("EURUSD_CURVE", poId));
+		assertNotNull(FXCurveSQL.getFXCurveByNameAndPo("EURUSD_CURVE", po.getId()));
 		assertEquals(1, FXCurveSQL.getAllFXCurves().size());
-		assertEquals(1, FXCurveSQL.getFXCurvesByPoId(poId).size());
+		assertEquals(1, FXCurveSQL.getFXCurvesByPoId(po.getId()).size());
+	}
 
-		List<RatePoint> points = FXCurveSQL.getFXCurvePointsByCurveId(curveId);
-		assertNotNull(points);
-		assertEquals(1, points.size());
+	@Test
+	void testFXCurvePointsQueriesAndSavePoints() {
+		LocalDate ptDate = LocalDate.of(2026, 7, 15);
+		long curveId = saveSampleFXCurve(ptDate);
+
+		assertEquals(1, FXCurveSQL.getFXCurvePointsByCurveId(curveId).size());
 		assertEquals(1, FXCurveSQL.getAllFXCurvePointsByCurveIdAndDate(curveId, Year.of(2026), Month.JULY).size());
 		assertEquals(1, FXCurveSQL.getFXCurvePointsByCurveIdAndDates(curveId, ptDate, ptDate).size());
 
@@ -123,7 +146,11 @@ class FXCurveSQLTest {
 				Year.of(2026), Month.JULY));
 		assertEquals(0,
 				new BigDecimal("1.1200").compareTo(FXCurveSQL.getFXCurvePointsByCurveId(curveId).get(0).getRate()));
+	}
 
+	@Test
+	void testSaveSimpleAndDeleteFXCurve() {
+		long curveId = saveSampleFXCurve(LocalDate.of(2026, 7, 15));
 		assertTrue(FXCurveSQL.deleteFXCurve(curveId));
 		assertNull(FXCurveSQL.getFXCurveById(curveId));
 

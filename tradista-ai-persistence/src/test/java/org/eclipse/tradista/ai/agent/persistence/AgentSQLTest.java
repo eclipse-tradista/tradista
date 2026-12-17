@@ -13,6 +13,8 @@ import java.util.Set;
 import org.eclipse.tradista.ai.agent.model.Agent;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,48 +46,74 @@ class AgentSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM AGENT");
+	}
+
 	@Test
-	void testAgentCRUDAndStartedFilter() {
-		Agent agent1 = new Agent("AgentOne");
-		agent1.setOnlyInformative(true);
-		agent1.setStarted(true);
+	void testSaveAndGetAgentById() {
+		Agent agent = new Agent("AgentOne");
+		agent.setOnlyInformative(true);
+		agent.setStarted(true);
 
-		long id1 = AgentSQL.saveAgent(agent1);
-		assertTrue(id1 > 0);
-		assertEquals(id1, agent1.getId());
+		long id = AgentSQL.saveAgent(agent);
+		assertTrue(id > 0);
+		assertEquals(id, agent.getId());
 
-		Agent agent2 = new Agent("AgentTwo");
-		agent2.setOnlyInformative(false);
-		agent2.setStarted(false);
-		long id2 = AgentSQL.saveAgent(agent2);
-		assertTrue(id2 > 0);
-
-		Agent byId = AgentSQL.getAgentById(id1);
+		Agent byId = AgentSQL.getAgentById(id);
 		assertNotNull(byId);
 		assertEquals("AgentOne", byId.getName());
 		assertTrue(byId.isOnlyInformative());
 		assertTrue(byId.isStarted());
+	}
+
+	@Test
+	void testGetAgentByName() {
+		Agent agent = new Agent("AgentTwo");
+		agent.setOnlyInformative(false);
+		agent.setStarted(false);
+		long id = AgentSQL.saveAgent(agent);
 
 		Agent byName = AgentSQL.getAgentByName("AgentTwo");
 		assertNotNull(byName);
-		assertEquals(id2, byName.getId());
+		assertEquals(id, byName.getId());
 		assertFalse(byName.isOnlyInformative());
 		assertFalse(byName.isStarted());
 
 		assertNull(AgentSQL.getAgentByName("NonExistent"));
+	}
+
+	@Test
+	void testGetAllStartedAgents() {
+		Agent startedAgent = new Agent("StartedAgent");
+		startedAgent.setStarted(true);
+		AgentSQL.saveAgent(startedAgent);
+
+		Agent stoppedAgent = new Agent("StoppedAgent");
+		stoppedAgent.setStarted(false);
+		AgentSQL.saveAgent(stoppedAgent);
 
 		Set<Agent> started = AgentSQL.getAllStartedAgents();
 		assertNotNull(started);
 		assertEquals(1, started.size());
-		assertEquals("AgentOne", started.iterator().next().getName());
+		assertEquals("StartedAgent", started.iterator().next().getName());
+	}
+
+	@Test
+	void testUpdateAgent() {
+		Agent agent = new Agent("AgentOne");
+		agent.setOnlyInformative(true);
+		agent.setStarted(true);
+		long id = AgentSQL.saveAgent(agent);
 
 		Agent toUpdate = new Agent("AgentOneUpdated");
-		toUpdate.setId(id1);
+		toUpdate.setId(id);
 		toUpdate.setOnlyInformative(true);
 		toUpdate.setStarted(false);
 		AgentSQL.saveAgent(toUpdate);
 
-		Agent updated = AgentSQL.getAgentById(id1);
+		Agent updated = AgentSQL.getAgentById(id);
 		assertEquals("AgentOneUpdated", updated.getName());
 		assertFalse(updated.isStarted());
 		assertNull(AgentSQL.getAllStartedAgents());

@@ -11,11 +11,13 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.message.model.IncomingMessage;
 import org.eclipse.tradista.core.message.model.Message;
 import org.eclipse.tradista.core.message.model.OutgoingMessage;
 import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.persistence.StatusSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -49,8 +51,13 @@ class MessageSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MESSAGE");
+	}
+
 	@Test
-	void testSaveGetAndFilterMessages() {
+	void testSaveAndGetMessageById() {
 		Status status = StatusSQL.getStatusById(1L);
 		Instant now = Instant.now();
 
@@ -60,28 +67,49 @@ class MessageSQLTest {
 		long inId = MessageSQL.saveMessage(inMsg);
 		assertTrue(inId > 0);
 
-		OutgoingMessage outMsg = OutgoingMessage.builder().type("FIX").interfaceName("FIX_OUT").objectId(200L)
-				.objectType("Transfer").content("<msg>out</msg>").status(status).creationTime(now).lastUpdateTime(now)
-				.build();
-		long outId = MessageSQL.saveMessage(outMsg);
-		assertTrue(outId > 0);
-
 		Message fetched = MessageSQL.getMessageById(inId);
 		assertNotNull(fetched);
 		assertEquals("SWIFT", fetched.getType());
 		assertEquals("<msg>in</msg>", fetched.getContent());
+	}
 
-		List<Message> incomingOnly = MessageSQL.getMessages(0, Boolean.TRUE, Set.of("SWIFT"), Set.of("SWIFT_IN"), 100L,
-				Set.of("Trade"), Set.of("NEW"), null, null, null, null);
-		assertNotNull(incomingOnly);
-		assertEquals(1, incomingOnly.size());
-		assertEquals(inId, incomingOnly.get(0).getId());
+	@Test
+	void testUpdateMessage() {
+		Status status = StatusSQL.getStatusById(1L);
+		Instant now = Instant.now();
+
+		IncomingMessage inMsg = IncomingMessage.builder().type("SWIFT").interfaceName("SWIFT_IN").objectId(100L)
+				.objectType("Trade").content("<msg>in</msg>").status(status).creationTime(now).lastUpdateTime(now)
+				.build();
+		long inId = MessageSQL.saveMessage(inMsg);
 
 		IncomingMessage updated = IncomingMessage.builder().id(inId).type("SWIFT").interfaceName("SWIFT_IN")
 				.objectId(100L).objectType("Trade").content("<msg>updated</msg>").status(status).creationTime(now)
 				.lastUpdateTime(now).build();
 		MessageSQL.saveMessage(updated);
 		assertEquals("<msg>updated</msg>", MessageSQL.getMessageById(inId).getContent());
+	}
+
+	@Test
+	void testGetMessagesWithFilters() {
+		Status status = StatusSQL.getStatusById(1L);
+		Instant now = Instant.now();
+
+		IncomingMessage inMsg = IncomingMessage.builder().type("SWIFT").interfaceName("SWIFT_IN").objectId(100L)
+				.objectType("Trade").content("<msg>in</msg>").status(status).creationTime(now).lastUpdateTime(now)
+				.build();
+		long inId = MessageSQL.saveMessage(inMsg);
+
+		OutgoingMessage outMsg = OutgoingMessage.builder().type("FIX").interfaceName("FIX_OUT").objectId(200L)
+				.objectType("Transfer").content("<msg>out</msg>").status(status).creationTime(now).lastUpdateTime(now)
+				.build();
+		MessageSQL.saveMessage(outMsg);
+
+		List<Message> incomingOnly = MessageSQL.getMessages(0, Boolean.TRUE, Set.of("SWIFT"), Set.of("SWIFT_IN"), 100L,
+				Set.of("Trade"), Set.of("NEW"), null, null, null, null);
+		assertNotNull(incomingOnly);
+		assertEquals(1, incomingOnly.size());
+		assertEquals(inId, incomingOnly.get(0).getId());
 	}
 
 }

@@ -12,6 +12,8 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.NormalProbability
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityDistribution;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,8 +46,14 @@ class NormalProbabilityDistributionSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION",
+				"DELETE FROM PROBABILITY_DISTRIBUTION");
+	}
+
 	@Test
-	void testNormalProbabilityDistributionCRUD() {
+	void testSaveAndGetNormalProbabilityDistributionById() {
 		NormalProbabilityDistribution dist = new NormalProbabilityDistribution((short) 10, (short) 2);
 		long id = NormalProbabilityDistributionSQL.saveNormalProbabilityDistribution(dist);
 		assertTrue(id > 0);
@@ -57,6 +65,13 @@ class NormalProbabilityDistributionSQLTest {
 		NormalProbabilityDistribution normal = (NormalProbabilityDistribution) loaded;
 		assertEquals(10.0, normal.getRealDistributon().getNumericalMean(), 0.001);
 		assertEquals(4.0, normal.getRealDistributon().getNumericalVariance(), 0.001);
+		assertNull(NormalProbabilityDistributionSQL.getNormalProbabilityDistributionById(999999L));
+	}
+
+	@Test
+	void testUpdateNormalProbabilityDistribution() {
+		NormalProbabilityDistribution dist = new NormalProbabilityDistribution((short) 10, (short) 2);
+		long id = NormalProbabilityDistributionSQL.saveNormalProbabilityDistribution(dist);
 
 		NormalProbabilityDistribution updatedDist = new NormalProbabilityDistribution((short) 20, (short) 3);
 		updatedDist.setId(id);
@@ -66,6 +81,12 @@ class NormalProbabilityDistributionSQLTest {
 				.getNormalProbabilityDistributionById(id);
 		assertEquals(20.0, reloaded.getRealDistributon().getNumericalMean(), 0.001);
 		assertEquals(9.0, reloaded.getRealDistributon().getNumericalVariance(), 0.001);
+	}
+
+	@Test
+	void testDeleteNormalProbabilityDistribution() {
+		NormalProbabilityDistribution dist = new NormalProbabilityDistribution((short) 10, (short) 2);
+		long id = NormalProbabilityDistributionSQL.saveNormalProbabilityDistribution(dist);
 
 		assertTrue(NormalProbabilityDistributionSQL.deleteNormalProbabilityDistribution(id));
 		assertNull(NormalProbabilityDistributionSQL.getNormalProbabilityDistributionById(id));

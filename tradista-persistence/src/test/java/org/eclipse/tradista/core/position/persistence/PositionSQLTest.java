@@ -17,6 +17,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -28,6 +29,7 @@ import org.eclipse.tradista.core.position.model.Position;
 import org.eclipse.tradista.core.position.model.PositionDefinition;
 import org.eclipse.tradista.core.pricing.persistence.PricingParameterSQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -64,54 +66,18 @@ class PositionSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM POSITION",
+				"DELETE FROM POSITION_DEFINITION", "DELETE FROM PRICING_PARAMETER", "DELETE FROM QUOTE_SET",
+				"DELETE FROM BOOK", "DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testSaveAndGetPositions() {
-		LegalEntity po = new LegalEntity("PO_POS");
-		po.setLongName("PO Position");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
-
-		Book book = new Book("BOOK_POS", po);
-		long bookId = BookSQL.saveBook(book);
-		book.setId(bookId);
-
-		Currency ccy = new Currency("USD");
-		ccy.setName("US Dollar");
-		long ccyId = CurrencySQL.saveCurrency(ccy);
-		ccy.setId(ccyId);
-
-		QuoteSet qs = new QuoteSet("QS_POS", po);
-		long qsId = QuoteSetSQL.saveQuoteSet(qs);
-		qs.setId(qsId);
-
-		PricingParameter pp = new PricingParameter("PP_POS", po);
-		pp.setQuoteSet(qs);
-		long ppId = PricingParameterSQL.savePricingParameter(pp);
-		pp.setId(ppId);
-
-		PositionDefinition pd = new PositionDefinition("POS_DEF_POS", po);
-		pd.setBook(book);
-		pd.setCurrency(ccy);
-		pd.setPricingParameter(pp);
-		long pdId = PositionDefinitionSQL.savePositionDefinition(pd);
-		pd.setId(pdId);
-
-		try (MockedConstruction<ConfigurationBusinessDelegate> mockedConfig = mockConstruction(
-				ConfigurationBusinessDelegate.class, (mock, ctx) -> {
-					when(mock.getScale()).thenReturn((short) 2);
-					when(mock.getRoundingMode()).thenReturn(RoundingMode.HALF_UP);
-				})) {
-			LocalDate valueDate = LocalDate.of(2026, 6, 15);
-			Position p1 = new Position();
-			p1.setPositionDefinition(pd);
-			p1.setPnl(new BigDecimal("100.123"));
-			p1.setRealizedPnl(new BigDecimal("40.00"));
-			p1.setUnrealizedPnl(new BigDecimal("60.12"));
-			p1.setQuantity(new BigDecimal("10.00"));
-			p1.setAveragePrice(new BigDecimal("101.50"));
-			p1.setValueDateTime(LocalDateTime.of(2026, 6, 15, 10, 0));
-
+	void testSaveAndUpdatePosition() {
+		PositionDefinition pd = createPositionDefinition("PD_1");
+		try (MockedConstruction<ConfigurationBusinessDelegate> mockedConfig = mockConfig()) {
+			Position p1 = createPosition(pd, "100.123", LocalDateTime.of(2026, 6, 15, 10, 0));
 			long posId = PositionSQL.savePosition(p1);
 			assertTrue(posId > 0);
 			p1.setId(posId);
@@ -119,22 +85,88 @@ class PositionSQLTest {
 			p1.setPnl(new BigDecimal("120.50"));
 			PositionSQL.savePosition(p1);
 
-			Position p2 = new Position();
-			p2.setPositionDefinition(pd);
-			p2.setPnl(new BigDecimal("200.00"));
-			p2.setRealizedPnl(new BigDecimal("50.00"));
-			p2.setUnrealizedPnl(new BigDecimal("150.00"));
-			p2.setValueDateTime(LocalDateTime.of(2026, 6, 15, 15, 0));
-			PositionSQL.savePositions(List.of(p2));
+			List<Position> list = PositionSQL.getPositionsByDefinitionAndValueDates(pd.getId(),
+					LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15));
+			assertNotNull(list);
+			assertEquals(1, list.size());
+			assertEquals(0, new BigDecimal("120.50").compareTo(list.get(0).getPnl()));
+		}
+	}
 
-			List<Position> list = PositionSQL.getPositionsByDefinitionAndValueDates(pdId, valueDate, valueDate);
+	@Test
+	void testSavePositionsBatchAndGetByDefinitionAndValueDates() {
+		PositionDefinition pd = createPositionDefinition("PD_2");
+		try (MockedConstruction<ConfigurationBusinessDelegate> mockedConfig = mockConfig()) {
+			Position p1 = createPosition(pd, "100.00", LocalDateTime.of(2026, 6, 15, 10, 0));
+			Position p2 = createPosition(pd, "200.00", LocalDateTime.of(2026, 6, 15, 15, 0));
+			PositionSQL.savePositions(List.of(p1, p2));
+
+			List<Position> list = PositionSQL.getPositionsByDefinitionAndValueDates(pd.getId(),
+					LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15));
 			assertNotNull(list);
 			assertEquals(2, list.size());
+		}
+	}
 
-			Position last = PositionSQL.getLastPositionByDefinitionNameAndValueDate("POS_DEF_POS", valueDate);
+	@Test
+	void testGetLastPositionByDefinitionNameAndValueDate() {
+		PositionDefinition pd = createPositionDefinition("PD_3");
+		try (MockedConstruction<ConfigurationBusinessDelegate> mockedConfig = mockConfig()) {
+			Position p1 = createPosition(pd, "100.00", LocalDateTime.of(2026, 6, 15, 10, 0));
+			Position p2 = createPosition(pd, "200.00", LocalDateTime.of(2026, 6, 15, 15, 0));
+			PositionSQL.savePositions(List.of(p1, p2));
+
+			Position last = PositionSQL.getLastPositionByDefinitionNameAndValueDate("PD_3", LocalDate.of(2026, 6, 15));
 			assertNotNull(last);
 			assertEquals(0, new BigDecimal("200.00").compareTo(last.getPnl()));
 		}
+	}
+
+	private MockedConstruction<ConfigurationBusinessDelegate> mockConfig() {
+		return mockConstruction(ConfigurationBusinessDelegate.class, (mock, ctx) -> {
+			when(mock.getScale()).thenReturn((short) 2);
+			when(mock.getRoundingMode()).thenReturn(RoundingMode.HALF_UP);
+		});
+	}
+
+	private PositionDefinition createPositionDefinition(String name) {
+		LegalEntity po = new LegalEntity("PO_" + name);
+		po.setLongName("PO " + name);
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+
+		Book book = new Book("BOOK_" + name, po);
+		book.setId(BookSQL.saveBook(book));
+
+		Currency ccy = new Currency("USD");
+		ccy.setName("US Dollar");
+		ccy.setId(CurrencySQL.saveCurrency(ccy));
+
+		QuoteSet qs = new QuoteSet("QS_" + name, po);
+		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
+
+		PricingParameter pp = new PricingParameter("PP_" + name, po);
+		pp.setQuoteSet(qs);
+		pp.setId(PricingParameterSQL.savePricingParameter(pp));
+
+		PositionDefinition pd = new PositionDefinition(name, po);
+		pd.setBook(book);
+		pd.setCurrency(ccy);
+		pd.setPricingParameter(pp);
+		pd.setId(PositionDefinitionSQL.savePositionDefinition(pd));
+		return pd;
+	}
+
+	private Position createPosition(PositionDefinition pd, String pnl, LocalDateTime valueDateTime) {
+		Position p = new Position();
+		p.setPositionDefinition(pd);
+		p.setPnl(new BigDecimal(pnl));
+		p.setRealizedPnl(new BigDecimal("40.00"));
+		p.setUnrealizedPnl(new BigDecimal("60.00"));
+		p.setQuantity(new BigDecimal("10.00"));
+		p.setAveragePrice(new BigDecimal("101.50"));
+		p.setValueDateTime(valueDateTime);
+		return p;
 	}
 
 }

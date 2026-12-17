@@ -20,6 +20,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.exchange.model.Exchange;
 import org.eclipse.tradista.core.inventory.model.ProductInventory;
@@ -27,6 +28,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.product.persistence.ProductSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -68,15 +70,20 @@ class ProductInventorySQLTest {
 				};
 			});
 
-	@Test
-	void testProductInventoryCRUDAndQueries() throws Exception {
+	private Book book;
+	private Product product;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PRODUCT_INVENTORY",
+				"DELETE FROM PRODUCT", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_PROD");
 		po.setLongName("PO Prod");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		Book book = new Book("PROD_BOOK", po);
-		long bookId = BookSQL.saveBook(book);
+		book = new Book("PROD_BOOK", po);
+		BookSQL.saveBook(book);
 
 		long productId;
 		try (Connection con = DB.getDataSource().getConnection();
@@ -90,7 +97,7 @@ class ProductInventorySQLTest {
 			}
 		}
 
-		Product product = new Product((Exchange) null) {
+		product = new Product((Exchange) null) {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -99,57 +106,82 @@ class ProductInventorySQLTest {
 			}
 		};
 		product.setId(productId);
+	}
 
+	private void seedTwoInventories() {
+		LocalDate d1 = LocalDate.of(2026, 6, 1);
+		LocalDate d2 = LocalDate.of(2026, 6, 10);
+
+		ProductInventory inv1 = new ProductInventory(book, d1, product);
+		inv1.setTo(d2.minusDays(1));
+		inv1.setQuantity(new BigDecimal("100.00"));
+		inv1.setAveragePrice(new BigDecimal("99.505"));
+
+		ProductInventory inv2 = new ProductInventory(book, d2, product);
+		inv2.setQuantity(new BigDecimal("150.00"));
+		inv2.setAveragePrice(new BigDecimal("101.25"));
+
+		ProductInventorySQL.save(Set.of(inv1, inv2));
+	}
+
+	@Test
+	void testSaveAndQueryAllAndOpenPositions() {
 		try (MockedStatic<ProductSQL> mockedProductSql = mockStatic(ProductSQL.class)) {
-			mockedProductSql.when(() -> ProductSQL.getProductById(productId)).thenReturn(product);
+			mockedProductSql.when(() -> ProductSQL.getProductById(product.getId())).thenReturn(product);
+			seedTwoInventories();
 
-			LocalDate d1 = LocalDate.of(2026, 6, 1);
-			LocalDate d2 = LocalDate.of(2026, 6, 10);
-
-			ProductInventory inv1 = new ProductInventory(book, d1, product);
-			inv1.setTo(d2.minusDays(1));
-			inv1.setQuantity(new BigDecimal("100.00"));
-			inv1.setAveragePrice(new BigDecimal("99.505"));
-
-			ProductInventory inv2 = new ProductInventory(book, d2, product);
-			inv2.setQuantity(new BigDecimal("150.00"));
-			inv2.setAveragePrice(new BigDecimal("101.25"));
-
-			ProductInventorySQL.save(Set.of(inv1, inv2));
-
-			Set<ProductInventory> all = ProductInventorySQL.getProductInventoriesByProductAndBookIds(productId, bookId);
+			Set<ProductInventory> all = ProductInventorySQL.getProductInventoriesByProductAndBookIds(product.getId(),
+					book.getId());
 			assertNotNull(all);
 			assertEquals(2, all.size());
 
 			Set<ProductInventory> open = ProductInventorySQL
-					.getOpenPositionsFromProductInventoryByProductAndBookIds(productId, bookId);
+					.getOpenPositionsFromProductInventoryByProductAndBookIds(product.getId(), book.getId());
 			assertEquals(1, open.size());
+		}
+	}
 
-			ProductInventory before = ProductInventorySQL
-					.getLastProductInventoryBeforeDateByProductAndBookIds(productId, bookId, LocalDate.of(2026, 6, 5));
+	@Test
+	void testQueryBeforeAfterQuantityAndAveragePrice() {
+		try (MockedStatic<ProductSQL> mockedProductSql = mockStatic(ProductSQL.class)) {
+			mockedProductSql.when(() -> ProductSQL.getProductById(product.getId())).thenReturn(product);
+			seedTwoInventories();
+
+			ProductInventory before = ProductInventorySQL.getLastProductInventoryBeforeDateByProductAndBookIds(
+					product.getId(), book.getId(), LocalDate.of(2026, 6, 5));
 			assertNotNull(before);
 			assertEquals(0, new BigDecimal("99.51").compareTo(before.getAveragePrice()));
 
-			ProductInventory after = ProductInventorySQL.getFirstProductInventoryAfterDateByProductAndBookIds(productId,
-					bookId, LocalDate.of(2026, 6, 5));
+			ProductInventory after = ProductInventorySQL.getFirstProductInventoryAfterDateByProductAndBookIds(
+					product.getId(), book.getId(), LocalDate.of(2026, 6, 5));
 			assertNotNull(after);
 			assertEquals(0, new BigDecimal("150.00").compareTo(after.getQuantity()));
 
 			assertEquals(0, new BigDecimal("150.00").compareTo(ProductInventorySQL
-					.getQuantityByDateProductAndBookIds(productId, bookId, LocalDate.of(2026, 6, 15))));
+					.getQuantityByDateProductAndBookIds(product.getId(), book.getId(), LocalDate.of(2026, 6, 15))));
 			assertEquals(0, new BigDecimal("101.25").compareTo(ProductInventorySQL
-					.getAveragePriceByDateProductAndBookIds(productId, bookId, LocalDate.of(2026, 6, 15))));
+					.getAveragePriceByDateProductAndBookIds(product.getId(), book.getId(), LocalDate.of(2026, 6, 15))));
+		}
+	}
 
-			Set<ProductInventory> filtered = ProductInventorySQL.getProductInventories(d1, d2, null, productId, bookId,
-					false);
-			assertEquals(2, filtered.size());
+	@Test
+	void testFilteredQueriesAndRemove() {
+		try (MockedStatic<ProductSQL> mockedProductSql = mockStatic(ProductSQL.class)) {
+			mockedProductSql.when(() -> ProductSQL.getProductById(product.getId())).thenReturn(product);
+			seedTwoInventories();
+			LocalDate d1 = LocalDate.of(2026, 6, 1);
+			LocalDate d2 = LocalDate.of(2026, 6, 10);
 
-			Set<ProductInventory> beforeList = ProductInventorySQL
-					.getProductInventoriesBeforeDateByProductAndBookIds(productId, bookId, d2);
-			assertEquals(2, beforeList.size());
+			assertEquals(2, ProductInventorySQL
+					.getProductInventories(d1, d2, null, product.getId(), book.getId(), false).size());
+			assertEquals(2, ProductInventorySQL
+					.getProductInventoriesBeforeDateByProductAndBookIds(product.getId(), book.getId(), d2).size());
 
-			ProductInventorySQL.remove(Set.of(before.getId(), after.getId()));
-			assertNull(ProductInventorySQL.getProductInventoriesByProductAndBookIds(productId, bookId));
+			Set<ProductInventory> all = ProductInventorySQL.getProductInventoriesByProductAndBookIds(product.getId(),
+					book.getId());
+			Set<Long> ids = all.stream().map(ProductInventory::getId).collect(java.util.stream.Collectors.toSet());
+			ProductInventorySQL.remove(ids);
+			assertNull(ProductInventorySQL.getProductInventoriesByProductAndBookIds(product.getId(), book.getId()));
 		}
 	}
 

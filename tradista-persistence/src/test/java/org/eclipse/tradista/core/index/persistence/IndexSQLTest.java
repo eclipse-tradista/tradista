@@ -6,7 +6,9 @@ import static org.mockito.Mockito.mockStatic;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.index.model.Index;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -37,8 +39,13 @@ class IndexSQLTest {
 		return mocked;
 	});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM INDEX");
+	}
+
 	@Test
-	void testSaveAndGetIndex() {
+	void testSaveAndGetIndexByName() {
 		Index idx = new Index("EURIBOR");
 		idx.setDescription("Euro Interbank Offered Rate");
 		idx.setPrefixed(false);
@@ -46,7 +53,13 @@ class IndexSQLTest {
 		long idxId = IndexSQL.saveIndex(idx);
 		assertTrue(idxId > 0);
 		assertEquals("EURIBOR", IndexSQL.getIndexByName("EURIBOR").getName());
-		assertEquals("EURIBOR", IndexSQL.getIndexById(idxId).getName());
+	}
+
+	@Test
+	void testGetIndexById() {
+		Index idx = new Index("SOFR");
+		long idxId = IndexSQL.saveIndex(idx);
+		assertEquals("SOFR", IndexSQL.getIndexById(idxId).getName());
 	}
 
 }

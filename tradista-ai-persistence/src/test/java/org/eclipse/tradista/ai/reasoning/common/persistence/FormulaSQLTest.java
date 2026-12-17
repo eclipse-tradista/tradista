@@ -12,6 +12,8 @@ import java.util.List;
 import org.eclipse.tradista.ai.reasoning.common.model.Formula;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -43,8 +45,13 @@ class FormulaSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FORMULA");
+	}
+
 	@Test
-	void testFormulaCRUDAndBatchSave() throws Exception {
+	void testSaveAndGetAllFormulas() {
 		assertNull(FormulaSQL.getAllFormulas());
 
 		Formula f1 = new Formula("a :- b.");
@@ -56,14 +63,32 @@ class FormulaSQLTest {
 		assertNotNull(formulas);
 		assertEquals(1, formulas.size());
 		assertEquals("a :- b.", formulas.get(0).getFormula());
+	}
+
+	@Test
+	void testUpdateFormula() throws Exception {
+		Formula f1 = new Formula("a :- b.");
+		long id1 = FormulaSQL.saveFormula(f1);
 
 		Formula f1Updated = new Formula("a :- c.", id1);
 		FormulaSQL.saveFormula(f1Updated);
 
+		List<Formula> formulas = FormulaSQL.getAllFormulas();
+		assertNotNull(formulas);
+		assertEquals(1, formulas.size());
+		assertEquals("a :- c.", formulas.get(0).getFormula());
+	}
+
+	@Test
+	void testSaveFormulasBatch() throws Exception {
+		Formula f1 = new Formula("a :- b.");
+		long id1 = FormulaSQL.saveFormula(f1);
+		Formula f1Updated = new Formula("a :- c.", id1);
 		Formula f2 = new Formula("d :- e.");
+
 		assertTrue(FormulaSQL.saveFormulas(f1Updated, f2));
 
-		formulas = FormulaSQL.getAllFormulas();
+		List<Formula> formulas = FormulaSQL.getAllFormulas();
 		assertNotNull(formulas);
 		assertEquals(2, formulas.size());
 	}

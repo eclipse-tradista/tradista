@@ -13,11 +13,13 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.fxswap.model.FXSwapTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,8 +53,13 @@ class FXSwapTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndUpdateFXSwapTrade() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FXSWAP_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
+	}
+
+	private FXSwapTrade createSampleTrade() {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
@@ -74,13 +81,16 @@ class FXSwapTradeSQLTest {
 		Book book = new Book("BOOK_SWAP", po);
 		book.setId(BookSQL.saveBook(book));
 
-		FXSwapTrade trade = FXSwapTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+		return FXSwapTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 5, 3)).settlementDateForward(LocalDate.of(2026, 8, 3))
 				.currencyOne(eur).amountOneSpot(new BigDecimal("100000")).amountOneForward(new BigDecimal("100000"))
 				.amountTwoForward(new BigDecimal("112000")).currency(usd).amount(new BigDecimal("110000"))
 				.counterparty(cpty).book(book).build();
+	}
 
-		long id = FXSwapTradeSQL.saveFXSwapTrade(trade);
+	@Test
+	void testSaveAndGetFXSwapTradeById() {
+		long id = FXSwapTradeSQL.saveFXSwapTrade(createSampleTrade());
 		assertTrue(id > 0);
 
 		FXSwapTrade loaded = FXSwapTradeSQL.getTradeById(id);
@@ -89,10 +99,20 @@ class FXSwapTradeSQLTest {
 		assertEquals(LocalDate.of(2026, 8, 3), loaded.getSettlementDateForward());
 		assertEquals(0, new BigDecimal("100000").compareTo(loaded.getAmountOneSpot()));
 		assertEquals(0, new BigDecimal("112000").compareTo(loaded.getAmountTwoForward()));
+	}
 
+	@Test
+	void testUpdateFXSwapTrade() {
+		long id = FXSwapTradeSQL.saveFXSwapTrade(createSampleTrade());
+		FXSwapTrade loaded = FXSwapTradeSQL.getTradeById(id);
 		loaded.setAmountTwoForward(new BigDecimal("115000"));
 		FXSwapTradeSQL.saveFXSwapTrade(loaded);
+
 		assertEquals(0, new BigDecimal("115000").compareTo(FXSwapTradeSQL.getTradeById(id).getAmountTwoForward()));
+	}
+
+	@Test
+	void testGetFXSwapTradeByIdNotFound() {
 		assertNull(FXSwapTradeSQL.getTradeById(-1L));
 	}
 

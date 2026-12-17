@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.error.model.Error.Status;
@@ -26,6 +27,7 @@ import org.eclipse.tradista.core.position.model.PositionCalculationError;
 import org.eclipse.tradista.core.position.model.PositionDefinition;
 import org.eclipse.tradista.core.pricing.persistence.PricingParameterSQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -63,63 +65,86 @@ class PositionCalculationErrorSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveSolveGetAndDeletePositionCalculationErrors() {
-		LegalEntity po = new LegalEntity("PO_PCE");
-		po.setLongName("PO PCE");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM POSITION_CALCULATION_ERROR",
+				"DELETE FROM ERROR", "DELETE FROM POSITION_DEFINITION", "DELETE FROM PRICING_PARAMETER",
+				"DELETE FROM QUOTE_SET", "DELETE FROM BOOK", "DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
 
-		Book book = new Book("BOOK_PCE", po);
-		long bookId = BookSQL.saveBook(book);
-		book.setId(bookId);
+	@Test
+	void testSaveAndGetPositionCalculationErrors() {
+		PositionDefinition pd = createPositionDefinition("PCE_1");
+		PositionCalculationError err = createError(pd);
+		assertTrue(PositionCalculationErrorSQL.savePositionCalculationErrors(List.of(err)));
+		assertTrue(err.getId() > 0);
+
+		List<PositionCalculationError> fetched = PositionCalculationErrorSQL.getPositionCalculationErrors(pd.getId(),
+				Status.UNSOLVED, 0, 0, null, null, null, null, null, null);
+		assertNotNull(fetched);
+		assertEquals(1, fetched.size());
+	}
+
+	@Test
+	void testSolvePositionCalculationError() {
+		PositionDefinition pd = createPositionDefinition("PCE_2");
+		PositionCalculationError err = createError(pd);
+		PositionCalculationErrorSQL.savePositionCalculationErrors(List.of(err));
+
+		PositionCalculationErrorSQL.solvePositionCalculationError(pd.getId(), LocalDate.of(2026, 6, 16));
+		List<PositionCalculationError> solved = PositionCalculationErrorSQL.getPositionCalculationErrors(pd.getId(),
+				Status.SOLVED, 0, 0, null, null, null, null, null, null);
+		assertNotNull(solved);
+		assertEquals(1, solved.size());
+	}
+
+	@Test
+	void testDeletePositionCalculationErrors() {
+		PositionDefinition pd = createPositionDefinition("PCE_3");
+		PositionCalculationError err = createError(pd);
+		PositionCalculationErrorSQL.savePositionCalculationErrors(List.of(err));
+
+		PositionCalculationErrorSQL.deleteErrors(Set.of(err.getId()));
+		assertNull(PositionCalculationErrorSQL.getPositionCalculationErrors(pd.getId(), null, 0, 0, null, null, null,
+				null, null, null));
+	}
+
+	private PositionDefinition createPositionDefinition(String name) {
+		LegalEntity po = new LegalEntity("PO_" + name);
+		po.setLongName("PO " + name);
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+
+		Book book = new Book("BOOK_" + name, po);
+		book.setId(BookSQL.saveBook(book));
 
 		Currency ccy = new Currency("GBP");
 		ccy.setName("British Pound");
-		long ccyId = CurrencySQL.saveCurrency(ccy);
-		ccy.setId(ccyId);
+		ccy.setId(CurrencySQL.saveCurrency(ccy));
 
-		QuoteSet qs = new QuoteSet("QS_PCE", po);
-		long qsId = QuoteSetSQL.saveQuoteSet(qs);
-		qs.setId(qsId);
+		QuoteSet qs = new QuoteSet("QS_" + name, po);
+		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
 
-		PricingParameter pp = new PricingParameter("PP_PCE", po);
+		PricingParameter pp = new PricingParameter("PP_" + name, po);
 		pp.setQuoteSet(qs);
-		long ppId = PricingParameterSQL.savePricingParameter(pp);
-		pp.setId(ppId);
+		pp.setId(PricingParameterSQL.savePricingParameter(pp));
 
-		PositionDefinition pd = new PositionDefinition("POS_DEF_PCE", po);
+		PositionDefinition pd = new PositionDefinition(name, po);
 		pd.setBook(book);
 		pd.setCurrency(ccy);
 		pd.setPricingParameter(pp);
-		long pdId = PositionDefinitionSQL.savePositionDefinition(pd);
-		pd.setId(pdId);
+		pd.setId(PositionDefinitionSQL.savePositionDefinition(pd));
+		return pd;
+	}
 
+	private PositionCalculationError createError(PositionDefinition pd) {
 		PositionCalculationError err = new PositionCalculationError();
 		err.setPositionDefinition(pd);
 		err.setValueDate(LocalDate.of(2026, 6, 15));
 		err.setErrorDate(LocalDateTime.now());
 		err.setErrorMessage("Missing quote");
 		err.setStatus(Status.UNSOLVED);
-
-		assertTrue(PositionCalculationErrorSQL.savePositionCalculationErrors(List.of(err)));
-		assertTrue(err.getId() > 0);
-
-		List<PositionCalculationError> fetched = PositionCalculationErrorSQL.getPositionCalculationErrors(pdId,
-				Status.UNSOLVED, 0, 0, null, null, null, null, null, null);
-		assertNotNull(fetched);
-		assertEquals(1, fetched.size());
-
-		PositionCalculationErrorSQL.solvePositionCalculationError(pdId, LocalDate.of(2026, 6, 16));
-		List<PositionCalculationError> solved = PositionCalculationErrorSQL.getPositionCalculationErrors(pdId,
-				Status.SOLVED, 0, 0, null, null, null, null, null, null);
-		assertNotNull(solved);
-		assertEquals(1, solved.size());
-
-		PositionCalculationErrorSQL.deleteErrors(Set.of(err.getId()));
-		assertNull(PositionCalculationErrorSQL.getPositionCalculationErrors(pdId, null, 0, 0, null, null, null, null,
-				null, null));
+		return err;
 	}
 
 }

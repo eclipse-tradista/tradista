@@ -23,6 +23,7 @@ import org.eclipse.tradista.core.index.model.Index;
 import org.eclipse.tradista.core.index.persistence.IndexSQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,8 +57,14 @@ class FutureContractSpecificationSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFutureContractSpecificationCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUTURE_CONTRACT_SPECIFICATION",
+				"DELETE FROM DATE_RULE", "DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX",
+				"DELETE FROM EXCHANGE", "DELETE FROM CURRENCY");
+	}
+
+	private FutureContractSpecification createAndSaveSpec(String name) throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -79,7 +86,7 @@ class FutureContractSpecificationSQLTest {
 		dateRule.setPosition("3rd");
 		DateRuleSQL.saveDateRule(dateRule);
 
-		FutureContractSpecification spec = new FutureContractSpecification("EURIBOR3M");
+		FutureContractSpecification spec = new FutureContractSpecification(name);
 		spec.setCurrency(eur);
 		spec.setExchange(exchange);
 		spec.setReferenceRateIndex(index);
@@ -87,27 +94,51 @@ class FutureContractSpecificationSQLTest {
 		spec.setDayCountConvention(dcc);
 		spec.setNotional(new BigDecimal("1000000"));
 		spec.setMaturityDatesDateRule(dateRule);
+		FutureContractSpecificationSQL.saveFutureContractSpecification(spec);
+		return spec;
+	}
 
-		long id = FutureContractSpecificationSQL.saveFutureContractSpecification(spec);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		FutureContractSpecification spec = createAndSaveSpec("EURIBOR3M");
+		assertTrue(spec.getId() > 0);
 
-		FutureContractSpecification byId = FutureContractSpecificationSQL.getFutureContractSpecificationById(id);
+		FutureContractSpecification byId = FutureContractSpecificationSQL
+				.getFutureContractSpecificationById(spec.getId());
 		assertNotNull(byId);
 		assertEquals("EURIBOR3M", byId.getName());
 		assertEquals(0, new BigDecimal("1000000").compareTo(byId.getNotional()));
 		assertEquals(Tenor.THREE_MONTHS, byId.getReferenceRateIndexTenor());
+	}
+
+	@Test
+	void testGetByName() throws Exception {
+		FutureContractSpecification spec = createAndSaveSpec("EURIBOR3M");
 
 		FutureContractSpecification byName = FutureContractSpecificationSQL
 				.getFutureContractSpecificationByName("EURIBOR3M");
 		assertNotNull(byName);
-		assertEquals(id, byName.getId());
+		assertEquals(spec.getId(), byName.getId());
+	}
+
+	@Test
+	void testGetAllFutureContractSpecifications() throws Exception {
+		createAndSaveSpec("EURIBOR3M");
 
 		Set<FutureContractSpecification> all = FutureContractSpecificationSQL.getAllFutureContractSpecifications();
 		assertEquals(1, all.size());
+	}
 
-		byId.setNotional(new BigDecimal("2000000"));
-		FutureContractSpecificationSQL.saveFutureContractSpecification(byId);
-		FutureContractSpecification updated = FutureContractSpecificationSQL.getFutureContractSpecificationById(id);
+	@Test
+	void testUpdateFutureContractSpecification() throws Exception {
+		FutureContractSpecification spec = createAndSaveSpec("EURIBOR3M");
+		FutureContractSpecification loaded = FutureContractSpecificationSQL
+				.getFutureContractSpecificationById(spec.getId());
+		loaded.setNotional(new BigDecimal("2000000"));
+		FutureContractSpecificationSQL.saveFutureContractSpecification(loaded);
+
+		FutureContractSpecification updated = FutureContractSpecificationSQL
+				.getFutureContractSpecificationById(spec.getId());
 		assertEquals(0, new BigDecimal("2000000").compareTo(updated.getNotional()));
 	}
 

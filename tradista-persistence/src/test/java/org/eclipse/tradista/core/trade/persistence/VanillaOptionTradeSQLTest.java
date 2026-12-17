@@ -20,6 +20,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -28,6 +29,7 @@ import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.trade.model.OptionTrade;
 import org.eclipse.tradista.core.trade.model.Trade;
 import org.eclipse.tradista.core.trade.model.VanillaOptionTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -61,60 +63,22 @@ class VanillaOptionTradeSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM VANILLA_OPTION_TRADE",
+				"DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testVanillaOptionTradeStatementsAndFieldMapping() throws Exception {
-		LegalEntity po = new LegalEntity("PO_OPT");
-		po.setLongName("PO Option");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+	void testInsertAndMapVanillaOptionTradeFields() throws Exception {
+		long[] ids = createUnderlyingAndOptionTrades();
+		long underlyingTradeId = ids[0];
+		long optionTradeId = ids[1];
 
-		LegalEntity cpty = new LegalEntity("CPTY_OPT");
-		cpty.setLongName("Counterparty Option");
-		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
-		long cptyId = LegalEntitySQL.saveLegalEntity(cpty);
+		VanillaOptionTrade<Trade<Product>> option = createOptionTrade(VanillaOptionTrade.Style.EUROPEAN);
+		insertOptionTrade(option, underlyingTradeId, optionTradeId);
 
-		Book book = new Book("BOOK_OPT", po);
-		long bookId = BookSQL.saveBook(book);
-
-		Currency ccy = new Currency("USD");
-		ccy.setName("US Dollar");
-		long ccyId = CurrencySQL.saveCurrency(ccy);
-
-		long underlyingTradeId = insertDummyTrade(cptyId, ccyId, bookId);
-		long optionTradeId = insertDummyTrade(cptyId, ccyId, bookId);
-
-		VanillaOptionTrade<Trade<Product>> option = new VanillaOptionTrade<>() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public String getProductType() {
-				return "TestOption";
-			}
-		};
-		option.setStyle(VanillaOptionTrade.Style.EUROPEAN);
-		option.setType(OptionTrade.Type.CALL);
-		option.setStrike(new BigDecimal("1.15"));
-		option.setMaturityDate(LocalDate.of(2027, 6, 30));
-		option.setSettlementType(OptionTrade.SettlementType.CASH);
-		option.setSettlementDateOffset(2);
-
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement insertStmt = VanillaOptionTradeSQL.getInsertStatement(con)) {
-			VanillaOptionTradeSQL.setPreparedStatementVanillaOptionFields(option, insertStmt, underlyingTradeId,
-					optionTradeId, new BigDecimal("100"));
-			assertEquals(1, insertStmt.executeUpdate());
-		}
-
-		VanillaOptionTrade<Trade<Product>> loaded = new VanillaOptionTrade<>() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public String getProductType() {
-				return "TestOption";
-			}
-		};
-
+		VanillaOptionTrade<Trade<Product>> loaded = createOptionTrade(VanillaOptionTrade.Style.AMERICAN);
 		try (Connection con = TradistaDB.getConnection();
 				Statement stmt = con.createStatement();
 				ResultSet rs = stmt.executeQuery(
@@ -129,6 +93,16 @@ class VanillaOptionTradeSQLTest {
 		assertEquals(LocalDate.of(2027, 6, 30), loaded.getMaturityDate());
 		assertEquals(OptionTrade.SettlementType.CASH, loaded.getSettlementType());
 		assertEquals(2, loaded.getSettlementDateOffset());
+	}
+
+	@Test
+	void testUpdateVanillaOptionTrade() throws Exception {
+		long[] ids = createUnderlyingAndOptionTrades();
+		long underlyingTradeId = ids[0];
+		long optionTradeId = ids[1];
+
+		VanillaOptionTrade<Trade<Product>> option = createOptionTrade(VanillaOptionTrade.Style.EUROPEAN);
+		insertOptionTrade(option, underlyingTradeId, optionTradeId);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement updateStmt = VanillaOptionTradeSQL.getUpdateStatement(con)) {
@@ -137,6 +111,55 @@ class VanillaOptionTradeSQLTest {
 			VanillaOptionTradeSQL.setPreparedStatementVanillaOptionFields(option, updateStmt, underlyingTradeId,
 					optionTradeId);
 			assertEquals(1, updateStmt.executeUpdate());
+		}
+	}
+
+	private long[] createUnderlyingAndOptionTrades() throws Exception {
+		LegalEntity po = new LegalEntity("PO_OPT");
+		po.setLongName("PO Option");
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+
+		LegalEntity cpty = new LegalEntity("CPTY_OPT");
+		cpty.setLongName("Counterparty Option");
+		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
+		long cptyId = LegalEntitySQL.saveLegalEntity(cpty);
+
+		Book book = new Book("BOOK_OPT", po);
+		long bookId = BookSQL.saveBook(book);
+
+		Currency ccy = new Currency("USD");
+		ccy.setName("US Dollar");
+		long ccyId = CurrencySQL.saveCurrency(ccy);
+
+		return new long[] { insertDummyTrade(cptyId, ccyId, bookId), insertDummyTrade(cptyId, ccyId, bookId) };
+	}
+
+	private VanillaOptionTrade<Trade<Product>> createOptionTrade(VanillaOptionTrade.Style style) {
+		VanillaOptionTrade<Trade<Product>> option = new VanillaOptionTrade<>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public String getProductType() {
+				return "TestOption";
+			}
+		};
+		option.setStyle(style);
+		option.setType(OptionTrade.Type.CALL);
+		option.setStrike(new BigDecimal("1.15"));
+		option.setMaturityDate(LocalDate.of(2027, 6, 30));
+		option.setSettlementType(OptionTrade.SettlementType.CASH);
+		option.setSettlementDateOffset(2);
+		return option;
+	}
+
+	private void insertOptionTrade(VanillaOptionTrade<Trade<Product>> option, long underlyingTradeId,
+			long optionTradeId) throws Exception {
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement insertStmt = VanillaOptionTradeSQL.getInsertStatement(con)) {
+			VanillaOptionTradeSQL.setPreparedStatementVanillaOptionFields(option, insertStmt, underlyingTradeId,
+					optionTradeId, new BigDecimal("100"));
+			assertEquals(1, insertStmt.executeUpdate());
 		}
 	}
 

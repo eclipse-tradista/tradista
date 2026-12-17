@@ -1,6 +1,7 @@
 package org.eclipse.tradista.ai.reasoning.prm.probability.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,6 +19,8 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.Operator;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.Predicate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -52,8 +55,14 @@ class PredicateSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testPredicateCRUD() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PREDICATE",
+				"DELETE FROM FUNCTION_CALL_VALUE", "DELETE FROM FUNCTION_CALL", "DELETE FROM PARAMETER",
+				"DELETE FROM \"FUNCTION\"", "DELETE FROM VARIABLE", "DELETE FROM CONSTANT", "DELETE FROM VALUE");
+	}
+
+	private static Predicate createSamplePredicate() {
 		Function fn = new Function("price");
 		fn.setReturnType(Type.DECIMAL);
 		FunctionSQL.saveFunction(fn);
@@ -69,7 +78,12 @@ class PredicateSQLTest {
 		predicate.setOperator(Operator.GREATER);
 		predicate.setValue(c);
 		predicate.setResult(true);
+		return predicate;
+	}
 
+	@Test
+	void testSaveAndGetPredicateById() {
+		Predicate predicate = createSamplePredicate();
 		long id = PredicateSQL.savePredicate(predicate);
 		assertTrue(id > 0);
 		assertEquals(id, predicate.getId());
@@ -79,16 +93,31 @@ class PredicateSQLTest {
 		assertEquals(Operator.GREATER, loaded.getOperator());
 		assertEquals("100.0", loaded.getValue().getName());
 		assertTrue(loaded.isResult());
+		assertNull(PredicateSQL.getPredicateById(999999L));
+	}
 
+	@Test
+	void testUpdatePredicate() {
+		Predicate predicate = createSamplePredicate();
+		long id = PredicateSQL.savePredicate(predicate);
+
+		Predicate loaded = PredicateSQL.getPredicateById(id);
 		loaded.setOperator(Operator.LESS);
 		loaded.setResult(false);
 		PredicateSQL.savePredicate(loaded);
 
 		Predicate updated = PredicateSQL.getPredicateById(id);
 		assertEquals(Operator.LESS, updated.getOperator());
-		assertEquals(false, updated.isResult());
+		assertFalse(updated.isResult());
+	}
 
-		assertTrue(PredicateSQL.deletePredicate(updated));
+	@Test
+	void testDeletePredicate() {
+		Predicate predicate = createSamplePredicate();
+		long id = PredicateSQL.savePredicate(predicate);
+
+		Predicate loaded = PredicateSQL.getPredicateById(id);
+		assertTrue(PredicateSQL.deletePredicate(loaded));
 		assertNull(PredicateSQL.getPredicateById(id));
 	}
 

@@ -11,8 +11,10 @@ import java.util.Set;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,42 +46,68 @@ class BookSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testBookCRUDAndQueries() {
-		LegalEntity po = new LegalEntity("PO_BOOK");
+	private LegalEntity po;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_BOOK");
 		po.setLongName("Processing Org Book");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
+	}
 
+	@Test
+	void testSaveAndGetBookById() {
 		Book book = new Book("FX_BOOK", po);
 		book.setDescription("FX trading book");
 		long bookId = BookSQL.saveBook(book);
 		assertTrue(bookId > 0);
-		assertTrue(BookSQL.bookExists("FX_BOOK", poId));
-		assertFalse(BookSQL.bookExists("UNKNOWN", poId));
 
 		Book byId = BookSQL.getBookById(bookId);
 		assertNotNull(byId);
 		assertEquals("FX_BOOK", byId.getName());
 		assertEquals("FX trading book", byId.getDescription());
+	}
 
-		Book byName = BookSQL.getBookByName("FX_BOOK");
-		assertNotNull(byName);
-		assertEquals(bookId, byName.getId());
+	@Test
+	void testBookExists() {
+		Book book = new Book("FX_BOOK", po);
+		BookSQL.saveBook(book);
 
-		Book byNameAndPo = BookSQL.getBookByNameAndPoId("FX_BOOK", poId);
-		assertNotNull(byNameAndPo);
-		assertEquals(bookId, byNameAndPo.getId());
+		assertTrue(BookSQL.bookExists("FX_BOOK", po.getId()));
+		assertFalse(BookSQL.bookExists("UNKNOWN", po.getId()));
+	}
+
+	@Test
+	void testGetBookByNameAndByNameAndPoId() {
+		Book book = new Book("FX_BOOK", po);
+		long bookId = BookSQL.saveBook(book);
+
+		assertEquals(bookId, BookSQL.getBookByName("FX_BOOK").getId());
+		assertEquals(bookId, BookSQL.getBookByNameAndPoId("FX_BOOK", po.getId()).getId());
+	}
+
+	@Test
+	void testUpdateBook() {
+		Book book = new Book("FX_BOOK", po);
+		book.setDescription("Initial");
+		long bookId = BookSQL.saveBook(book);
 
 		book.setDescription("Updated FX book");
 		BookSQL.saveBook(book);
 		assertEquals("Updated FX book", BookSQL.getBookById(bookId).getDescription());
+	}
+
+	@Test
+	void testGetAllBooksAndByPoId() {
+		BookSQL.saveBook(new Book("FX_BOOK", po));
 
 		Set<Book> all = BookSQL.getAllBooks();
 		assertNotNull(all);
 		assertEquals(1, all.size());
 
-		Set<Book> byPo = BookSQL.getBooksByPoId(poId);
+		Set<Book> byPo = BookSQL.getBooksByPoId(po.getId());
 		assertNotNull(byPo);
 		assertEquals(1, byPo.size());
 	}

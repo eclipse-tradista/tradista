@@ -12,6 +12,8 @@ import org.eclipse.tradista.ai.reasoning.prm.model.Constant;
 import org.eclipse.tradista.ai.reasoning.prm.model.Type;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,8 +46,13 @@ class ConstantSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CONSTANT", "DELETE FROM VALUE");
+	}
+
 	@Test
-	void testConstantCRUD() {
+	void testSaveAndGetConstantById() {
 		Constant constant = new Constant(Type.INTEGER, "42");
 		long id = ConstantSQL.saveConstant(constant);
 		assertTrue(id > 0);
@@ -55,12 +62,24 @@ class ConstantSQLTest {
 		assertNotNull(byId);
 		assertEquals("42", byId.getName());
 		assertEquals("Integer", byId.getType().getName());
+		assertNull(ConstantSQL.getConstantById(999999L));
+	}
+
+	@Test
+	void testGetConstantByNameAndType() {
+		Constant constant = new Constant(Type.INTEGER, "42");
+		long id = ConstantSQL.saveConstant(constant);
 
 		Constant byNameAndType = ConstantSQL.getConstantByNameAndType("42", Type.INTEGER);
 		assertNotNull(byNameAndType);
 		assertEquals(id, byNameAndType.getId());
-
 		assertNull(ConstantSQL.getConstantByNameAndType("42", Type.STRING));
+	}
+
+	@Test
+	void testUpdateConstant() {
+		Constant constant = new Constant(Type.INTEGER, "42");
+		long id = ConstantSQL.saveConstant(constant);
 
 		Constant toUpdate = new Constant(Type.INTEGER, "99");
 		toUpdate.setId(id);

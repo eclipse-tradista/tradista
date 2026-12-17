@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -24,6 +25,7 @@ import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.security.bond.model.Bond;
 import org.eclipse.tradista.security.bond.persistence.BondSQL;
 import org.eclipse.tradista.security.specificrepo.model.SpecificRepoTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,13 +59,23 @@ class SpecificRepoTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSpecificRepoTradeCRUD() {
+	private Currency eur;
+	private LegalEntity cpty;
+	private Book book;
+	private Bond bond;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM GCREPO_TRADE",
+				"DELETE FROM PARTIAL_TERMINATION", "DELETE FROM REPO_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK",
+				"DELETE FROM EQUITY", "DELETE FROM BOND", "DELETE FROM INDEX", "DELETE FROM SECURITY",
+				"DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY",
+				"DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("SR_CAL");
 		cal.setName("SR Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
@@ -78,15 +90,15 @@ class SpecificRepoTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY_SR");
+		cpty = new LegalEntity("CPTY_SR");
 		cpty.setLongName("Cpty SR");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_SR", po);
+		book = new Book("BOOK_SR", po);
 		BookSQL.saveBook(book);
 
-		Bond bond = Bond.builder(exchange, "FR0000888888").build();
+		bond = Bond.builder(exchange, "FR0000888888").build();
 		bond.setIssuer(cpty);
 		bond.setCurrency(eur);
 		bond.setIssueDate(LocalDate.of(2025, 1, 1));
@@ -98,15 +110,19 @@ class SpecificRepoTradeSQLTest {
 		bond.setCouponType("Fixed");
 		bond.setCouponFrequency(Tenor.ONE_YEAR);
 		BondSQL.saveBond(bond);
+	}
 
-		SpecificRepoTrade trade = SpecificRepoTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 2, 1))
+	private SpecificRepoTrade createSampleTrade(BigDecimal repoRate) {
+		return SpecificRepoTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 2, 1))
 				.settlementDate(LocalDate.of(2026, 2, 3)).amount(new BigDecimal("250000")).currency(eur)
-				.counterparty(cpty).book(book).product(bond).repoRate(new BigDecimal("2.80"))
-				.marginRate(new BigDecimal("102.00")).endDate(LocalDate.of(2026, 6, 3)).rightOfSubstitution(false)
-				.rightOfReuse(true).crossCurrencyCollateral(false).terminableOnDemand(false).noticePeriod((short) 0)
-				.build();
+				.counterparty(cpty).book(book).product(bond).repoRate(repoRate).marginRate(new BigDecimal("102.00"))
+				.endDate(LocalDate.of(2026, 6, 3)).rightOfSubstitution(false).rightOfReuse(true)
+				.crossCurrencyCollateral(false).terminableOnDemand(false).noticePeriod((short) 0).build();
+	}
 
-		long tradeId = SpecificRepoTradeSQL.saveSpecificRepoTrade(trade);
+	@Test
+	void testSaveAndGetById() {
+		long tradeId = SpecificRepoTradeSQL.saveSpecificRepoTrade(createSampleTrade(new BigDecimal("2.80")));
 		assertTrue(tradeId > 0);
 
 		SpecificRepoTrade loaded = SpecificRepoTradeSQL.getTradeById(tradeId);
@@ -114,11 +130,18 @@ class SpecificRepoTradeSQLTest {
 		assertNotNull(loaded.getSecurity());
 		assertEquals("FR0000888888", loaded.getSecurity().getIsin());
 		assertEquals(0, new BigDecimal("2.80").compareTo(loaded.getRepoRate()));
+	}
 
+	@Test
+	void testUpdate() {
+		long tradeId = SpecificRepoTradeSQL.saveSpecificRepoTrade(createSampleTrade(new BigDecimal("2.80")));
+
+		SpecificRepoTrade loaded = SpecificRepoTradeSQL.getTradeById(tradeId);
 		loaded.setRepoRate(new BigDecimal("2.95"));
 		SpecificRepoTradeSQL.saveSpecificRepoTrade(loaded);
 
 		SpecificRepoTrade updated = SpecificRepoTradeSQL.getTradeById(tradeId);
+		assertNotNull(updated);
 		assertEquals(0, new BigDecimal("2.95").compareTo(updated.getRepoRate()));
 	}
 

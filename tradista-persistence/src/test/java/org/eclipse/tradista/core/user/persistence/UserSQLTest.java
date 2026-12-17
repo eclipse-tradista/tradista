@@ -10,9 +10,11 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.user.model.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,22 +46,18 @@ class UserSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM TRADISTA_USER",
+				"DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testUserCRUDAndQueries() {
-		LegalEntity po = new LegalEntity("PO_USER");
-		po.setLongName("Processing Org User");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
-
-		User user = new User("John", "Doe", po);
-		user.setLogin("jdoe");
-		user.setPassword("secret");
-
+	void testSaveAndGetUserByIdAndLogin() {
+		LegalEntity po = createPo("PO_U1");
+		User user = createUser("John", "Doe", "jdoe", "secret", po);
 		long userId = UserSQL.saveUser(user);
 		assertTrue(userId > 0);
-		assertTrue(UserSQL.userLoginExists("jdoe"));
-		assertFalse(UserSQL.userLoginExists("unknown"));
 
 		User byId = UserSQL.getUserById(userId);
 		assertNotNull(byId);
@@ -69,26 +67,64 @@ class UserSQLTest {
 		User byLogin = UserSQL.getUserByLogin("jdoe");
 		assertNotNull(byLogin);
 		assertEquals(userId, byLogin.getId());
+	}
+
+	@Test
+	void testUserLoginExists() {
+		LegalEntity po = createPo("PO_U2");
+		UserSQL.saveUser(createUser("Jane", "Smith", "jsmith", "pass", po));
+
+		assertTrue(UserSQL.userLoginExists("jsmith"));
+		assertFalse(UserSQL.userLoginExists("unknown"));
+	}
+
+	@Test
+	void testGetAllUsersAndFilters() {
+		LegalEntity po = createPo("PO_U3");
+		User user = createUser("Alice", "Wonder", "awonder", "pwd", po);
+		long userId = UserSQL.saveUser(user);
 
 		Set<User> all = UserSQL.getAllUsers();
 		assertNotNull(all);
 		assertEquals(1, all.size());
 
-		Set<User> bySurname = UserSQL.getUsersBySurname("Doe");
+		Set<User> bySurname = UserSQL.getUsersBySurname("Wonder");
 		assertNotNull(bySurname);
 		assertEquals(1, bySurname.size());
 
-		Set<User> byPo = UserSQL.getUsersByPoId(poId);
+		Set<User> byPo = UserSQL.getUsersByPoId(po.getId());
 		assertNotNull(byPo);
 		assertEquals(1, byPo.size());
 
-		User exact = UserSQL.getUserByFirstNameSurnameAndPoId("John", "Doe", poId);
+		User exact = UserSQL.getUserByFirstNameSurnameAndPoId("Alice", "Wonder", po.getId());
 		assertNotNull(exact);
 		assertEquals(userId, exact.getId());
+	}
+
+	@Test
+	void testUpdateUser() {
+		LegalEntity po = createPo("PO_U4");
+		User user = createUser("Bob", "Builder", "bbuilder", "old", po);
+		long userId = UserSQL.saveUser(user);
 
 		user.setPassword("updatedSecret");
 		UserSQL.saveUser(user);
 		assertEquals("updatedSecret", UserSQL.getUserById(userId).getPassword());
+	}
+
+	private LegalEntity createPo(String shortName) {
+		LegalEntity po = new LegalEntity(shortName);
+		po.setLongName("Processing Org " + shortName);
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+		return po;
+	}
+
+	private User createUser(String firstName, String surname, String login, String password, LegalEntity po) {
+		User user = new User(firstName, surname, po);
+		user.setLogin(login);
+		user.setPassword(password);
+		return user;
 	}
 
 }

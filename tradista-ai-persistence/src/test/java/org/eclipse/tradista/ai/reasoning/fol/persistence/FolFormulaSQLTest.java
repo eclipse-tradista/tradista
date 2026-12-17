@@ -12,6 +12,8 @@ import java.util.List;
 import org.eclipse.tradista.ai.reasoning.fol.model.FolFormula;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -43,8 +45,13 @@ class FolFormulaSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FOL_FORMULA");
+	}
+
 	@Test
-	void testFolFormulaCRUDAndBatchSave() throws Exception {
+	void testSaveAndGetAllFolFormulas() throws Exception {
 		assertNull(FolFormulaSQL.getAllFolFormulas());
 
 		FolFormula f1 = new FolFormula("forall X: (P(X) => Q(X))");
@@ -56,14 +63,32 @@ class FolFormulaSQLTest {
 		assertNotNull(formulas);
 		assertEquals(1, formulas.size());
 		assertEquals("forall X: (P(X) => Q(X))", formulas.get(0).getFormula());
+	}
+
+	@Test
+	void testUpdateFolFormula() throws Exception {
+		FolFormula f1 = new FolFormula("forall X: (P(X) => Q(X))");
+		FolFormulaSQL.saveFolFormula(f1);
 
 		f1.setFormula("exists X: P(X)");
 		FolFormulaSQL.saveFolFormula(f1);
 
+		List<FolFormula> formulas = FolFormulaSQL.getAllFolFormulas();
+		assertNotNull(formulas);
+		assertEquals(1, formulas.size());
+		assertEquals("exists X: P(X)", formulas.get(0).getFormula());
+	}
+
+	@Test
+	void testSaveFolFormulasBatch() throws Exception {
+		FolFormula f1 = new FolFormula("exists X: P(X)");
+		FolFormulaSQL.saveFolFormula(f1);
+		f1.setFormula("exists Y: P(Y)");
 		FolFormula f2 = new FolFormula("P(a)");
+
 		assertTrue(FolFormulaSQL.saveFolFormulas(f1, f2));
 
-		formulas = FolFormulaSQL.getAllFolFormulas();
+		List<FolFormula> formulas = FolFormulaSQL.getAllFolFormulas();
 		assertNotNull(formulas);
 		assertEquals(2, formulas.size());
 	}

@@ -16,10 +16,12 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -52,8 +54,14 @@ class CommercialTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndUpdateCommercialTrade() throws Exception {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM COMMERCIAL_CASHFLOW",
+				"DELETE FROM COMMERCIAL_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM CURRENCY");
+	}
+
+	private CommercialTrade createSampleTrade() {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
@@ -75,11 +83,14 @@ class CommercialTradeSQLTest {
 		cf1.setSettlementDate(LocalDate.of(2026, 6, 15));
 		cf1.setAmount(new BigDecimal("1000.00"));
 
-		CommercialTrade trade = CommercialTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+		return CommercialTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 6, 15)).amount(new BigDecimal("1000.00")).currency(eur)
 				.counterparty(cpty).book(book).documentReference("INV-2026-001").items(List.of(cf1)).build();
+	}
 
-		long id = CommercialTradeSQL.saveTrade(trade);
+	@Test
+	void testSaveAndGetCommercialTradeById() throws Exception {
+		long id = CommercialTradeSQL.saveTrade(createSampleTrade());
 		assertTrue(id > 0);
 
 		CommercialTrade loaded = CommercialTradeSQL.getTradeById(id);
@@ -87,17 +98,27 @@ class CommercialTradeSQLTest {
 		assertEquals("INV-2026-001", loaded.getDocumentReference());
 		assertEquals(1, loaded.getItems().size());
 		assertEquals(0, new BigDecimal("1000.00").compareTo(loaded.getItems().get(0).getAmount()));
+	}
+
+	@Test
+	void testUpdateCommercialTrade() throws Exception {
+		long id = CommercialTradeSQL.saveTrade(createSampleTrade());
+		CommercialTrade loaded = CommercialTradeSQL.getTradeById(id);
 
 		CommercialCashFlow cf2 = new CommercialCashFlow();
 		cf2.setSettlementDate(LocalDate.of(2026, 7, 15));
 		cf2.setAmount(new BigDecimal("500.00"));
 		loaded.setDocumentReference("INV-2026-002");
-		loaded.setItems(List.of(cf1, cf2));
+		loaded.setItems(List.of(loaded.getItems().get(0), cf2));
 		CommercialTradeSQL.saveTrade(loaded);
 
 		CommercialTrade updated = CommercialTradeSQL.getTradeById(id);
 		assertEquals("INV-2026-002", updated.getDocumentReference());
 		assertEquals(2, updated.getItems().size());
+	}
+
+	@Test
+	void testGetCommercialTradeByIdNotFound() {
 		assertNull(CommercialTradeSQL.getTradeById(-1L));
 	}
 

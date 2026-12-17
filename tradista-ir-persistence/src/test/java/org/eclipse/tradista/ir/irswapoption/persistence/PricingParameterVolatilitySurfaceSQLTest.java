@@ -20,6 +20,7 @@ import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.ir.irswapoption.model.PricingParameterVolatilitySurfaceModule;
 import org.eclipse.tradista.ir.irswapoption.model.SwaptionVolatilitySurface;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -54,8 +55,19 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testPricingParameterVolatilitySurfaceModuleCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM PRICING_PARAMETER_SWAPTION_VOLATILITY_SURFACE", "DELETE FROM PRICING_PARAMETER",
+				"DELETE FROM SWAPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
+				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM INDEX", "DELETE FROM QUOTE_SET",
+				"DELETE FROM LEGAL_ENTITY");
+	}
+
+	private record ModuleFixture(long ppId, Index index, SwaptionVolatilitySurface surface) {
+	}
+
+	private ModuleFixture createFixture() throws Exception {
 		LegalEntity po = new LegalEntity("PO_PP");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		long poId = LegalEntitySQL.saveLegalEntity(po);
@@ -83,20 +95,38 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		surface.setQuoteSet(qs);
 		SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface(surface);
 
+		return new ModuleFixture(ppId, index, surface);
+	}
+
+	@Test
+	void testSaveAndGetPricingParameterModule() throws Exception {
+		ModuleFixture fixture = createFixture();
 		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
-		module.setVolatilitySurfaces(Map.of(index, surface));
+		module.setVolatilitySurfaces(Map.of(fixture.index(), fixture.surface()));
 
 		try (Connection con = DB.getDataSource().getConnection()) {
-			PricingParameterVolatilitySurfaceSQL.savePricingParameterModule(con, module, ppId);
+			PricingParameterVolatilitySurfaceSQL.savePricingParameterModule(con, module, fixture.ppId());
 
 			PricingParameterVolatilitySurfaceModule loaded = PricingParameterVolatilitySurfaceSQL
-					.getPricingParameterModuleByPricingParameterId(con, ppId);
+					.getPricingParameterModuleByPricingParameterId(con, fixture.ppId());
 			assertNotNull(loaded);
 			assertEquals(1, loaded.getVolatilitySurfaces().size());
-			assertEquals("PP_VOL_SURFACE", loaded.getVolatilitySurfaces().get(index).getName());
+			assertEquals("PP_VOL_SURFACE", loaded.getVolatilitySurfaces().get(fixture.index()).getName());
+		}
+	}
 
-			assertTrue(PricingParameterVolatilitySurfaceSQL.deletePricingParameterModule(con, ppId));
-			assertNull(PricingParameterVolatilitySurfaceSQL.getPricingParameterModuleByPricingParameterId(con, ppId));
+	@Test
+	void testDeletePricingParameterModule() throws Exception {
+		ModuleFixture fixture = createFixture();
+		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
+		module.setVolatilitySurfaces(Map.of(fixture.index(), fixture.surface()));
+
+		try (Connection con = DB.getDataSource().getConnection()) {
+			PricingParameterVolatilitySurfaceSQL.savePricingParameterModule(con, module, fixture.ppId());
+
+			assertTrue(PricingParameterVolatilitySurfaceSQL.deletePricingParameterModule(con, fixture.ppId()));
+			assertNull(PricingParameterVolatilitySurfaceSQL.getPricingParameterModuleByPricingParameterId(con,
+					fixture.ppId()));
 		}
 	}
 

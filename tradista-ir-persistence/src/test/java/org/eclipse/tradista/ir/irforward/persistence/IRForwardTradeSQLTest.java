@@ -25,6 +25,7 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.irforward.model.IRForwardTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,8 +58,14 @@ class IRForwardTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testIRForwardTradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX",
+				"DELETE FROM CURRENCY");
+	}
+
+	private IRForwardTrade<Product> createAndSaveIRForwardTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -97,19 +104,30 @@ class IRForwardTradeSQLTest {
 		trade.setDayCountConvention(dcc);
 		trade.setInterestPayment(InterestPayment.END_OF_PERIOD);
 		trade.setInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
+		IRForwardTradeSQL.saveIRForwardTrade(trade);
+		return trade;
+	}
 
-		long id = IRForwardTradeSQL.saveIRForwardTrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		IRForwardTrade<Product> trade = createAndSaveIRForwardTrade();
+		assertTrue(trade.getId() > 0);
 
-		IRForwardTrade<Product> loaded = IRForwardTradeSQL.getTradeById(id);
+		IRForwardTrade<Product> loaded = IRForwardTradeSQL.getTradeById(trade.getId());
 		assertNotNull(loaded);
 		assertEquals(Tenor.THREE_MONTHS, loaded.getFrequency());
 		assertEquals(InterestPayment.END_OF_PERIOD, loaded.getInterestPayment());
 		assertEquals(LocalDate.of(2026, 7, 12), loaded.getMaturityDate());
+	}
 
+	@Test
+	void testUpdateIRForwardTrade() throws Exception {
+		IRForwardTrade<Product> trade = createAndSaveIRForwardTrade();
+		IRForwardTrade<Product> loaded = IRForwardTradeSQL.getTradeById(trade.getId());
 		loaded.setFrequency(Tenor.SIX_MONTHS);
 		IRForwardTradeSQL.saveIRForwardTrade(loaded);
-		assertEquals(Tenor.SIX_MONTHS, IRForwardTradeSQL.getTradeById(id).getFrequency());
+
+		assertEquals(Tenor.SIX_MONTHS, IRForwardTradeSQL.getTradeById(trade.getId()).getFrequency());
 	}
 
 }

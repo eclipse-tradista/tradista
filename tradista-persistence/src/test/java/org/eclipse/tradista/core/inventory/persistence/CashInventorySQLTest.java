@@ -16,12 +16,14 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.inventory.model.CashInventory;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -62,20 +64,27 @@ class CashInventorySQLTest {
 				};
 			});
 
-	@Test
-	void testCashInventoryCRUDAndQueries() {
+	private Book book;
+	private Currency usd;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CASH_INVENTORY", "DELETE FROM CURRENCY",
+				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_CASH");
 		po.setLongName("PO Cash");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		Book book = new Book("CASH_BOOK", po);
-		long bookId = BookSQL.saveBook(book);
+		book = new Book("CASH_BOOK", po);
+		BookSQL.saveBook(book);
 
-		Currency usd = new Currency("USD");
+		usd = new Currency("USD");
 		usd.setName("US Dollar");
-		long ccyId = CurrencySQL.saveCurrency(usd);
+		CurrencySQL.saveCurrency(usd);
+	}
 
+	private void seedTwoInventories() {
 		LocalDate d1 = LocalDate.of(2026, 6, 1);
 		LocalDate d2 = LocalDate.of(2026, 6, 10);
 
@@ -87,37 +96,55 @@ class CashInventorySQLTest {
 		inv2.setAmount(new BigDecimal("2500.00"));
 
 		CashInventorySQL.save(Set.of(inv1, inv2));
+	}
 
-		Set<CashInventory> all = CashInventorySQL.getCashInventoriesByCurrencyAndBookIds(ccyId, bookId);
+	@Test
+	void testSaveAndQueryAllAndOpenPositions() {
+		seedTwoInventories();
+
+		Set<CashInventory> all = CashInventorySQL.getCashInventoriesByCurrencyAndBookIds(usd.getId(), book.getId());
 		assertNotNull(all);
 		assertEquals(2, all.size());
 
-		Set<CashInventory> open = CashInventorySQL.getOpenPositionsFromCashInventoryByCurrencyAndBookIds(ccyId, bookId);
+		Set<CashInventory> open = CashInventorySQL.getOpenPositionsFromCashInventoryByCurrencyAndBookIds(usd.getId(),
+				book.getId());
 		assertNotNull(open);
 		assertEquals(1, open.size());
+	}
 
-		CashInventory before = CashInventorySQL.getLastCashInventoryBeforeDateByCurrencyAndBookIds(ccyId, bookId,
-				LocalDate.of(2026, 6, 5));
+	@Test
+	void testQueryBeforeAfterAndAmountByDate() {
+		seedTwoInventories();
+
+		CashInventory before = CashInventorySQL.getLastCashInventoryBeforeDateByCurrencyAndBookIds(usd.getId(),
+				book.getId(), LocalDate.of(2026, 6, 5));
 		assertNotNull(before);
 		assertEquals(0, new BigDecimal("1000.56").compareTo(before.getAmount()));
 
-		CashInventory after = CashInventorySQL.getFirstCashInventoryAfterDateByCurrencyAndBookIds(ccyId, bookId,
-				LocalDate.of(2026, 6, 5));
+		CashInventory after = CashInventorySQL.getFirstCashInventoryAfterDateByCurrencyAndBookIds(usd.getId(),
+				book.getId(), LocalDate.of(2026, 6, 5));
 		assertNotNull(after);
 		assertEquals(0, new BigDecimal("2500.00").compareTo(after.getAmount()));
 
-		BigDecimal amt = CashInventorySQL.getAmountByDateCurrencyAndBookIds(ccyId, bookId, LocalDate.of(2026, 6, 15));
+		BigDecimal amt = CashInventorySQL.getAmountByDateCurrencyAndBookIds(usd.getId(), book.getId(),
+				LocalDate.of(2026, 6, 15));
 		assertEquals(0, new BigDecimal("2500.00").compareTo(amt));
+	}
 
-		Set<CashInventory> filtered = CashInventorySQL.getCashInventories(d1, d2, ccyId, bookId, false);
-		assertEquals(2, filtered.size());
+	@Test
+	void testFilteredQueriesAndRemove() {
+		seedTwoInventories();
+		LocalDate d1 = LocalDate.of(2026, 6, 1);
+		LocalDate d2 = LocalDate.of(2026, 6, 10);
 
-		Set<CashInventory> beforeList = CashInventorySQL.getCashInventoriesBeforeDateByCurrencyAndBookIds(ccyId, bookId,
-				d2);
-		assertEquals(2, beforeList.size());
+		assertEquals(2, CashInventorySQL.getCashInventories(d1, d2, usd.getId(), book.getId(), false).size());
+		assertEquals(2, CashInventorySQL.getCashInventoriesBeforeDateByCurrencyAndBookIds(usd.getId(), book.getId(), d2)
+				.size());
 
-		CashInventorySQL.remove(Set.of(before.getId(), after.getId()));
-		assertNull(CashInventorySQL.getCashInventoriesByCurrencyAndBookIds(ccyId, bookId));
+		Set<CashInventory> all = CashInventorySQL.getCashInventoriesByCurrencyAndBookIds(usd.getId(), book.getId());
+		Set<Long> ids = all.stream().map(CashInventory::getId).collect(java.util.stream.Collectors.toSet());
+		CashInventorySQL.remove(ids);
+		assertNull(CashInventorySQL.getCashInventoriesByCurrencyAndBookIds(usd.getId(), book.getId()));
 	}
 
 }

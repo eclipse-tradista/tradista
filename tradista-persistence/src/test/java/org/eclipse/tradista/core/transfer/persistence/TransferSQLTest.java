@@ -24,6 +24,7 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -35,6 +36,7 @@ import org.eclipse.tradista.core.trade.service.TradeBusinessDelegate;
 import org.eclipse.tradista.core.transfer.model.CashTransfer;
 import org.eclipse.tradista.core.transfer.model.Transfer;
 import org.eclipse.tradista.core.transfer.model.TransferPurpose;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -77,13 +79,18 @@ class TransferSQLTest {
 				};
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM TRANSFER", "DELETE FROM BOOK",
+				"DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testTransferStatementsAndQueries() throws Exception {
+	void testInsertAndGetAllTransfers() throws Exception {
 		LegalEntity po = new LegalEntity("PO_TRF");
 		po.setLongName("PO Transfer");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
 		Book book = new Book("BOOK_TRF", po);
 		long bookId = BookSQL.saveBook(book);
@@ -118,11 +125,6 @@ class TransferSQLTest {
 			}
 		}
 
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement updateStmt = TransferSQL.getUpdateStatement(con)) {
-			assertNotNull(updateStmt);
-		}
-
 		try (MockedConstruction<CurrencyBusinessDelegate> mockedCcy = mockConstruction(CurrencyBusinessDelegate.class,
 				(mock, ctx) -> when(mock.getCurrencyById(ccyId)).thenReturn(ccy));
 				MockedConstruction<ProductBusinessDelegate> mockedProd = mockConstruction(
@@ -137,6 +139,14 @@ class TransferSQLTest {
 			assertEquals(transferId, loaded.getId());
 			assertTrue(loaded instanceof CashTransfer);
 			assertEquals(0, new BigDecimal("250.50").compareTo(((CashTransfer) loaded).getAmount()));
+		}
+	}
+
+	@Test
+	void testGetUpdateStatement() throws Exception {
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement updateStmt = TransferSQL.getUpdateStatement(con)) {
+			assertNotNull(updateStmt);
 		}
 	}
 

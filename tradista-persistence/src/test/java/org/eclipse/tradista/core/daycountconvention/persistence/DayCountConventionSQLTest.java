@@ -10,6 +10,7 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -40,15 +41,26 @@ class DayCountConventionSQLTest {
 		return mocked;
 	});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM DAY_COUNT_CONVENTION");
+	}
+
 	@Test
-	void testGetAllAndGetById() throws Exception {
+	void testGetAllDayCountConventions() throws Exception {
 		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
 		Set<DayCountConvention> dccs = DayCountConventionSQL.getAllDayCountConventions();
 		assertNotNull(dccs);
 		assertEquals(1, dccs.size());
-		long dccId = dccs.iterator().next().getId();
-		assertEquals("ACT/360", DayCountConventionSQL.getDayCountConventionById(dccId).getName());
+	}
+
+	@Test
+	void testGetDayCountConventionById() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/365')");
+		long dccId = DayCountConventionSQL.getAllDayCountConventions().iterator().next().getId();
+		assertEquals("ACT/365", DayCountConventionSQL.getDayCountConventionById(dccId).getName());
 	}
 
 }

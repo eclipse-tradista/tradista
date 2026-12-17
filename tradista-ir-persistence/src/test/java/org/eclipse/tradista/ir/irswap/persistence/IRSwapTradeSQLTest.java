@@ -24,6 +24,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.irswap.model.SingleCurrencyIRSwapTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,8 +58,14 @@ class IRSwapTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testIRSwapTradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CCYSWAP_TRADE",
+				"DELETE FROM IRSWAP_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
+	}
+
+	private SingleCurrencyIRSwapTrade createAndSaveIRSwapTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -103,20 +110,31 @@ class IRSwapTradeSQLTest {
 		trade.setPaymentInterestPayment(InterestPayment.END_OF_PERIOD);
 		trade.setReceptionInterestPayment(InterestPayment.END_OF_PERIOD);
 		trade.setReceptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
+		IRSwapTradeSQL.saveIRSwapTrade(trade);
+		return trade;
+	}
 
-		long id = IRSwapTradeSQL.saveIRSwapTrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		SingleCurrencyIRSwapTrade trade = createAndSaveIRSwapTrade();
+		assertTrue(trade.getId() > 0);
 
-		SingleCurrencyIRSwapTrade loaded = IRSwapTradeSQL.getTradeById(id, false);
+		SingleCurrencyIRSwapTrade loaded = IRSwapTradeSQL.getTradeById(trade.getId(), false);
 		assertNotNull(loaded);
 		assertTrue(loaded.isInterestsToPayFixed());
 		assertEquals(0, new BigDecimal("0.03").compareTo(loaded.getPaymentFixedInterestRate()));
 		assertEquals(Tenor.TWO_YEARS, loaded.getMaturityTenor());
+	}
 
+	@Test
+	void testUpdateIRSwapTrade() throws Exception {
+		SingleCurrencyIRSwapTrade trade = createAndSaveIRSwapTrade();
+		SingleCurrencyIRSwapTrade loaded = IRSwapTradeSQL.getTradeById(trade.getId(), false);
 		loaded.setPaymentFixedInterestRate(new BigDecimal("0.035"));
 		IRSwapTradeSQL.saveIRSwapTrade(loaded);
+
 		assertEquals(0, new BigDecimal("0.035")
-				.compareTo(IRSwapTradeSQL.getTradeById(id, false).getPaymentFixedInterestRate()));
+				.compareTo(IRSwapTradeSQL.getTradeById(trade.getId(), false).getPaymentFixedInterestRate()));
 	}
 
 }

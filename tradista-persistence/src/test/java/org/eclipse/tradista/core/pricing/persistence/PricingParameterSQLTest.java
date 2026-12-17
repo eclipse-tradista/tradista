@@ -11,11 +11,13 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,48 +53,69 @@ class PricingParameterSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PRICING_PARAMETER_CUSTOM_PRICER",
+				"DELETE FROM PRICING_PARAMETER_FX_CURVE", "DELETE FROM PRICING_PARAMETER_DISCOUNT_CURVE",
+				"DELETE FROM PRICING_PARAMETER_INDEX_CURVE", "DELETE FROM PRICING_PARAMETER_VALUE",
+				"DELETE FROM PRICING_PARAMETER", "DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testSaveGetAndDeletePricingParameter() {
-		LegalEntity po = new LegalEntity("PO_PP");
-		po.setLongName("PO Pricing Param");
-		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+	void testSaveAndGetPricingParameter() {
+		PricingParameter pp = createAndSavePricingParameter("PP_1");
 
-		QuoteSet qs = new QuoteSet("QS_PP", po);
-		long qsId = QuoteSetSQL.saveQuoteSet(qs);
-		qs.setId(qsId);
-
-		PricingParameter pp = new PricingParameter("PP_DEFAULT", po);
-		pp.setQuoteSet(qs);
-		pp.setParams(Map.of("discounting", "true"));
-		pp.setCustomPricers(Map.of("Bond", "CustomBondPricer"));
-
-		long ppId = PricingParameterSQL.savePricingParameter(pp);
-		assertTrue(ppId > 0);
-
-		PricingParameter byId = PricingParameterSQL.getPricingParameterById(ppId);
+		PricingParameter byId = PricingParameterSQL.getPricingParameterById(pp.getId());
 		assertNotNull(byId);
-		assertEquals("PP_DEFAULT", byId.getName());
+		assertEquals("PP_1", byId.getName());
 		assertEquals("true", byId.getParams().get("discounting"));
 		assertEquals("CustomBondPricer", byId.getCustomPricers().get("Bond"));
 
-		PricingParameter byName = PricingParameterSQL.getPricingParameterByNameAndPoId("PP_DEFAULT", poId);
+		PricingParameter byName = PricingParameterSQL.getPricingParameterByNameAndPoId("PP_1",
+				pp.getProcessingOrg().getId());
 		assertNotNull(byName);
-		assertEquals(ppId, byName.getId());
+		assertEquals(pp.getId(), byName.getId());
+	}
+
+	@Test
+	void testGetAllAndFilteredPricingParameters() {
+		PricingParameter pp = createAndSavePricingParameter("PP_2");
 
 		assertEquals(1, PricingParameterSQL.getAllPricingParameters().size());
-		assertEquals(1, PricingParameterSQL.getPricingParametersByPoId(poId).size());
-		Set<String> byQs = PricingParameterSQL.getPricingParametersSetByQuoteSetId(qsId);
+		assertEquals(1, PricingParameterSQL.getPricingParametersByPoId(pp.getProcessingOrg().getId()).size());
+		Set<String> byQs = PricingParameterSQL.getPricingParametersSetByQuoteSetId(pp.getQuoteSet().getId());
 		assertNotNull(byQs);
-		assertTrue(byQs.contains("PP_DEFAULT"));
+		assertTrue(byQs.contains("PP_2"));
+	}
+
+	@Test
+	void testUpdateAndDeletePricingParameter() {
+		PricingParameter pp = createAndSavePricingParameter("PP_3");
 
 		pp.setParams(Map.of("discounting", "false"));
 		PricingParameterSQL.savePricingParameter(pp);
-		assertEquals("false", PricingParameterSQL.getPricingParameterById(ppId).getParams().get("discounting"));
+		assertEquals("false", PricingParameterSQL.getPricingParameterById(pp.getId()).getParams().get("discounting"));
 
-		assertTrue(PricingParameterSQL.deletePricingParameter(ppId));
-		assertNull(PricingParameterSQL.getPricingParameterById(ppId));
+		assertTrue(PricingParameterSQL.deletePricingParameter(pp.getId()));
+		assertNull(PricingParameterSQL.getPricingParameterById(pp.getId()));
+	}
+
+	private PricingParameter createAndSavePricingParameter(String name) {
+		LegalEntity po = new LegalEntity("PO_" + name);
+		po.setLongName("PO " + name);
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
+
+		QuoteSet qs = new QuoteSet("QS_" + name, po);
+		qs.setId(QuoteSetSQL.saveQuoteSet(qs));
+
+		PricingParameter pp = new PricingParameter(name, po);
+		pp.setQuoteSet(qs);
+		pp.setParams(Map.of("discounting", "true"));
+		pp.setCustomPricers(Map.of("Bond", "CustomBondPricer"));
+		long ppId = PricingParameterSQL.savePricingParameter(pp);
+		assertTrue(ppId > 0);
+		return pp;
 	}
 
 }

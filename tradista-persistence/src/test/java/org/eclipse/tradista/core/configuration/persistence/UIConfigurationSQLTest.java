@@ -10,11 +10,13 @@ import java.text.DecimalFormatSymbols;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.model.UIConfiguration;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.user.model.User;
 import org.eclipse.tradista.core.user.persistence.UserSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -46,18 +48,24 @@ class UIConfigurationSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveAndGetUIConfiguration() {
+	private User user;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM UI_CONFIGURATION",
+				"DELETE FROM TRADISTA_USER", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_UI");
 		po.setLongName("PO UI");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		User user = new User("John", "Doe", po);
+		user = new User("John", "Doe", po);
 		user.setLogin("jdoe");
 		user.setPassword("secret");
 		UserSQL.saveUser(user);
+	}
 
+	private UIConfiguration createConfig(String style) {
 		UIConfiguration config = new UIConfiguration(user);
 		DecimalFormat df = new DecimalFormat();
 		DecimalFormatSymbols dfs = new DecimalFormatSymbols();
@@ -67,15 +75,25 @@ class UIConfigurationSQLTest {
 		df.setMaximumFractionDigits(2);
 		df.setRoundingMode(RoundingMode.HALF_UP);
 		config.setDecimalFormat(df);
-		config.setStyle("Default");
+		config.setStyle(style);
+		return config;
+	}
 
-		UIConfigurationSQL.saveUIConfiguration(config);
+	@Test
+	void testSaveAndGetUIConfiguration() {
+		UIConfigurationSQL.saveUIConfiguration(createConfig("Default"));
 
 		UIConfiguration loaded = UIConfigurationSQL.getUIConfiguration(user);
 		assertNotNull(loaded);
 		assertEquals("Default", loaded.getStyle());
 		assertEquals('.', loaded.getDecimalFormat().getDecimalFormatSymbols().getDecimalSeparator());
 		assertEquals(RoundingMode.HALF_UP, loaded.getDecimalFormat().getRoundingMode());
+	}
+
+	@Test
+	void testUpdateUIConfiguration() {
+		UIConfiguration config = createConfig("Default");
+		UIConfigurationSQL.saveUIConfiguration(config);
 
 		config.setStyle("Dark");
 		UIConfigurationSQL.saveUIConfiguration(config);

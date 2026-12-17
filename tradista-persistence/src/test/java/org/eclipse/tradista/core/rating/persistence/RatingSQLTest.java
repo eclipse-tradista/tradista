@@ -15,12 +15,14 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.product.persistence.ProductSQL;
 import org.eclipse.tradista.core.rating.model.Ratable;
 import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -52,8 +54,14 @@ class RatingSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM RATING_ASSIGNMENT",
+				"DELETE FROM RATING", "DELETE FROM RATING_AGENCY");
+	}
+
 	@Test
-	void testRatingAgencyRatingAndAssignmentCRUD() {
+	void testSaveAndGetRatingAgency() {
 		RatingAgency agency = new RatingAgency("S&P");
 		agency.setActive(true);
 		long agencyId = RatingSQL.saveRatingAgency(agency);
@@ -61,6 +69,25 @@ class RatingSQLTest {
 		assertNotNull(RatingSQL.getRatingAgencyById(agencyId));
 		assertEquals("S&P", RatingSQL.getRatingAgencyByName("S&P").getName());
 		assertEquals(1, RatingSQL.getAllRatingAgencies().size());
+	}
+
+	@Test
+	void testDeleteAndHardDeleteRatingAgency() {
+		RatingAgency agency = new RatingAgency("Moodys");
+		agency.setActive(true);
+		long agencyId = RatingSQL.saveRatingAgency(agency);
+
+		assertTrue(RatingSQL.deleteRatingAgency(agencyId));
+		assertFalse(RatingSQL.getRatingAgencyById(agencyId).isActive());
+		assertTrue(RatingSQL.hardDeleteRatingAgency(agencyId));
+		assertNull(RatingSQL.getRatingAgencyById(agencyId));
+	}
+
+	@Test
+	void testSaveGetAndDeleteRating() {
+		RatingAgency agency = new RatingAgency("Fitch");
+		agency.setActive(true);
+		long agencyId = RatingSQL.saveRatingAgency(agency);
 
 		Rating rating = new Rating("AAA", agency);
 		rating.setDescription("Prime");
@@ -69,6 +96,19 @@ class RatingSQLTest {
 		assertEquals("AAA", RatingSQL.getRatingById(ratingId).getCode());
 		assertEquals(1, RatingSQL.getAllRatings().size());
 		assertEquals(1, RatingSQL.getRatingsByAgencyId(agencyId).size());
+
+		assertTrue(RatingSQL.deleteRating(ratingId));
+		assertNull(RatingSQL.getRatingById(ratingId));
+	}
+
+	@Test
+	void testSaveGetAndDeleteRatingAssignment() {
+		RatingAgency agency = new RatingAgency("DBRS");
+		agency.setActive(true);
+		RatingSQL.saveRatingAgency(agency);
+
+		Rating rating = new Rating("AA", agency);
+		long ratingId = RatingSQL.saveRating(rating);
 
 		Product ratableProduct = mock(Product.class, withSettings().extraInterfaces(Ratable.class));
 		when(ratableProduct.getId()).thenReturn(42L);
@@ -93,13 +133,6 @@ class RatingSQLTest {
 		}
 
 		assertTrue(RatingSQL.deleteRatingAssignment(assignmentId));
-		assertTrue(RatingSQL.deleteRating(ratingId));
-		assertNull(RatingSQL.getRatingById(ratingId));
-
-		assertTrue(RatingSQL.deleteRatingAgency(agencyId));
-		assertFalse(RatingSQL.getRatingAgencyById(agencyId).isActive());
-		assertTrue(RatingSQL.hardDeleteRatingAgency(agencyId));
-		assertNull(RatingSQL.getRatingAgencyById(agencyId));
 	}
 
 }

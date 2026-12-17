@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
-import java.util.Set;
-
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,13 +44,20 @@ class QuoteSetSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testQuoteSetCRUDAndQueries() {
-		LegalEntity po = new LegalEntity("PO_QS");
+	private LegalEntity po;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM QUOTE_VALUE", "DELETE FROM QUOTE_SET",
+				"DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_QS");
 		po.setLongName("PO QuoteSet");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
+	}
 
+	@Test
+	void testSaveAndQueryQuoteSet() {
 		QuoteSet qs = new QuoteSet("EOD_QS", po);
 		long qsId = QuoteSetSQL.saveQuoteSet(qs);
 		assertTrue(qsId > 0);
@@ -59,16 +66,20 @@ class QuoteSetSQLTest {
 		assertNotNull(byId);
 		assertEquals("EOD_QS", byId.getName());
 		assertNotNull(QuoteSetSQL.getQuoteSetByName("EOD_QS"));
-		assertNotNull(QuoteSetSQL.getQuoteSetByNameAndPo("EOD_QS", poId));
+		assertNotNull(QuoteSetSQL.getQuoteSetByNameAndPo("EOD_QS", po.getId()));
+		assertEquals(1, QuoteSetSQL.getAllQuoteSets().size());
+		assertEquals(1, QuoteSetSQL.getQuoteSetsByPoId(po.getId()).size());
+	}
+
+	@Test
+	void testUpdateAndDeleteQuoteSet() {
+		QuoteSet qs = new QuoteSet("EOD_QS", po);
+		long qsId = QuoteSetSQL.saveQuoteSet(qs);
 
 		QuoteSet updated = new QuoteSet("EOD_QS_UPDATED", po);
 		updated.setId(qsId);
 		QuoteSetSQL.saveQuoteSet(updated);
 		assertEquals("EOD_QS_UPDATED", QuoteSetSQL.getQuoteSetById(qsId).getName());
-
-		Set<QuoteSet> all = QuoteSetSQL.getAllQuoteSets();
-		assertEquals(1, all.size());
-		assertEquals(1, QuoteSetSQL.getQuoteSetsByPoId(poId).size());
 
 		assertTrue(QuoteSetSQL.deleteQuoteSet(qsId));
 		assertNull(QuoteSetSQL.getQuoteSetById(qsId));

@@ -12,6 +12,7 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.FeedConfig;
@@ -19,6 +20,7 @@ import org.eclipse.tradista.core.marketdata.model.FeedType;
 import org.eclipse.tradista.core.marketdata.model.Quote;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
 import org.eclipse.tradista.core.marketdata.model.QuoteValue;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -50,13 +52,19 @@ class FeedConfigSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFeedConfigCRUDAndQueries() {
-		LegalEntity po = new LegalEntity("PO_FEED");
+	private LegalEntity po;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FEED_MAPPING_VALUE",
+				"DELETE FROM FEED_CONFIG", "DELETE FROM QUOTE", "DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_FEED");
 		po.setLongName("PO Feed");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
+	}
 
+	private FeedConfig createFeedConfig() {
 		Quote quote = new Quote("EUR/USD", QuoteType.EXCHANGE_RATE);
 		FeedConfig fc = new FeedConfig("BloombergFeed", po);
 		fc.setFeedType(FeedType.BLOOMBERG_BPIPE);
@@ -65,8 +73,12 @@ class FeedConfigSQLTest {
 				new HashMap<>(Map.of(QuoteValue.BID, "PX_BID", QuoteValue.ASK, "PX_ASK", QuoteValue.OPEN, "PX_OPEN",
 						QuoteValue.CLOSE, "PX_CLOSE", QuoteValue.HIGH, "PX_HIGH", QuoteValue.LOW, "PX_LOW",
 						QuoteValue.LAST, "PX_LAST")))));
+		return fc;
+	}
 
-		long id = FeedConfigSQL.saveFeedConfig(fc);
+	@Test
+	void testSaveAndQueryFeedConfig() {
+		long id = FeedConfigSQL.saveFeedConfig(createFeedConfig());
 		assertTrue(id > 0);
 
 		FeedConfig byId = FeedConfigSQL.getFeedConfigById(id);
@@ -74,11 +86,16 @@ class FeedConfigSQLTest {
 		assertEquals("BloombergFeed", byId.getName());
 		assertEquals(1, byId.getMapping().size());
 
-		assertNotNull(FeedConfigSQL.getFeedConfigByNameAndPo("BloombergFeed", poId));
+		assertNotNull(FeedConfigSQL.getFeedConfigByNameAndPo("BloombergFeed", po.getId()));
 		assertEquals(1, FeedConfigSQL.getFeedConfigsByName("BloombergFeed").size());
-		assertEquals(1, FeedConfigSQL.getFeedConfigsByPoId(poId).size());
+		assertEquals(1, FeedConfigSQL.getFeedConfigsByPoId(po.getId()).size());
 		assertEquals(1, FeedConfigSQL.getAllFeedConfigs().size());
 		assertEquals(Set.of("BloombergFeed"), FeedConfigSQL.getAllFeedConfigNames());
+	}
+
+	@Test
+	void testDeleteFeedConfig() {
+		long id = FeedConfigSQL.saveFeedConfig(createFeedConfig());
 
 		assertTrue(FeedConfigSQL.deleteFeedConfig(id));
 		assertNull(FeedConfigSQL.getFeedConfigById(id));

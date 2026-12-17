@@ -24,12 +24,14 @@ import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -82,29 +84,39 @@ class MandateSQLTest {
 		BookSQL.saveBook(book);
 	}
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MANDATE_PRODUCT_TYPE_ALLOCATION",
+				"DELETE FROM MANDATE_CURRENCY_ALLOCATION", "DELETE FROM MANDATE");
+	}
+
+	private static Mandate buildSampleMandate(String name) {
+		Instant now = Instant.now();
+		Mandate mandate = Mandate.builder(name).acceptedRiskLevel(RiskLevel.AVERAGE).creationTime(now)
+				.lastUpdateTime(now).startDate(LocalDate.of(2026, 1, 1)).endDate(LocalDate.of(2026, 12, 31))
+				.initialCashAmount(new BigDecimal("1000000.00")).initialCashCurrency(eur).book(book).build();
+
+		Allocation productAlloc = mandate.new Allocation();
+		productAlloc.setMinAllocation((short) 10);
+		productAlloc.setMaxAllocation((short) 60);
+		mandate.setProductTypeAllocations(Map.of("FX", productAlloc));
+
+		Allocation currencyAlloc = mandate.new Allocation();
+		currencyAlloc.setMinAllocation((short) 20);
+		currencyAlloc.setMaxAllocation((short) 80);
+		mandate.setCurrencyAllocations(Map.of("EUR", currencyAlloc));
+		return mandate;
+	}
+
 	@Test
-	void testMandateCRUD() throws Exception {
+	void testSaveAndGetMandateById() {
 		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
 				CurrencyBusinessDelegate.class,
 				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
 				MockedConstruction<BookBusinessDelegate> mockedBookBd = mockConstruction(BookBusinessDelegate.class,
 						(mock, ctx) -> when(mock.getBookById(anyLong())).thenReturn(book))) {
 
-			Instant now = Instant.now();
-			Mandate mandate = Mandate.builder("MandateOne").acceptedRiskLevel(RiskLevel.AVERAGE).creationTime(now)
-					.lastUpdateTime(now).startDate(LocalDate.of(2026, 1, 1)).endDate(LocalDate.of(2026, 12, 31))
-					.initialCashAmount(new BigDecimal("1000000.00")).initialCashCurrency(eur).book(book).build();
-
-			Allocation productAlloc = mandate.new Allocation();
-			productAlloc.setMinAllocation((short) 10);
-			productAlloc.setMaxAllocation((short) 60);
-			mandate.setProductTypeAllocations(Map.of("FX", productAlloc));
-
-			Allocation currencyAlloc = mandate.new Allocation();
-			currencyAlloc.setMinAllocation((short) 20);
-			currencyAlloc.setMaxAllocation((short) 80);
-			mandate.setCurrencyAllocations(Map.of("EUR", currencyAlloc));
-
+			Mandate mandate = buildSampleMandate("MandateOne");
 			long id = MandateSQL.saveMandate(mandate);
 			assertTrue(id > 0);
 
@@ -114,16 +126,45 @@ class MandateSQLTest {
 			assertEquals(RiskLevel.AVERAGE, byId.getAcceptedRiskLevel());
 			assertEquals(1, byId.getProductTypeAllocations().size());
 			assertEquals(1, byId.getCurrencyAllocations().size());
+			assertNull(MandateSQL.getMandateById(999999L));
+		}
+	}
 
-			Mandate byName = MandateSQL.getMandateByName("MandateOne");
+	@Test
+	void testGetMandateByName() {
+		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
+				CurrencyBusinessDelegate.class,
+				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
+				MockedConstruction<BookBusinessDelegate> mockedBookBd = mockConstruction(BookBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getBookById(anyLong())).thenReturn(book))) {
+
+			Mandate mandate = buildSampleMandate("MandateByName");
+			long id = MandateSQL.saveMandate(mandate);
+
+			Mandate byName = MandateSQL.getMandateByName("MandateByName");
 			assertNotNull(byName);
 			assertEquals(id, byName.getId());
-
 			assertNull(MandateSQL.getMandateByName("NonExistent"));
+		}
+	}
 
+	@Test
+	void testUpdateMandate() {
+		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
+				CurrencyBusinessDelegate.class,
+				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
+				MockedConstruction<BookBusinessDelegate> mockedBookBd = mockConstruction(BookBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getBookById(anyLong())).thenReturn(book))) {
+
+			Mandate mandate = buildSampleMandate("MandateUpdate");
+			long id = MandateSQL.saveMandate(mandate);
+
+			Mandate byId = MandateSQL.getMandateById(id);
+			Allocation updatedAlloc = byId.new Allocation();
+			updatedAlloc.setMinAllocation((short) 10);
+			updatedAlloc.setMaxAllocation((short) 70);
 			byId = byId.toBuilder().acceptedRiskLevel(RiskLevel.HIGH).build();
-			productAlloc.setMaxAllocation((short) 70);
-			byId.setProductTypeAllocations(Map.of("FX", productAlloc));
+			byId.setProductTypeAllocations(Map.of("FX", updatedAlloc));
 			MandateSQL.saveMandate(byId);
 
 			Mandate updated = MandateSQL.getMandateById(id);

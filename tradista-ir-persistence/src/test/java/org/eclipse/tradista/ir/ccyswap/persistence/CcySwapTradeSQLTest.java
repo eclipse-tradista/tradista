@@ -24,6 +24,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.ccyswap.model.CcySwapTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,8 +58,14 @@ class CcySwapTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testCcySwapTradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CCYSWAP_TRADE",
+				"DELETE FROM IRSWAP_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
+	}
+
+	private CcySwapTrade createAndSaveCcySwapTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -109,18 +116,30 @@ class CcySwapTradeSQLTest {
 		trade.setPaymentInterestPayment(InterestPayment.END_OF_PERIOD);
 		trade.setReceptionInterestPayment(InterestPayment.END_OF_PERIOD);
 		trade.setReceptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
+		CcySwapTradeSQL.saveCcySwapTrade(trade);
+		return trade;
+	}
 
-		long id = CcySwapTradeSQL.saveCcySwapTrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		CcySwapTrade trade = createAndSaveCcySwapTrade();
+		assertTrue(trade.getId() > 0);
 
-		CcySwapTrade loaded = CcySwapTradeSQL.getTradeById(id);
+		CcySwapTrade loaded = CcySwapTradeSQL.getTradeById(trade.getId());
 		assertNotNull(loaded);
 		assertEquals("USD", loaded.getCurrencyTwo().getIsoCode());
 		assertEquals(0, new BigDecimal("11000000").compareTo(loaded.getNotionalAmountTwo()));
+	}
 
+	@Test
+	void testUpdateCcySwapTrade() throws Exception {
+		CcySwapTrade trade = createAndSaveCcySwapTrade();
+		CcySwapTrade loaded = CcySwapTradeSQL.getTradeById(trade.getId());
 		loaded.setNotionalAmountTwo(new BigDecimal("11500000"));
 		CcySwapTradeSQL.saveCcySwapTrade(loaded);
-		assertEquals(0, new BigDecimal("11500000").compareTo(CcySwapTradeSQL.getTradeById(id).getNotionalAmountTwo()));
+
+		assertEquals(0, new BigDecimal("11500000")
+				.compareTo(CcySwapTradeSQL.getTradeById(trade.getId()).getNotionalAmountTwo()));
 	}
 
 }

@@ -13,6 +13,8 @@ import org.eclipse.tradista.ai.reasoning.prm.model.Type;
 import org.eclipse.tradista.ai.reasoning.prm.model.Variable;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -45,8 +47,13 @@ class VariableSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM VARIABLE", "DELETE FROM VALUE");
+	}
+
 	@Test
-	void testSaveAndUpdateVariable() throws Exception {
+	void testSaveVariable() throws Exception {
 		Variable variable = new Variable(Type.DECIMAL, "varX");
 		long id = VariableSQL.saveVariable(variable);
 		assertTrue(id > 0);
@@ -62,6 +69,12 @@ class VariableSQLTest {
 				assertEquals("varX", rs.getString("NAME"));
 			}
 		}
+	}
+
+	@Test
+	void testUpdateVariable() throws Exception {
+		Variable variable = new Variable(Type.DECIMAL, "varX");
+		long id = VariableSQL.saveVariable(variable);
 
 		Variable toUpdate = new Variable(Type.DECIMAL, "varXUpdated");
 		toUpdate.setId(id);

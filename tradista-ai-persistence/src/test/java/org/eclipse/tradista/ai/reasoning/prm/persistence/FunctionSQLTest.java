@@ -17,6 +17,8 @@ import org.eclipse.tradista.ai.reasoning.prm.model.Parameter;
 import org.eclipse.tradista.ai.reasoning.prm.model.Type;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -49,9 +51,13 @@ class FunctionSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFunctionCRUD() throws Exception {
-		Function fn = new Function("npv");
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"");
+	}
+
+	private static Function createSampleFunction(String name) {
+		Function fn = new Function(name);
 		fn.setReturnType(Type.DECIMAL);
 		Parameter p1 = new Parameter(null, (short) 1);
 		p1.setType(Type.STRING);
@@ -59,7 +65,23 @@ class FunctionSQLTest {
 		Parameter p2 = new Parameter(null, (short) 2);
 		p2.setType(Type.INTEGER);
 		fn.addParameter(p2);
+		return fn;
+	}
 
+	private static int countParameters(long functionId) throws Exception {
+		try (Connection con = DB.getDataSource().getConnection();
+				PreparedStatement stmt = con.prepareStatement("SELECT COUNT(*) FROM PARAMETER WHERE FUNCTION_ID = ?")) {
+			stmt.setLong(1, functionId);
+			try (ResultSet rs = stmt.executeQuery()) {
+				assertTrue(rs.next());
+				return rs.getInt(1);
+			}
+		}
+	}
+
+	@Test
+	void testSaveAndGetFunctionById() throws Exception {
+		Function fn = createSampleFunction("npv");
 		long id = FunctionSQL.saveFunction(fn);
 		assertTrue(id > 0);
 		assertEquals(id, fn.getId());
@@ -69,12 +91,24 @@ class FunctionSQLTest {
 		assertEquals("npv", byId.getName());
 		assertEquals("Decimal", byId.getReturnType().getName());
 		assertEquals(2, countParameters(id));
+		assertNull(FunctionSQL.getFunctionById(999999L));
+	}
 
-		Function byName = FunctionSQL.getFunctionByName("npv");
+	@Test
+	void testGetFunctionByName() {
+		Function fn = createSampleFunction("pv");
+		long id = FunctionSQL.saveFunction(fn);
+
+		Function byName = FunctionSQL.getFunctionByName("pv");
 		assertNotNull(byName);
 		assertEquals(id, byName.getId());
-
 		assertNull(FunctionSQL.getFunctionByName("nonExistent"));
+	}
+
+	@Test
+	void testUpdateFunction() throws Exception {
+		Function fn = createSampleFunction("npv");
+		long id = FunctionSQL.saveFunction(fn);
 
 		Function toUpdate = new Function("npv");
 		toUpdate.setId(id);
@@ -87,17 +121,6 @@ class FunctionSQLTest {
 		Function updated = FunctionSQL.getFunctionById(id);
 		assertEquals("Integer", updated.getReturnType().getName());
 		assertEquals(1, countParameters(id));
-	}
-
-	private static int countParameters(long functionId) throws Exception {
-		try (Connection con = DB.getDataSource().getConnection();
-				PreparedStatement stmt = con.prepareStatement("SELECT COUNT(*) FROM PARAMETER WHERE FUNCTION_ID = ?")) {
-			stmt.setLong(1, functionId);
-			try (ResultSet rs = stmt.executeQuery()) {
-				assertTrue(rs.next());
-				return rs.getInt(1);
-			}
-		}
 	}
 
 }

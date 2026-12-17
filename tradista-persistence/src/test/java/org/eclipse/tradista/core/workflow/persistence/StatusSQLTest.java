@@ -10,7 +10,9 @@ import java.sql.Statement;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.workflow.model.Status;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -41,8 +43,13 @@ class StatusSQLTest {
 		return mocked;
 	});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM STATUS", "DELETE FROM WORKFLOW");
+	}
+
 	@Test
-	void testGetStatusById() throws Exception {
+	void testGetStatusByIdFound() throws Exception {
 		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
 			stmt.executeUpdate("INSERT INTO WORKFLOW (ID, DESCRIPTION, NAME) VALUES (1, 'Trade WF', 'TradeWorkflow')");
 			stmt.executeUpdate("INSERT INTO STATUS (ID, WORKFLOW_ID, DTYPE, NAME) VALUES (10, 1, 'Status', 'NEW')");
@@ -53,7 +60,10 @@ class StatusSQLTest {
 		assertEquals(10L, status.getId());
 		assertEquals("NEW", status.getName());
 		assertEquals("TradeWorkflow", status.getWorkflowName());
+	}
 
+	@Test
+	void testGetStatusByIdNotFound() {
 		assertNull(StatusSQL.getStatusById(999L));
 	}
 

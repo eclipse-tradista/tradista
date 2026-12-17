@@ -13,6 +13,7 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.Quote;
@@ -22,6 +23,7 @@ import org.eclipse.tradista.core.marketdata.model.SurfacePoint;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSQL;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.ir.irswapoption.model.SwaptionVolatilitySurface;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -55,19 +57,17 @@ class SwaptionVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSwaptionVolatilitySurfaceCRUD() {
-		assertTrue(SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface("SIMPLE_SURFACE"));
-		SwaptionVolatilitySurface simple = SwaptionVolatilitySurfaceSQL
-				.getSwaptionVolatilitySurfaceByName("SIMPLE_SURFACE");
-		assertNotNull(simple);
-		assertTrue(simple.getId() > 0);
-		assertTrue(SwaptionVolatilitySurfaceSQL.deleteSwaptionVolatilitySurface(simple.getId()));
-		assertNull(SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(simple.getId()));
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM SWAPTION_VOLATILITY_SURFACE_POINT",
+				"DELETE FROM VOLATILITY_SURFACE_QUOTE", "DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE",
+				"DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
+	}
 
+	private SwaptionVolatilitySurface createAndSaveFullSurface(String name) {
 		LegalEntity po = new LegalEntity("PO_VOL");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
 
 		QuoteSet qs = new QuoteSet("QS_VOL", po);
 		QuoteSetSQL.saveQuoteSet(qs);
@@ -75,7 +75,7 @@ class SwaptionVolatilitySurfaceSQLTest {
 		Quote quote = new Quote("EUR_SWAPTION_1Y_5Y", QuoteType.VOLATILITY);
 		QuoteSQL.saveQuote(quote);
 
-		SwaptionVolatilitySurface surface = new SwaptionVolatilitySurface("EUR_SWAPTION_VOL", po);
+		SwaptionVolatilitySurface surface = new SwaptionVolatilitySurface(name, po);
 		surface.setAlgorithm("Linear");
 		surface.setInterpolator("Linear");
 		surface.setInstance("CLOSE");
@@ -83,23 +83,50 @@ class SwaptionVolatilitySurfaceSQLTest {
 		surface.setQuoteSet(qs);
 		surface.setQuotes(List.of(quote));
 		surface.setPoints(List.of(new SurfacePoint<>(1, 5, new BigDecimal("0.25"))));
+		SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface(surface);
+		return surface;
+	}
 
-		long id = SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface(surface);
-		assertTrue(id > 0);
+	@Test
+	void testSaveByNameAndGetByName() {
+		assertTrue(SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface("SIMPLE_SURFACE"));
 
-		SwaptionVolatilitySurface byId = SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(id);
+		SwaptionVolatilitySurface simple = SwaptionVolatilitySurfaceSQL
+				.getSwaptionVolatilitySurfaceByName("SIMPLE_SURFACE");
+		assertNotNull(simple);
+		assertTrue(simple.getId() > 0);
+	}
+
+	@Test
+	void testSaveFullSurfaceAndGetById() {
+		SwaptionVolatilitySurface surface = createAndSaveFullSurface("EUR_SWAPTION_VOL");
+		assertTrue(surface.getId() > 0);
+
+		SwaptionVolatilitySurface byId = SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(surface.getId());
 		assertNotNull(byId);
 		assertEquals("EUR_SWAPTION_VOL", byId.getName());
 		assertEquals(1, byId.getPoints().size());
 		assertEquals(1, byId.getQuotes().size());
+	}
+
+	@Test
+	void testGetAllAndByPoId() {
+		SwaptionVolatilitySurface surface = createAndSaveFullSurface("EUR_SWAPTION_VOL");
 
 		Set<SwaptionVolatilitySurface> all = SwaptionVolatilitySurfaceSQL.getAllSwaptionVolatilitySurfaces();
 		assertNotNull(all);
 		assertEquals(1, all.size());
 
-		Set<SwaptionVolatilitySurface> byPo = SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfacesByPoId(poId);
+		Set<SwaptionVolatilitySurface> byPo = SwaptionVolatilitySurfaceSQL
+				.getSwaptionVolatilitySurfacesByPoId(surface.getProcessingOrg().getId());
 		assertNotNull(byPo);
 		assertEquals(1, byPo.size());
+	}
+
+	@Test
+	void testSaveAndGetSurfacePointsAndVolatility() {
+		SwaptionVolatilitySurface surface = createAndSaveFullSurface("EUR_SWAPTION_VOL");
+		long id = surface.getId();
 
 		BigDecimal vol = SwaptionVolatilitySurfaceSQL
 				.getVolatilityBySurfaceNameTimeToMaturityAndTenor("EUR_SWAPTION_VOL", 1, 5);
@@ -107,6 +134,7 @@ class SwaptionVolatilitySurfaceSQLTest {
 
 		assertTrue(SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurfacePoints(id,
 				List.of(new SurfacePoint<>(2.0f, 10.0f, 0.30f)), 2.0f, 10.0f));
+
 		List<SurfacePoint<Number, Number, Number>> filteredPoints = SwaptionVolatilitySurfaceSQL
 				.getSwaptionVolatilitySurfacePointsBySurfaceIdOptionAndSwapLifetimes(id, 2.0f, 10.0f);
 		assertNotNull(filteredPoints);
@@ -116,13 +144,25 @@ class SwaptionVolatilitySurfaceSQLTest {
 				.getSwaptionVolatilitySurfacePointsBySurfaceId(id);
 		assertNotNull(allPoints);
 		assertEquals(2, allPoints.size());
+	}
 
-		byId.setAlgorithm("Spline");
-		SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface(byId);
-		assertEquals("Spline", SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(id).getAlgorithm());
+	@Test
+	void testUpdateSwaptionVolatilitySurface() {
+		SwaptionVolatilitySurface surface = createAndSaveFullSurface("EUR_SWAPTION_VOL");
+		SwaptionVolatilitySurface loaded = SwaptionVolatilitySurfaceSQL
+				.getSwaptionVolatilitySurfaceById(surface.getId());
+		loaded.setAlgorithm("Spline");
+		SwaptionVolatilitySurfaceSQL.saveSwaptionVolatilitySurface(loaded);
 
-		assertTrue(SwaptionVolatilitySurfaceSQL.deleteSwaptionVolatilitySurface(id));
-		assertNull(SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(id));
+		assertEquals("Spline",
+				SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(surface.getId()).getAlgorithm());
+	}
+
+	@Test
+	void testDeleteSwaptionVolatilitySurface() {
+		SwaptionVolatilitySurface surface = createAndSaveFullSurface("EUR_SWAPTION_VOL");
+		assertTrue(SwaptionVolatilitySurfaceSQL.deleteSwaptionVolatilitySurface(surface.getId()));
+		assertNull(SwaptionVolatilitySurfaceSQL.getSwaptionVolatilitySurfaceById(surface.getId()));
 	}
 
 }

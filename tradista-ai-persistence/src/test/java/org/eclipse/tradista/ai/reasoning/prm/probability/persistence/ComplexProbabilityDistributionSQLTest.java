@@ -21,6 +21,8 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.Operator;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.Predicate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,8 +58,16 @@ class ComplexProbabilityDistributionSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testComplexProbabilityDistributionCRUD() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IF_EXPRESSION",
+				"DELETE FROM COMPLEX_PROBABILITY_DISTRIBUTION", "DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION",
+				"DELETE FROM PROBABILITY_DISTRIBUTION", "DELETE FROM PREDICATE", "DELETE FROM FUNCTION_CALL_VALUE",
+				"DELETE FROM FUNCTION_CALL", "DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"",
+				"DELETE FROM VARIABLE", "DELETE FROM CONSTANT", "DELETE FROM VALUE");
+	}
+
+	private static IfExpression createSampleIfExpression(long complexDistId, short position) {
 		Function fn = new Function("vol");
 		fn.setReturnType(Type.DECIMAL);
 		FunctionSQL.saveFunction(fn);
@@ -74,30 +84,57 @@ class ComplexProbabilityDistributionSQLTest {
 		pred.setValue(c);
 		pred.setResult(true);
 
+		ComplexProbabilityDistribution cpdRef = new ComplexProbabilityDistribution();
+		cpdRef.setId(complexDistId);
+
+		IfExpression ifExpr = new IfExpression();
+		ifExpr.setComplexProbabilityDistribution(cpdRef);
+		ifExpr.setPosition(position);
+		ifExpr.setCondition(pred);
+		ifExpr.setIfClause(new NormalProbabilityDistribution((short) 5, (short) 1));
+		ifExpr.setElseClause(new NormalProbabilityDistribution((short) 10, (short) 2));
+		return ifExpr;
+	}
+
+	@Test
+	void testSaveAndGetComplexProbabilityDistributionById() {
 		ComplexProbabilityDistribution cpd = new ComplexProbabilityDistribution();
 		long id = ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
 		assertTrue(id > 0);
 		assertEquals(id, cpd.getId());
 
-		ComplexProbabilityDistribution cpdRef = new ComplexProbabilityDistribution();
-		cpdRef.setId(id);
+		ComplexProbabilityDistribution loaded = ComplexProbabilityDistributionSQL
+				.getComplexProbabilityDistributionById(id);
+		assertNotNull(loaded);
+		assertTrue(loaded.getIfExpressions().isEmpty());
+	}
 
-		IfExpression ifExpr = new IfExpression();
-		ifExpr.setComplexProbabilityDistribution(cpdRef);
-		ifExpr.setPosition((short) 1);
-		ifExpr.setCondition(pred);
-		ifExpr.setIfClause(new NormalProbabilityDistribution((short) 5, (short) 1));
-		ifExpr.setElseClause(new NormalProbabilityDistribution((short) 10, (short) 2));
+	@Test
+	void testUpdateComplexProbabilityDistribution() {
+		ComplexProbabilityDistribution cpd = new ComplexProbabilityDistribution();
+		long id = ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
 
-		cpd.setIfExpressions(Set.of(ifExpr));
+		cpd.setIfExpressions(Set.of(createSampleIfExpression(id, (short) 1)));
 		ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
 
 		ComplexProbabilityDistribution loaded = ComplexProbabilityDistributionSQL
 				.getComplexProbabilityDistributionById(id);
 		assertNotNull(loaded);
 		assertEquals(1, loaded.getIfExpressions().size());
+	}
 
+	@Test
+	void testDeleteComplexProbabilityDistribution() {
+		ComplexProbabilityDistribution cpd = new ComplexProbabilityDistribution();
+		long id = ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
+
+		cpd.setIfExpressions(Set.of(createSampleIfExpression(id, (short) 1)));
+		ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
+
+		ComplexProbabilityDistribution loaded = ComplexProbabilityDistributionSQL
+				.getComplexProbabilityDistributionById(id);
 		assertTrue(ComplexProbabilityDistributionSQL.deleteComplexProbabilityDistribution(loaded));
+
 		ComplexProbabilityDistribution afterDelete = ComplexProbabilityDistributionSQL
 				.getComplexProbabilityDistributionById(id);
 		assertTrue(afterDelete.getIfExpressions().isEmpty());

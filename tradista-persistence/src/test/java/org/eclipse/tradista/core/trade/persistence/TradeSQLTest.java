@@ -24,11 +24,13 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.product.service.ProductBusinessDelegate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -62,15 +64,48 @@ class TradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testTradeStatementsAndQueries() throws Exception {
-		assertEquals(12, TradeSQL.getTradeFields().length);
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM TRADE", "DELETE FROM BOOK",
+				"DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
 
+	@Test
+	void testGetTradeFieldsAndStatements() throws Exception {
+		assertEquals(12, TradeSQL.getTradeFields().length);
+		long tradeId = insertDummyTrade();
+
+		try (Connection con = TradistaDB.getConnection();
+				Statement stmt = con.createStatement();
+				ResultSet rs = stmt.executeQuery("SELECT * FROM TRADE WHERE ID = " + tradeId)) {
+			assertTrue(rs.next());
+			assertNotNull(TradeSQL.getCreationTime(rs));
+		}
+
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement updateStmt = TradeSQL.getUpdateStatement(con)) {
+			assertNotNull(updateStmt);
+		}
+	}
+
+	@Test
+	void testGetTradeByIdAndByCreationDate() throws Exception {
+		long tradeId = insertDummyTrade();
+
+		try (MockedConstruction<ProductBusinessDelegate> mockedDelegate = mockConstruction(
+				ProductBusinessDelegate.class, (mock, ctx) -> {
+					when(mock.getAvailableProductTypes()).thenReturn(Set.of());
+				})) {
+			assertNull(TradeSQL.getTradeById(tradeId, false));
+			assertNull(TradeSQL.getTradesSetByCreationDate(LocalDate.now()));
+		}
+	}
+
+	private long insertDummyTrade() throws Exception {
 		LegalEntity po = new LegalEntity("PO_TR");
 		po.setLongName("PO Trade");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
 		LegalEntity cpty = new LegalEntity("CPTY_TR");
 		cpty.setLongName("Counterparty Trade");
@@ -85,7 +120,6 @@ class TradeSQLTest {
 		long ccyId = CurrencySQL.saveCurrency(ccy);
 
 		Instant now = Instant.now();
-		long tradeId;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement insertStmt = TradeSQL.getInsertStatement(con)) {
 			insertStmt.setBoolean(1, true);
@@ -102,28 +136,8 @@ class TradeSQLTest {
 			insertStmt.executeUpdate();
 			try (ResultSet keys = insertStmt.getGeneratedKeys()) {
 				assertTrue(keys.next());
-				tradeId = keys.getLong(1);
+				return keys.getLong(1);
 			}
-		}
-
-		try (Connection con = TradistaDB.getConnection();
-				Statement stmt = con.createStatement();
-				ResultSet rs = stmt.executeQuery("SELECT * FROM TRADE WHERE ID = " + tradeId)) {
-			assertTrue(rs.next());
-			assertNotNull(TradeSQL.getCreationTime(rs));
-		}
-
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement updateStmt = TradeSQL.getUpdateStatement(con)) {
-			assertNotNull(updateStmt);
-		}
-
-		try (MockedConstruction<ProductBusinessDelegate> mockedDelegate = mockConstruction(
-				ProductBusinessDelegate.class, (mock, ctx) -> {
-					when(mock.getAvailableProductTypes()).thenReturn(Set.of());
-				})) {
-			assertNull(TradeSQL.getTradeById(tradeId, false));
-			assertNull(TradeSQL.getTradesSetByCreationDate(LocalDate.now()));
 		}
 	}
 

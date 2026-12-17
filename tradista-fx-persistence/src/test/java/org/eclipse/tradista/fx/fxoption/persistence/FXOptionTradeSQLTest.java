@@ -14,6 +14,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
@@ -23,6 +24,7 @@ import org.eclipse.tradista.core.trade.model.VanillaOptionTrade;
 import org.eclipse.tradista.fx.fx.model.FXTrade;
 import org.eclipse.tradista.fx.fx.service.FXTradeBusinessDelegate;
 import org.eclipse.tradista.fx.fxoption.model.FXOptionTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -61,8 +63,14 @@ class FXOptionTradeSQLTest {
 				};
 			});
 
-	@Test
-	void testSaveGetAndUpdateFXOptionTrade() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM VANILLA_OPTION_TRADE",
+				"DELETE FROM FXSPOT_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM CURRENCY");
+	}
+
+	private FXOptionTrade createSampleTrade() {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
@@ -87,14 +95,17 @@ class FXOptionTradeSQLTest {
 		FXTrade underlying = FXTrade.builder().buySell(true).currencyOne(eur).amountOne(new BigDecimal("100000"))
 				.currency(usd).amount(new BigDecimal("110000")).counterparty(cpty).book(book).build();
 
-		FXOptionTrade option = FXOptionTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+		return FXOptionTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 5, 3)).maturityDate(LocalDate.of(2026, 11, 1))
 				.style(VanillaOptionTrade.Style.EUROPEAN).type(OptionTrade.Type.CALL).strike(new BigDecimal("1.10"))
 				.settlementType(OptionTrade.SettlementType.PHYSICAL).settlementDateOffset(2)
 				.amount(new BigDecimal("2500")).currency(usd).counterparty(cpty).book(book).underlying(underlying)
 				.build();
+	}
 
-		long id = FXOptionTradeSQL.saveFXOptionTrade(option);
+	@Test
+	void testSaveAndGetFXOptionTradeById() {
+		long id = FXOptionTradeSQL.saveFXOptionTrade(createSampleTrade());
 		assertTrue(id > 0);
 
 		FXOptionTrade loaded = FXOptionTradeSQL.getTradeById(id);
@@ -104,10 +115,20 @@ class FXOptionTradeSQLTest {
 		assertEquals(0, new BigDecimal("1.10").compareTo(loaded.getStrike()));
 		assertNotNull(loaded.getUnderlying());
 		assertEquals("EUR", loaded.getUnderlying().getCurrencyOne().getIsoCode());
+	}
 
+	@Test
+	void testUpdateFXOptionTrade() {
+		long id = FXOptionTradeSQL.saveFXOptionTrade(createSampleTrade());
+		FXOptionTrade loaded = FXOptionTradeSQL.getTradeById(id);
 		loaded.setStrike(new BigDecimal("1.15"));
 		FXOptionTradeSQL.saveFXOptionTrade(loaded);
+
 		assertEquals(0, new BigDecimal("1.15").compareTo(FXOptionTradeSQL.getTradeById(id).getStrike()));
+	}
+
+	@Test
+	void testGetFXOptionTradeByIdNotFound() {
 		assertNull(FXOptionTradeSQL.getTradeById(-1L));
 	}
 

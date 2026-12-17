@@ -16,6 +16,8 @@ import org.eclipse.tradista.core.batch.model.TradistaJobExecution;
 import org.eclipse.tradista.core.batch.service.BatchBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -52,8 +54,13 @@ class BatchSQLTest {
 		};
 	});
 
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM JOB_EXECUTION");
+	}
+
 	@Test
-	void testSaveAndQueryJobExecution() {
+	void testSaveAndGetJobExecutionById() {
 		LocalDateTime start = LocalDateTime.of(2026, 6, 15, 10, 0, 0);
 		long id = BatchSQL.saveJobExecution("trig-1", "PO1", "IN PROGRESS", start, null, null, "ImportQuotesJob",
 				"ImportQuotes");
@@ -63,15 +70,27 @@ class BatchSQLTest {
 		assertNotNull(loaded);
 		assertEquals("IN PROGRESS", loaded.getStatus());
 		assertEquals("ImportQuotes", loaded.getJobType());
+	}
+
+	@Test
+	void testUpdateJobExecutionStatus() {
+		LocalDateTime start = LocalDateTime.of(2026, 6, 15, 10, 0, 0);
+		BatchSQL.saveJobExecution("trig-2", "PO1", "IN PROGRESS", start, null, null, "ImportQuotesJob", "ImportQuotes");
 
 		LocalDateTime end = LocalDateTime.of(2026, 6, 15, 10, 5, 0);
-		BatchSQL.saveJobExecution("trig-1", "PO1", "FAILED", start, end, "Timeout", "ImportQuotesJob", "ImportQuotes");
+		BatchSQL.saveJobExecution("trig-2", "PO1", "FAILED", start, end, "Timeout", "ImportQuotesJob", "ImportQuotes");
 
-		TradistaJobExecution updated = BatchSQL.getJobExecutionById("trig-1");
+		TradistaJobExecution updated = BatchSQL.getJobExecutionById("trig-2");
 		assertNotNull(updated);
 		assertEquals("FAILED", updated.getStatus());
 		assertEquals("Timeout", updated.getErrorCause());
 		assertNotNull(updated.getEndTime());
+	}
+
+	@Test
+	void testGetJobExecutionsByDateAndPo() {
+		LocalDateTime start = LocalDateTime.of(2026, 6, 15, 10, 0, 0);
+		BatchSQL.saveJobExecution("trig-3", "PO1", "IN PROGRESS", start, null, null, "ImportQuotesJob", "ImportQuotes");
 
 		Set<TradistaJobExecution> executions = BatchSQL.getJobExecutions(LocalDate.of(2026, 6, 15), "PO1");
 		assertNotNull(executions);

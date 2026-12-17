@@ -12,7 +12,9 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -44,20 +46,53 @@ class CurrencySQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testCurrencyCRUDAndDeliverability() {
-		Calendar cal = new Calendar("TGT");
+	private Calendar cal;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CURRENCY", "DELETE FROM WEEK_END",
+				"DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
+		cal = new Calendar("TGT");
 		cal.setName("Target");
 		CalendarSQL.saveCalendar(cal);
+	}
 
+	@Test
+	void testSaveAndGetCurrency() {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setNonDeliverable(false);
 		eur.setCalendar(cal);
 		long eurId = CurrencySQL.saveCurrency(eur);
 		assertTrue(eurId > 0);
+
+		assertEquals("Euro", CurrencySQL.getCurrencyById(eurId).getName());
+		assertEquals("EUR", CurrencySQL.getCurrencyByName("Euro").getIsoCode());
+		assertEquals("Euro", CurrencySQL.getCurrencyByIsoCode("EUR").getName());
+	}
+
+	@Test
+	void testCurrencyExistsAndUpdate() {
+		Currency eur = new Currency("EUR");
+		eur.setName("Euro");
+		eur.setCalendar(cal);
+		long eurId = CurrencySQL.saveCurrency(eur);
+
 		assertTrue(CurrencySQL.currencyExists("EUR"));
 		assertFalse(CurrencySQL.currencyExists("XXX"));
+
+		eur.setName("Euro Updated");
+		CurrencySQL.saveCurrency(eur);
+		assertEquals("Euro Updated", CurrencySQL.getCurrencyById(eurId).getName());
+	}
+
+	@Test
+	void testGetAllDeliverableAndNonDeliverableCurrencies() {
+		Currency eur = new Currency("EUR");
+		eur.setName("Euro");
+		eur.setNonDeliverable(false);
+		eur.setCalendar(cal);
+		CurrencySQL.saveCurrency(eur);
 
 		Currency brl = new Currency("BRL");
 		brl.setName("Brazilian Real");
@@ -66,23 +101,11 @@ class CurrencySQLTest {
 		brl.setCalendar(cal);
 		CurrencySQL.saveCurrency(brl);
 
-		assertEquals("Euro", CurrencySQL.getCurrencyById(eurId).getName());
-		assertEquals("EUR", CurrencySQL.getCurrencyByName("Euro").getIsoCode());
-		assertEquals("Euro", CurrencySQL.getCurrencyByIsoCode("EUR").getName());
-
 		Set<Currency> all = CurrencySQL.getAllCurrencies();
 		assertNotNull(all);
 		assertEquals(2, all.size());
-
-		Set<Currency> deliverable = CurrencySQL.getDeliverableCurrencies();
-		assertEquals(1, deliverable.size());
-
-		Set<Currency> nonDeliverable = CurrencySQL.getNonDeliverableCurrencies();
-		assertEquals(1, nonDeliverable.size());
-
-		eur.setName("Euro Updated");
-		CurrencySQL.saveCurrency(eur);
-		assertEquals("Euro Updated", CurrencySQL.getCurrencyById(eurId).getName());
+		assertEquals(1, CurrencySQL.getDeliverableCurrencies().size());
+		assertEquals(1, CurrencySQL.getNonDeliverableCurrencies().size());
 	}
 
 }

@@ -22,6 +22,8 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.Operator;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.Predicate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,8 +59,22 @@ class IfExpressionSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testIfExpressionCRUD() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IF_EXPRESSION",
+				"DELETE FROM COMPLEX_PROBABILITY_DISTRIBUTION", "DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION",
+				"DELETE FROM PROBABILITY_DISTRIBUTION", "DELETE FROM PREDICATE", "DELETE FROM FUNCTION_CALL_VALUE",
+				"DELETE FROM FUNCTION_CALL", "DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"",
+				"DELETE FROM VARIABLE", "DELETE FROM CONSTANT", "DELETE FROM VALUE");
+	}
+
+	private static ComplexProbabilityDistribution saveParentComplexDist() {
+		ComplexProbabilityDistribution cpd = new ComplexProbabilityDistribution();
+		ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
+		return cpd;
+	}
+
+	private static IfExpression createSampleIfExpression(ComplexProbabilityDistribution cpd) {
 		Function fn = new Function("delta");
 		fn.setReturnType(Type.DECIMAL);
 		FunctionSQL.saveFunction(fn);
@@ -75,15 +91,19 @@ class IfExpressionSQLTest {
 		pred.setValue(c);
 		pred.setResult(true);
 
-		ComplexProbabilityDistribution cpd = new ComplexProbabilityDistribution();
-		ComplexProbabilityDistributionSQL.saveComplexProbabilityDistribution(cpd);
-
 		IfExpression ifExpr = new IfExpression();
 		ifExpr.setComplexProbabilityDistribution(cpd);
 		ifExpr.setPosition((short) 1);
 		ifExpr.setCondition(pred);
 		ifExpr.setIfClause(new NormalProbabilityDistribution((short) 1, (short) 1));
 		ifExpr.setElseClause(new NormalProbabilityDistribution((short) 2, (short) 1));
+		return ifExpr;
+	}
+
+	@Test
+	void testSaveAndGetIfExpression() {
+		ComplexProbabilityDistribution cpd = saveParentComplexDist();
+		IfExpression ifExpr = createSampleIfExpression(cpd);
 
 		long id = IfExpressionSQL.saveIfExpression(ifExpr);
 		assertTrue(id > 0);
@@ -95,15 +115,32 @@ class IfExpressionSQLTest {
 		assertEquals(Operator.GREATER, loaded.getCondition().getOperator());
 		assertNotNull(loaded.getIfClause());
 		assertNotNull(loaded.getElseClause());
+		assertNull(IfExpressionSQL.getIfExpression(999999L));
+	}
 
+	@Test
+	void testUpdateIfExpression() {
+		ComplexProbabilityDistribution cpd = saveParentComplexDist();
+		IfExpression ifExpr = createSampleIfExpression(cpd);
+		long id = IfExpressionSQL.saveIfExpression(ifExpr);
+
+		IfExpression loaded = IfExpressionSQL.getIfExpression(id);
 		loaded.setComplexProbabilityDistribution(cpd);
 		loaded.setPosition((short) 2);
 		IfExpressionSQL.saveIfExpression(loaded);
 
 		IfExpression updated = IfExpressionSQL.getIfExpression(id);
 		assertEquals((short) 2, updated.getPosition());
+	}
 
-		assertTrue(IfExpressionSQL.deleteIfExpressions(Set.of(updated)));
+	@Test
+	void testDeleteIfExpressions() {
+		ComplexProbabilityDistribution cpd = saveParentComplexDist();
+		IfExpression ifExpr = createSampleIfExpression(cpd);
+		long id = IfExpressionSQL.saveIfExpression(ifExpr);
+
+		IfExpression loaded = IfExpressionSQL.getIfExpression(id);
+		assertTrue(IfExpressionSQL.deleteIfExpressions(Set.of(loaded)));
 		assertNull(IfExpressionSQL.getIfExpression(id));
 	}
 

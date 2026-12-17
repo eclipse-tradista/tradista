@@ -16,7 +16,9 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.error.model.Error.Status;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -47,45 +49,45 @@ class ErrorSQLTest {
 		return mocked;
 	});
 
-	@Test
-	void testGetErrorIdsAndDeleteErrors() throws Exception {
-		long id1;
-		long id2;
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM ERROR");
+	}
+
+	private long insertError(String type, Status status, String message, LocalDateTime errorDate) throws Exception {
 		try (Connection con = DB.getDataSource().getConnection();
 				PreparedStatement stmt = con.prepareStatement(
 						"INSERT INTO ERROR (TYPE, STATUS, MESSAGE, ERROR_DATE) VALUES (?, ?, ?, ?)",
 						Statement.RETURN_GENERATED_KEYS)) {
-			stmt.setString(1, "FixingError");
-			stmt.setString(2, Status.UNSOLVED.name());
-			stmt.setString(3, "Missing fixing");
-			stmt.setTimestamp(4, Timestamp.valueOf(LocalDateTime.of(2026, 6, 15, 9, 0)));
+			stmt.setString(1, type);
+			stmt.setString(2, status.name());
+			stmt.setString(3, message);
+			stmt.setTimestamp(4, Timestamp.valueOf(errorDate));
 			stmt.executeUpdate();
 			try (ResultSet rs = stmt.getGeneratedKeys()) {
 				rs.next();
-				id1 = rs.getLong(1);
-			}
-
-			stmt.setString(1, "ImportError");
-			stmt.setString(2, Status.SOLVED.name());
-			stmt.setString(3, "Resolved import");
-			stmt.setTimestamp(4, Timestamp.valueOf(LocalDateTime.of(2026, 6, 16, 9, 0)));
-			stmt.executeUpdate();
-			try (ResultSet rs = stmt.getGeneratedKeys()) {
-				rs.next();
-				id2 = rs.getLong(1);
+				return rs.getLong(1);
 			}
 		}
+	}
+
+	@Test
+	void testGetErrorIdsByTypeStatusAndDateRange() throws Exception {
+		long id1 = insertError("FixingError", Status.UNSOLVED, "Missing fixing", LocalDateTime.of(2026, 6, 15, 9, 0));
+		insertError("ImportError", Status.SOLVED, "Resolved import", LocalDateTime.of(2026, 6, 16, 9, 0));
 
 		Set<Long> fixingIds = ErrorSQL.getErrorIds("FixingError", Status.UNSOLVED, LocalDate.of(2026, 6, 15),
 				LocalDate.of(2026, 6, 15));
 		assertNotNull(fixingIds);
 		assertEquals(Set.of(id1), fixingIds);
+	}
 
-		ErrorSQL.deleteErrors(Set.of(id1));
-		assertNull(ErrorSQL.getErrorIds("FixingError", Status.UNSOLVED, null, null));
+	@Test
+	void testDeleteErrorsByIds() throws Exception {
+		long id = insertError("ImportError", Status.SOLVED, "Resolved import", LocalDateTime.of(2026, 6, 16, 9, 0));
 
 		Set<Long> importIds = ErrorSQL.getErrorIds("ImportError", Status.SOLVED, null, null);
-		assertEquals(Set.of(id2), importIds);
+		assertEquals(Set.of(id), importIds);
 		ErrorSQL.deleteErrors(importIds);
 		assertNull(ErrorSQL.getErrorIds("ImportError", Status.SOLVED, null, null));
 	}

@@ -13,11 +13,13 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.fxndf.model.FXNDFTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,8 +53,13 @@ class FXNDFTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndUpdateFXNDFTrade() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FXNDF_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
+	}
+
+	private FXNDFTrade createSampleTrade() {
 		Currency usd = new Currency("USD");
 		usd.setName("US Dollar");
 		usd.setId(CurrencySQL.saveCurrency(usd));
@@ -75,21 +82,34 @@ class FXNDFTradeSQLTest {
 		Book book = new Book("BOOK_NDF", po);
 		book.setId(BookSQL.saveBook(book));
 
-		FXNDFTrade trade = FXNDFTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+		return FXNDFTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 8, 1)).currency(usd).amount(new BigDecimal("500000"))
 				.nonDeliverableCurrency(brl).ndfRate(new BigDecimal("5.25")).counterparty(cpty).book(book).build();
+	}
 
-		long id = FXNDFTradeSQL.saveFXNDFTrade(trade);
+	@Test
+	void testSaveAndGetFXNDFTradeById() {
+		long id = FXNDFTradeSQL.saveFXNDFTrade(createSampleTrade());
 		assertTrue(id > 0);
 
 		FXNDFTrade loaded = FXNDFTradeSQL.getTradeById(id);
 		assertNotNull(loaded);
 		assertEquals("BRL", loaded.getNonDeliverableCurrency().getIsoCode());
 		assertEquals(0, new BigDecimal("5.25").compareTo(loaded.getNdfRate()));
+	}
 
+	@Test
+	void testUpdateFXNDFTrade() {
+		long id = FXNDFTradeSQL.saveFXNDFTrade(createSampleTrade());
+		FXNDFTrade loaded = FXNDFTradeSQL.getTradeById(id);
 		loaded.setNdfRate(new BigDecimal("5.35"));
 		FXNDFTradeSQL.saveFXNDFTrade(loaded);
+
 		assertEquals(0, new BigDecimal("5.35").compareTo(FXNDFTradeSQL.getTradeById(id).getNdfRate()));
+	}
+
+	@Test
+	void testGetFXNDFTradeByIdNotFound() {
 		assertNull(FXNDFTradeSQL.getTradeById(-1L));
 	}
 

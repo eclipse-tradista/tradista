@@ -18,6 +18,8 @@ import org.eclipse.tradista.ai.reasoning.prm.model.Value;
 import org.eclipse.tradista.ai.reasoning.prm.model.Variable;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,8 +53,14 @@ class FunctionCallSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFunctionCallCRUD() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUNCTION_CALL_VALUE",
+				"DELETE FROM FUNCTION_CALL", "DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"",
+				"DELETE FROM VARIABLE", "DELETE FROM CONSTANT", "DELETE FROM VALUE");
+	}
+
+	private static FunctionCall createSampleFunctionCall() {
 		Function fn = new Function("spotRate");
 		fn.setReturnType(Type.DECIMAL);
 		FunctionSQL.saveFunction(fn);
@@ -68,7 +76,12 @@ class FunctionCallSQLTest {
 		params.add(var1);
 		params.add(const1);
 		fc.setParameters(params);
+		return fc;
+	}
 
+	@Test
+	void testSaveAndGetFunctionCallById() {
+		FunctionCall fc = createSampleFunctionCall();
 		long id = FunctionCallSQL.saveFunctionCall(fc);
 		assertTrue(id > 0);
 		assertEquals(id, fc.getId());
@@ -77,12 +90,30 @@ class FunctionCallSQLTest {
 		assertNotNull(loaded);
 		assertEquals("spotRate", loaded.getFunction().getName());
 		assertEquals(2, loaded.getParameters().size());
+		assertNull(FunctionCallSQL.getFunctionCallById(999999L));
+	}
 
-		loaded.setParameters(Set.of(const1));
+	@Test
+	void testUpdateFunctionCall() {
+		FunctionCall fc = createSampleFunctionCall();
+		long id = FunctionCallSQL.saveFunctionCall(fc);
+
+		Constant const2 = new Constant(Type.INTEGER, "20");
+		ConstantSQL.saveConstant(const2);
+
+		FunctionCall loaded = FunctionCallSQL.getFunctionCallById(id);
+		loaded.setParameters(Set.of(const2));
 		FunctionCallSQL.saveFunctionCall(loaded);
 
 		FunctionCall updated = FunctionCallSQL.getFunctionCallById(id);
 		assertEquals(1, updated.getParameters().size());
+		assertEquals("20", updated.getParameters().iterator().next().getName());
+	}
+
+	@Test
+	void testDeleteFunctionCall() {
+		FunctionCall fc = createSampleFunctionCall();
+		long id = FunctionCallSQL.saveFunctionCall(fc);
 
 		assertTrue(FunctionCallSQL.deleteFunctionCall(id));
 		assertNull(FunctionCallSQL.getFunctionCallById(id));

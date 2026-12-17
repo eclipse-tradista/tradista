@@ -26,6 +26,7 @@ import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.ircapfloorcollar.model.IRCapFloorCollarTrade;
 import org.eclipse.tradista.ir.irforward.model.IRForwardTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,8 +61,14 @@ class IRCapFloorCollarTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testIRCapFloorCollarTradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IRCAP_FLOOR_COLLAR_TRADE",
+				"DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
+	}
+
+	private IRCapFloorCollarTrade createAndSaveCapFloorCollarTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -112,20 +119,32 @@ class IRCapFloorCollarTradeSQLTest {
 		trade.setCapStrike(new BigDecimal("0.04"));
 		trade.setFloorStrike(new BigDecimal("0.01"));
 		trade.setIrForwardTrade(irForward);
+		IRCapFloorCollarTradeSQL.saveIRCapFloorCollarTrade(trade);
+		return trade;
+	}
 
-		long id = IRCapFloorCollarTradeSQL.saveIRCapFloorCollarTrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		IRCapFloorCollarTrade trade = createAndSaveCapFloorCollarTrade();
+		assertTrue(trade.getId() > 0);
 
-		IRCapFloorCollarTrade loaded = IRCapFloorCollarTradeSQL.getTradeById(id);
+		IRCapFloorCollarTrade loaded = IRCapFloorCollarTradeSQL.getTradeById(trade.getId());
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("0.04").compareTo(loaded.getCapStrike()));
 		assertEquals(0, new BigDecimal("0.01").compareTo(loaded.getFloorStrike()));
 		assertNotNull(loaded.getIrForwardTrade());
 		assertEquals(Tenor.THREE_MONTHS, loaded.getIrForwardTrade().getFrequency());
+	}
 
+	@Test
+	void testUpdateIRCapFloorCollarTrade() throws Exception {
+		IRCapFloorCollarTrade trade = createAndSaveCapFloorCollarTrade();
+		IRCapFloorCollarTrade loaded = IRCapFloorCollarTradeSQL.getTradeById(trade.getId());
 		loaded.setCapStrike(new BigDecimal("0.045"));
 		IRCapFloorCollarTradeSQL.saveIRCapFloorCollarTrade(loaded);
-		assertEquals(0, new BigDecimal("0.045").compareTo(IRCapFloorCollarTradeSQL.getTradeById(id).getCapStrike()));
+
+		assertEquals(0,
+				new BigDecimal("0.045").compareTo(IRCapFloorCollarTradeSQL.getTradeById(trade.getId()).getCapStrike()));
 	}
 
 }

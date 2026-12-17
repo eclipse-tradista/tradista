@@ -15,12 +15,14 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.Quote;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
 import org.eclipse.tradista.core.marketdata.model.QuoteValue;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -52,60 +54,76 @@ class QuoteSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testQuoteAndQuoteValueCRUD() {
+	private QuoteSet qs;
+	private Quote q;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM QUOTE_VALUE", "DELETE FROM QUOTE",
+				"DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_Q");
 		po.setLongName("PO Quote");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		QuoteSet qs = new QuoteSet("Q_SET", po);
-		long qsId = QuoteSetSQL.saveQuoteSet(qs);
+		qs = new QuoteSet("Q_SET", po);
+		QuoteSetSQL.saveQuoteSet(qs);
 
-		Quote q = new Quote("EUR.USD", QuoteType.EXCHANGE_RATE);
-		long qId = QuoteSQL.saveQuote(q);
-		assertTrue(qId > 0);
+		q = new Quote("EUR.USD", QuoteType.EXCHANGE_RATE);
+		QuoteSQL.saveQuote(q);
+	}
 
-		assertNotNull(QuoteSQL.getQuoteById(qId));
+	@Test
+	void testSaveAndQueryQuotes() {
+		assertTrue(q.getId() > 0);
+		assertNotNull(QuoteSQL.getQuoteById(q.getId()));
 		assertNotNull(QuoteSQL.getQuoteByNameAndType("EUR.USD", QuoteType.EXCHANGE_RATE));
 		assertEquals(1, QuoteSQL.getAllQuotes().size());
 		assertEquals(1, QuoteSQL.getQuotesByName("EUR%").size());
 		assertEquals(List.of("EUR.USD"), QuoteSQL.getAllQuoteNames());
 		assertEquals(List.of(QuoteType.EXCHANGE_RATE), QuoteSQL.getQuoteTypesByQuoteName("EUR.USD"));
+	}
 
+	@Test
+	void testSaveAndQueryQuoteValues() {
 		LocalDate qDate = LocalDate.of(2026, 6, 15);
 		QuoteValue qv = new QuoteValue(qDate, new BigDecimal("1.1000"), new BigDecimal("1.1010"),
 				new BigDecimal("1.0990"), new BigDecimal("1.1005"), new BigDecimal("1.1020"), new BigDecimal("1.0980"),
 				new BigDecimal("1.1005"), "REUTERS", q, qDate, qs);
 
-		assertTrue(QuoteSQL.saveQuoteValues(qsId, List.of(qv)));
+		assertTrue(QuoteSQL.saveQuoteValues(qs.getId(), List.of(qv)));
 
-		QuoteValue loaded = QuoteSQL.getQuoteValueByQuoteSetIdQuoteNameTypeAndDate(qsId, "EUR.USD",
+		QuoteValue loaded = QuoteSQL.getQuoteValueByQuoteSetIdQuoteNameTypeAndDate(qs.getId(), "EUR.USD",
 				QuoteType.EXCHANGE_RATE, qDate);
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("1.1000").compareTo(loaded.getBid()));
 
-		assertEquals(1, QuoteSQL.getQuoteValuesByQuoteSetIdQuoteNameAndDate(qsId, "EUR%", qDate).size());
-		assertEquals(1, QuoteSQL
-				.getQuoteValueByQuoteSetIdQuoteNameTypeAndDates(qsId, "EUR.USD", QuoteType.EXCHANGE_RATE, qDate, qDate)
-				.size());
-		assertEquals(1, QuoteSQL.getQuoteValuesByQuoteSetIdQuoteNameTypeAndDate(qsId, "EUR.USD",
+		assertEquals(1, QuoteSQL.getQuoteValuesByQuoteSetIdQuoteNameAndDate(qs.getId(), "EUR%", qDate).size());
+		assertEquals(1, QuoteSQL.getQuoteValueByQuoteSetIdQuoteNameTypeAndDates(qs.getId(), "EUR.USD",
+				QuoteType.EXCHANGE_RATE, qDate, qDate).size());
+		assertEquals(1, QuoteSQL.getQuoteValuesByQuoteSetIdQuoteNameTypeAndDate(qs.getId(), "EUR.USD",
 				QuoteType.EXCHANGE_RATE, Year.of(2026), Month.JUNE).size());
 
-		Set<QuoteValue> byNames = QuoteSQL.getQuoteValuesByQuoteSetIdTypeDateAndQuoteNames(qsId,
+		Set<QuoteValue> byNames = QuoteSQL.getQuoteValuesByQuoteSetIdTypeDateAndQuoteNames(qs.getId(),
 				QuoteType.EXCHANGE_RATE, qDate, "EUR.USD");
 		assertEquals(1, byNames.size());
+	}
 
-		qv.setBid(new BigDecimal("1.1100"));
-		assertTrue(QuoteSQL.saveQuoteValues(qsId, "EUR.USD", QuoteType.EXCHANGE_RATE, List.of(qv), Year.of(2026),
+	@Test
+	void testUpdateQuoteValuesByMonthAndDeleteQuote() {
+		LocalDate qDate = LocalDate.of(2026, 6, 15);
+		QuoteValue qv = new QuoteValue(qDate, new BigDecimal("1.1100"), new BigDecimal("1.1010"),
+				new BigDecimal("1.0990"), new BigDecimal("1.1005"), new BigDecimal("1.1020"), new BigDecimal("1.0980"),
+				new BigDecimal("1.1005"), "REUTERS", q, qDate, qs);
+
+		assertTrue(QuoteSQL.saveQuoteValues(qs.getId(), "EUR.USD", QuoteType.EXCHANGE_RATE, List.of(qv), Year.of(2026),
 				Month.JUNE));
-		assertEquals(0,
-				new BigDecimal("1.1100").compareTo(QuoteSQL
-						.getQuoteValueByQuoteSetIdQuoteNameTypeAndDate(qsId, "EUR.USD", QuoteType.EXCHANGE_RATE, qDate)
-						.getBid()));
+		assertEquals(0, new BigDecimal("1.1100").compareTo(QuoteSQL
+				.getQuoteValueByQuoteSetIdQuoteNameTypeAndDate(qs.getId(), "EUR.USD", QuoteType.EXCHANGE_RATE, qDate)
+				.getBid()));
 
 		assertTrue(QuoteSQL.deleteQuote("EUR.USD", QuoteType.EXCHANGE_RATE));
-		assertNull(QuoteSQL.getQuoteById(qId));
+		assertNull(QuoteSQL.getQuoteById(q.getId()));
 	}
 
 }

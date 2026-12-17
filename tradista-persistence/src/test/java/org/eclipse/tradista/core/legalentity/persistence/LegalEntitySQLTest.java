@@ -10,7 +10,9 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -41,8 +43,13 @@ class LegalEntitySQLTest {
 		return mocked;
 	});
 
+	@BeforeEach
+	void cleanTable() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testLegalEntityCRUDAndLikeFilter() {
+	void testSaveAndGetLegalEntityById() {
 		LegalEntity le = new LegalEntity("BNP");
 		le.setLongName("BNP Paribas");
 		le.setRole(LegalEntity.Role.COUNTERPARTY);
@@ -55,11 +62,28 @@ class LegalEntitySQLTest {
 		LegalEntity byId = LegalEntitySQL.getLegalEntityById(id);
 		assertNotNull(byId);
 		assertEquals("BNP Paribas", byId.getLongName());
+	}
+
+	@Test
+	void testGetLegalEntitiesByShortNameAndRoleWithLike() {
+		LegalEntity le = new LegalEntity("BNP");
+		le.setLongName("BNP Paribas");
+		le.setRole(LegalEntity.Role.COUNTERPARTY);
+		LegalEntitySQL.saveLegalEntity(le);
 
 		Set<LegalEntity> matched = LegalEntitySQL.getLegalEntitiesByShortNameAndRole("BN%",
 				LegalEntity.Role.COUNTERPARTY);
 		assertNotNull(matched);
 		assertEquals(1, matched.size());
+	}
+
+	@Test
+	void testUpdateAndGetLegalEntityByShortName() {
+		LegalEntity le = new LegalEntity("BNP");
+		le.setLongName("BNP Paribas");
+		le.setRole(LegalEntity.Role.COUNTERPARTY);
+		le.setDescription("Initial");
+		LegalEntitySQL.saveLegalEntity(le);
 
 		le.setDescription("Updated");
 		LegalEntitySQL.saveLegalEntity(le);

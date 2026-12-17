@@ -15,8 +15,10 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.daterollconvention.model.DateRollingConvention;
 import org.eclipse.tradista.core.daterule.model.DateRule;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -48,12 +50,20 @@ class DateRuleSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testDateRuleAndSequenceCRUD() throws Exception {
-		Calendar cal = new Calendar("DR_CAL");
+	private Calendar cal;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MONTH",
+				"DELETE FROM DATE_RULE_SUB_DATE_RULE", "DELETE FROM DATE_RULE_CALENDAR", "DELETE FROM DATE_RULE",
+				"DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
+		cal = new Calendar("DR_CAL");
 		cal.setName("DR Calendar");
 		CalendarSQL.saveCalendar(cal);
+	}
 
+	@Test
+	void testSaveGetAndUpdateSimpleDateRule() throws Exception {
 		DateRule simple = new DateRule("IMM_3RD_WED");
 		simple.setDateRollingConvention(DateRollingConvention.ACTUAL);
 		simple.setPosition("3rd");
@@ -73,10 +83,19 @@ class DateRuleSQLTest {
 		loaded.setDateOffset((short) 2);
 		DateRuleSQL.saveDateRule(loaded);
 		assertEquals((short) 2, DateRuleSQL.getDateRuleByName("IMM_3RD_WED").getDateOffset());
+	}
+
+	@Test
+	void testSaveAndGetSequenceDateRuleAndAll() throws Exception {
+		DateRule simple = new DateRule("IMM_3RD_WED");
+		simple.setDateRollingConvention(DateRollingConvention.ACTUAL);
+		simple.setPosition("3rd");
+		simple.setDay(DayOfWeek.WEDNESDAY);
+		DateRuleSQL.saveDateRule(simple);
 
 		DateRule seq = new DateRule("SEQ_RULE");
 		seq.setSequence(true);
-		seq.setSteps(List.of(new DateRule.Step(1, loaded, Period.ofMonths(3))));
+		seq.setSteps(List.of(new DateRule.Step(1, simple, Period.ofMonths(3))));
 		long seqId = DateRuleSQL.saveDateRule(seq);
 		assertTrue(seqId > 0);
 

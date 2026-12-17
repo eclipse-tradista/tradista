@@ -18,6 +18,8 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityDistri
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityLaw;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -54,15 +56,24 @@ class ProbabilityLawSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PROBABILITY_LAW",
+				"DELETE FROM IF_EXPRESSION", "DELETE FROM COMPLEX_PROBABILITY_DISTRIBUTION",
+				"DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION", "DELETE FROM PROBABILITY_DISTRIBUTION",
+				"DELETE FROM PREDICATE", "DELETE FROM FUNCTION_CALL_VALUE", "DELETE FROM FUNCTION_CALL",
+				"DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"", "DELETE FROM VARIABLE", "DELETE FROM CONSTANT",
+				"DELETE FROM VALUE");
+	}
+
 	private static void setProbabilityDistribution(ProbabilityLaw law, ProbabilityDistribution dist) throws Exception {
 		Field field = ProbabilityLaw.class.getDeclaredField("probabilityDistribution");
 		field.setAccessible(true);
 		field.set(law, dist);
 	}
 
-	@Test
-	void testProbabilityLawCRUD() throws Exception {
-		Function fn = new Function("fxRate");
+	private static ProbabilityLaw createAndSaveProbabilityLaw(String functionName) throws Exception {
+		Function fn = new Function(functionName);
 		fn.setReturnType(Type.DECIMAL);
 		FunctionSQL.saveFunction(fn);
 
@@ -74,41 +85,67 @@ class ProbabilityLawSQLTest {
 		ProbabilityLaw law = new ProbabilityLaw();
 		law.setFunction(fc);
 		setProbabilityDistribution(law, dist);
+		ProbabilityLawSQL.saveProbabilityLaw(law);
+		return law;
+	}
 
-		long id = ProbabilityLawSQL.saveProbabilityLaw(law);
-		assertTrue(id > 0);
-		assertEquals(id, law.getId());
-
-		long distId = 0;
+	private static long getDistIdForLaw(long lawId) throws Exception {
 		try (var con = DB.getDataSource().getConnection();
 				var stmt = con
 						.prepareStatement("SELECT PROBABILITY_DISTRIBUTION_ID FROM PROBABILITY_LAW WHERE ID = ?")) {
-			stmt.setLong(1, id);
+			stmt.setLong(1, lawId);
 			try (var rs = stmt.executeQuery()) {
 				assertTrue(rs.next());
-				distId = rs.getLong(1);
+				return rs.getLong(1);
 			}
 		}
-		assertTrue(distId > 0);
+	}
 
-		ProbabilityLaw byId = ProbabilityLawSQL.getProbabilityLawById(id);
+	@Test
+	void testSaveAndGetProbabilityLawById() throws Exception {
+		ProbabilityLaw law = createAndSaveProbabilityLaw("fxRate");
+		assertTrue(law.getId() > 0);
+
+		ProbabilityLaw byId = ProbabilityLawSQL.getProbabilityLawById(law.getId());
 		assertNotNull(byId);
 		assertEquals("fxRate", byId.getFunction().getFunction().getName());
+		assertNull(ProbabilityLawSQL.getProbabilityLawById(999999L));
+	}
+
+	@Test
+	void testGetProbabilityLawByProbabilityDistributionId() throws Exception {
+		ProbabilityLaw law = createAndSaveProbabilityLaw("fxRateDist");
+		long distId = getDistIdForLaw(law.getId());
+		assertTrue(distId > 0);
 
 		ProbabilityLaw byDistId = ProbabilityLawSQL.getProbabilityLawByProbabilityDistributionId(distId);
 		assertNotNull(byDistId);
-		assertEquals(id, byDistId.getId());
+		assertEquals(law.getId(), byDistId.getId());
+		assertNull(ProbabilityLawSQL.getProbabilityLawByProbabilityDistributionId(999999L));
+	}
 
-		ProbabilityLaw byFuncName = ProbabilityLawSQL.getProbabilityLawByFunctionName("fxRate");
+	@Test
+	void testGetProbabilityLawByFunctionName() throws Exception {
+		ProbabilityLaw law = createAndSaveProbabilityLaw("fxRateByName");
+
+		ProbabilityLaw byFuncName = ProbabilityLawSQL.getProbabilityLawByFunctionName("fxRateByName");
 		assertNotNull(byFuncName);
-		assertEquals(id, byFuncName.getId());
-
+		assertEquals(law.getId(), byFuncName.getId());
 		assertNull(ProbabilityLawSQL.getProbabilityLawByFunctionName("unknown"));
+	}
 
+	@Test
+	void testUpdateProbabilityLaw() throws Exception {
+		ProbabilityLaw law = createAndSaveProbabilityLaw("fxRateUpdate");
+		long distId = getDistIdForLaw(law.getId());
+
+		ProbabilityLaw byId = ProbabilityLawSQL.getProbabilityLawById(law.getId());
+		NormalProbabilityDistribution dist = new NormalProbabilityDistribution((short) 2, (short) 2);
 		dist.setId(distId);
 		setProbabilityDistribution(byId, dist);
+
 		long updatedId = ProbabilityLawSQL.saveProbabilityLaw(byId);
-		assertEquals(id, updatedId);
+		assertEquals(law.getId(), updatedId);
 	}
 
 }

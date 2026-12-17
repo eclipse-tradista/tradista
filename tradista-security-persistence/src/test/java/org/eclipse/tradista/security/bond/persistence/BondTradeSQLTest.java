@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -24,6 +25,7 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.security.bond.model.Bond;
 import org.eclipse.tradista.security.bond.model.BondTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,8 +58,16 @@ class BondTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testBondTradeCRUDAndQueries() {
+	private Bond bond;
+	private LegalEntity cpty;
+	private Book book;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM BOND_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM BOND", "DELETE FROM INDEX", "DELETE FROM SECURITY",
+				"DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY",
+				"DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("BT_CAL");
 		cal.setName("Bond Trade Calendar");
 		CalendarSQL.saveCalendar(cal);
@@ -77,15 +87,15 @@ class BondTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY1");
+		cpty = new LegalEntity("CPTY1");
 		cpty.setLongName("Counterparty 1");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK1", po);
+		book = new Book("BOOK1", po);
 		BookSQL.saveBook(book);
 
-		Bond bond = Bond.builder(exchange, "FR0000999999").build();
+		bond = Bond.builder(exchange, "FR0000999999").build();
 		bond.setIssuer(cpty);
 		bond.setCurrency(eur);
 		bond.setIssueDate(LocalDate.of(2025, 1, 10));
@@ -97,16 +107,23 @@ class BondTradeSQLTest {
 		bond.setCouponType("Fixed");
 		bond.setCouponFrequency(Tenor.ONE_YEAR);
 		BondSQL.saveBond(bond);
+	}
 
+	private BondTrade createSampleTrade(BigDecimal quantity) {
 		BondTrade trade = BondTrade.of(bond);
 		trade.setBuySell(true);
 		trade.setTradeDate(LocalDate.of(2026, 2, 1));
 		trade.setSettlementDate(LocalDate.of(2026, 2, 3));
 		trade.setAmount(new BigDecimal("99.50"));
-		trade.setQuantity(new BigDecimal("100"));
+		trade.setQuantity(quantity);
 		trade.setCounterparty(cpty);
 		trade.setBook(book);
+		return trade;
+	}
 
+	@Test
+	void testSaveAndGetBondTradeById() {
+		BondTrade trade = createSampleTrade(new BigDecimal("100"));
 		long tradeId = BondTradeSQL.saveBondTrade(trade);
 		assertTrue(tradeId > 0);
 
@@ -114,12 +131,24 @@ class BondTradeSQLTest {
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("100").compareTo(loaded.getQuantity()));
 		assertEquals("FR0000999999", loaded.getProduct().getIsin());
+	}
 
+	@Test
+	void testUpdateBondTrade() {
+		long tradeId = BondTradeSQL.saveBondTrade(createSampleTrade(new BigDecimal("100")));
+
+		BondTrade loaded = BondTradeSQL.getTradeById(tradeId);
 		loaded.setQuantity(new BigDecimal("200"));
 		BondTradeSQL.saveBondTrade(loaded);
 
 		BondTrade updated = BondTradeSQL.getTradeById(tradeId);
+		assertNotNull(updated);
 		assertEquals(0, new BigDecimal("200").compareTo(updated.getQuantity()));
+	}
+
+	@Test
+	void testGetBondTradesBeforeTradeDate() {
+		BondTradeSQL.saveBondTrade(createSampleTrade(new BigDecimal("100")));
 
 		List<BondTrade> before = BondTradeSQL.getBondTradesBeforeTradeDateByBondAndBookIds(LocalDate.of(2026, 2, 10),
 				bond.getId(), book.getId());

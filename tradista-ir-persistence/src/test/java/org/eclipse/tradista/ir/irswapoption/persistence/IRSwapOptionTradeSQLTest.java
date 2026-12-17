@@ -27,6 +27,7 @@ import org.eclipse.tradista.core.trade.model.OptionTrade;
 import org.eclipse.tradista.core.trade.model.VanillaOptionTrade;
 import org.eclipse.tradista.ir.irswap.model.SingleCurrencyIRSwapTrade;
 import org.eclipse.tradista.ir.irswapoption.model.IRSwapOptionTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,8 +61,15 @@ class IRSwapOptionTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testIRSwapOptionTradeCRUD() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IRSWAP_OPTION_TRADE",
+				"DELETE FROM VANILLA_OPTION_TRADE", "DELETE FROM CCYSWAP_TRADE", "DELETE FROM IRSWAP_TRADE",
+				"DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM DAY_COUNT_CONVENTION",
+				"DELETE FROM INDEX", "DELETE FROM CURRENCY");
+	}
+
+	private IRSwapOptionTrade createAndSaveIRSwapOptionTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -122,22 +130,33 @@ class IRSwapOptionTradeSQLTest {
 		option.setAlternativeCashSettlementReferenceRateIndex(index);
 		option.setAlternativeCashSettlementReferenceRateIndexTenor(Tenor.SIX_MONTHS);
 		option.setUnderlying(underlying);
+		IRSwapOptionTradeSQL.saveIRSwapOptionTrade(option);
+		return option;
+	}
 
-		long id = IRSwapOptionTradeSQL.saveIRSwapOptionTrade(option);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		IRSwapOptionTrade option = createAndSaveIRSwapOptionTrade();
+		assertTrue(option.getId() > 0);
 
-		IRSwapOptionTrade loaded = IRSwapOptionTradeSQL.getTradeById(id);
+		IRSwapOptionTrade loaded = IRSwapOptionTradeSQL.getTradeById(option.getId());
 		assertNotNull(loaded);
 		assertEquals(VanillaOptionTrade.Style.EUROPEAN, loaded.getStyle());
 		assertEquals(OptionTrade.Type.CALL, loaded.getType());
 		assertEquals(0, new BigDecimal("15000").compareTo(loaded.getCashSettlementAmount()));
 		assertNotNull(loaded.getUnderlying());
 		assertEquals(Tenor.TWO_YEARS, loaded.getUnderlying().getMaturityTenor());
+	}
 
+	@Test
+	void testUpdateIRSwapOptionTrade() throws Exception {
+		IRSwapOptionTrade option = createAndSaveIRSwapOptionTrade();
+		IRSwapOptionTrade loaded = IRSwapOptionTradeSQL.getTradeById(option.getId());
 		loaded.setCashSettlementAmount(new BigDecimal("18000"));
 		IRSwapOptionTradeSQL.saveIRSwapOptionTrade(loaded);
-		assertEquals(0,
-				new BigDecimal("18000").compareTo(IRSwapOptionTradeSQL.getTradeById(id).getCashSettlementAmount()));
+
+		assertEquals(0, new BigDecimal("18000")
+				.compareTo(IRSwapOptionTradeSQL.getTradeById(option.getId()).getCashSettlementAmount()));
 	}
 
 }

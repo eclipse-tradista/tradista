@@ -17,6 +17,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -26,6 +27,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.product.persistence.ProductSQL;
 import org.eclipse.tradista.security.bond.model.Bond;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,33 +59,36 @@ class SecuritySQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testInsertUpdateAndSetSecurityCommonFields() throws Exception {
+	private Exchange exchange;
+	private Currency eur;
+	private LegalEntity issuer;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM SECURITY", "DELETE FROM PRODUCT",
+				"DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END",
+				"DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("SEC_CAL");
 		cal.setName("Security Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
-		Exchange exchange = new Exchange("XPAR");
+		exchange = new Exchange("XPAR");
 		exchange.setName("Euronext Paris");
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		LegalEntity issuer = new LegalEntity("ISSUER1");
+		issuer = new LegalEntity("ISSUER1");
 		issuer.setLongName("Issuer One");
 		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(issuer);
+	}
 
-		Bond sec = Bond.builder(exchange, "FR0000000001").build();
-		sec.setIssuer(issuer);
-		sec.setCurrency(eur);
-		sec.setIssueDate(LocalDate.of(2025, 1, 15));
-		sec.setIssuePrice(new BigDecimal("100.00"));
-
+	private long insertSecurity(Bond sec) throws Exception {
 		long productId;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtProduct = TradistaDBUtil.buildInsertPreparedStatement(con,
@@ -101,6 +106,18 @@ class SecuritySQLTest {
 			SecuritySQL.setPreparedStatementSecurityFields(sec, stmtInsertSec, productId);
 			stmtInsertSec.executeUpdate();
 		}
+		return productId;
+	}
+
+	@Test
+	void testInsertAndSetSecurityCommonFields() throws Exception {
+		Bond sec = Bond.builder(exchange, "FR0000000001").build();
+		sec.setIssuer(issuer);
+		sec.setCurrency(eur);
+		sec.setIssueDate(LocalDate.of(2025, 1, 15));
+		sec.setIssuePrice(new BigDecimal("100.00"));
+
+		long productId = insertSecurity(sec);
 
 		Bond loaded = Bond.builder(exchange, "FR0000000001").id(productId).build();
 		try (Connection con = TradistaDB.getConnection();
@@ -116,6 +133,17 @@ class SecuritySQLTest {
 		assertEquals(LocalDate.of(2025, 1, 15), loaded.getIssueDate());
 		assertEquals(0, new BigDecimal("100.00").compareTo(loaded.getIssuePrice()));
 		assertEquals("EUR", loaded.getCurrency().getIsoCode());
+	}
+
+	@Test
+	void testUpdateSecurityFields() throws Exception {
+		Bond sec = Bond.builder(exchange, "FR0000000002").build();
+		sec.setIssuer(issuer);
+		sec.setCurrency(eur);
+		sec.setIssueDate(LocalDate.of(2025, 1, 15));
+		sec.setIssuePrice(new BigDecimal("100.00"));
+
+		long productId = insertSecurity(sec);
 
 		sec.setIssuePrice(new BigDecimal("101.50"));
 		try (Connection con = TradistaDB.getConnection();
@@ -124,7 +152,7 @@ class SecuritySQLTest {
 			stmtUpdateSec.executeUpdate();
 		}
 
-		Bond reloaded = Bond.builder(exchange, "FR0000000001").id(productId).build();
+		Bond reloaded = Bond.builder(exchange, "FR0000000002").id(productId).build();
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSelect = con.prepareStatement("SELECT * FROM SECURITY WHERE PRODUCT_ID = ?")) {
 			stmtSelect.setLong(1, productId);

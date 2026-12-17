@@ -16,6 +16,7 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.InterestRateCurve;
@@ -24,6 +25,7 @@ import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
 import org.eclipse.tradista.core.marketdata.model.RatePoint;
 import org.eclipse.tradista.core.marketdata.model.ZeroCouponCurve;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -55,20 +57,28 @@ class InterestRateCurveSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testInterestRateCurveAndZeroCouponCRUD() {
-		LegalEntity po = new LegalEntity("PO_IRC");
+	private LegalEntity po;
+	private QuoteSet qs;
+	private Quote q;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM INTEREST_RATE_CURVE",
+				"DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT", "DELETE FROM CURVE", "DELETE FROM QUOTE",
+				"DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_IRC");
 		po.setLongName("PO IR Curve");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
 
-		QuoteSet qs = new QuoteSet("IR_QS", po);
+		qs = new QuoteSet("IR_QS", po);
 		QuoteSetSQL.saveQuoteSet(qs);
 
-		Quote q = new Quote("EURIBOR.3M", QuoteType.INTEREST_RATE);
+		q = new Quote("EURIBOR.3M", QuoteType.INTEREST_RATE);
 		QuoteSQL.saveQuote(q);
+	}
 
-		LocalDate ptDate = LocalDate.of(2026, 8, 15);
+	private long saveSampleZeroCouponCurve(LocalDate ptDate) {
 		ZeroCouponCurve zc = new ZeroCouponCurve("EUR_ZC", po);
 		zc.setAlgorithm("Bootstrap");
 		zc.setInterpolator("Linear");
@@ -77,21 +87,31 @@ class InterestRateCurveSQLTest {
 		zc.setQuoteSet(qs);
 		zc.setQuotes(List.of(q));
 		zc.setPoints(Map.of(ptDate, new BigDecimal("0.0325")));
+		return InterestRateCurveSQL.saveInterestRateCurve(zc);
+	}
 
-		long zcId = InterestRateCurveSQL.saveInterestRateCurve(zc);
+	@Test
+	void testSaveAndQueryInterestRateAndZeroCouponCurves() {
+		long zcId = saveSampleZeroCouponCurve(LocalDate.of(2026, 8, 15));
 		assertTrue(zcId > 0);
 
 		InterestRateCurve byId = InterestRateCurveSQL.getInterestRateCurveById(zcId);
 		assertNotNull(byId);
 		assertTrue(byId instanceof ZeroCouponCurve);
 		assertNotNull(InterestRateCurveSQL.getInterestRateCurveByName("EUR_ZC"));
-		assertNotNull(InterestRateCurveSQL.getInterestRateCurveByNameAndPo("EUR_ZC", poId));
+		assertNotNull(InterestRateCurveSQL.getInterestRateCurveByNameAndPo("EUR_ZC", po.getId()));
 
 		Set<InterestRateCurve> all = InterestRateCurveSQL.getAllInterestRateCurves();
 		assertEquals(1, all.size());
-		assertEquals(1, InterestRateCurveSQL.getInterestRateCurvesByPoId(poId).size());
+		assertEquals(1, InterestRateCurveSQL.getInterestRateCurvesByPoId(po.getId()).size());
 		assertEquals(1, InterestRateCurveSQL.getAllZeroCouponCurves().size());
-		assertEquals(1, InterestRateCurveSQL.getZeroCouponCurvesByPoId(poId).size());
+		assertEquals(1, InterestRateCurveSQL.getZeroCouponCurvesByPoId(po.getId()).size());
+	}
+
+	@Test
+	void testInterestRateCurvePointsQueriesAndSavePoints() {
+		LocalDate ptDate = LocalDate.of(2026, 8, 15);
+		long zcId = saveSampleZeroCouponCurve(ptDate);
 
 		assertEquals(1, InterestRateCurveSQL.getInterestRateCurvePointsByCurveId(zcId).size());
 		assertEquals(1, InterestRateCurveSQL
@@ -102,7 +122,11 @@ class InterestRateCurveSQLTest {
 				List.of(new RatePoint(ptDate, new BigDecimal("0.0350"))), Year.of(2026), Month.AUGUST));
 		assertEquals(0, new BigDecimal("0.0350")
 				.compareTo(InterestRateCurveSQL.getInterestRateCurvePointsByCurveId(zcId).get(0).getRate()));
+	}
 
+	@Test
+	void testSaveSimpleAndDeleteInterestRateCurve() {
+		long zcId = saveSampleZeroCouponCurve(LocalDate.of(2026, 8, 15));
 		assertTrue(InterestRateCurveSQL.deleteInterestRateCurve(zcId));
 		assertNull(InterestRateCurveSQL.getInterestRateCurveById(zcId));
 

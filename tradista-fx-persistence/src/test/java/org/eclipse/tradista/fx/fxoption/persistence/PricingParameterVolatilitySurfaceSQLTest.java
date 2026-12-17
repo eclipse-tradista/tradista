@@ -11,11 +11,13 @@ import java.util.Map;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.model.CurrencyPair;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.fx.fxoption.model.FXVolatilitySurface;
 import org.eclipse.tradista.fx.fxoption.model.PricingParameterVolatilitySurfaceModule;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -53,8 +55,16 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetAndDeleteModule() throws Exception {
+	private CurrencyPair pair;
+	private FXVolatilitySurface surface;
+
+	@BeforeEach
+	void setUpData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM PRICING_PARAMETER_FX_VOLATILITY_SURFACE", "DELETE FROM FX_VOLATILITY_SURFACE_POINT",
+				"DELETE FROM FX_VOLATILITY_SURFACE_DELTA", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
+				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM CURRENCY");
+
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
@@ -63,11 +73,15 @@ class PricingParameterVolatilitySurfaceSQLTest {
 		usd.setName("US Dollar");
 		usd.setId(CurrencySQL.saveCurrency(usd));
 
-		FXVolatilitySurface surface = new FXVolatilitySurface("PP_EURUSD_VOL", null);
-		surface.setId(FXVolatilitySurfaceSQL.saveFXVolatilitySurface(surface));
+		pair = new CurrencyPair(eur, usd);
 
+		surface = new FXVolatilitySurface("PP_EURUSD_VOL", null);
+		surface.setId(FXVolatilitySurfaceSQL.saveFXVolatilitySurface(surface));
+	}
+
+	@Test
+	void testSaveAndGetPricingParameterModule() throws Exception {
 		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
-		CurrencyPair pair = new CurrencyPair(eur, usd);
 		module.setVolatilitySurfaces(Map.of(pair, surface));
 
 		try (Connection con = DB.getDataSource().getConnection()) {
@@ -79,7 +93,16 @@ class PricingParameterVolatilitySurfaceSQLTest {
 			FXVolatilitySurface loadedSurface = loaded.getFXVolatilitySurface(pair);
 			assertNotNull(loadedSurface);
 			assertEquals("PP_EURUSD_VOL", loadedSurface.getName());
+		}
+	}
 
+	@Test
+	void testDeletePricingParameterModule() throws Exception {
+		PricingParameterVolatilitySurfaceModule module = new PricingParameterVolatilitySurfaceModule();
+		module.setVolatilitySurfaces(Map.of(pair, surface));
+
+		try (Connection con = DB.getDataSource().getConnection()) {
+			PricingParameterVolatilitySurfaceSQL.savePricingParameterModule(con, module, 1L);
 			assertTrue(PricingParameterVolatilitySurfaceSQL.deletePricingParameterModule(con, 1L));
 			assertNull(PricingParameterVolatilitySurfaceSQL.getPricingParameterModuleByPricingParameterId(con, 1L));
 		}

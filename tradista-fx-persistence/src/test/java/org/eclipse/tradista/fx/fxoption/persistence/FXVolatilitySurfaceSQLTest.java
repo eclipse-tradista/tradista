@@ -13,10 +13,12 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.SurfacePoint;
 import org.eclipse.tradista.fx.fxoption.model.FXVolatilitySurface;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -49,8 +51,14 @@ class FXVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveGetPointsAndDeleteFXVolatilitySurface() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FX_VOLATILITY_SURFACE_POINT",
+				"DELETE FROM FX_VOLATILITY_SURFACE_DELTA", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
+				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM LEGAL_ENTITY");
+	}
+
+	private FXVolatilitySurface createSampleSurface() {
 		LegalEntity po = new LegalEntity("PO_VOL");
 		po.setLongName("Vol PO");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
@@ -63,8 +71,12 @@ class FXVolatilitySurfaceSQLTest {
 		surface.setQuoteDate(LocalDate.of(2026, 5, 1));
 		surface.setDeltas(List.of(new BigDecimal("0.25"), new BigDecimal("0.50")));
 		surface.setPoints(List.of(new SurfacePoint<>(30, new BigDecimal("1.10"), new BigDecimal("0.12"))));
+		return surface;
+	}
 
-		long id = FXVolatilitySurfaceSQL.saveFXVolatilitySurface(surface);
+	@Test
+	void testSaveAndGetFXVolatilitySurfaceByIdAndName() {
+		long id = FXVolatilitySurfaceSQL.saveFXVolatilitySurface(createSampleSurface());
 		assertTrue(id > 0);
 
 		FXVolatilitySurface byId = FXVolatilitySurfaceSQL.getFXVolatilitySurfaceById(id);
@@ -76,10 +88,19 @@ class FXVolatilitySurfaceSQLTest {
 		FXVolatilitySurface byName = FXVolatilitySurfaceSQL.getFXVolatilitySurfaceByName("EURUSD_VOL");
 		assertNotNull(byName);
 		assertEquals(id, byName.getId());
+	}
 
+	@Test
+	void testGetAllFXVolatilitySurfaces() {
+		long id = FXVolatilitySurfaceSQL.saveFXVolatilitySurface(createSampleSurface());
 		Set<FXVolatilitySurface> all = FXVolatilitySurfaceSQL.getAllFXVolatilitySurfaces();
 		assertNotNull(all);
 		assertTrue(all.stream().anyMatch(s -> s.getId() == id));
+	}
+
+	@Test
+	void testSaveAndGetVolatilityPoints() {
+		long id = FXVolatilitySurfaceSQL.saveFXVolatilitySurface(createSampleSurface());
 
 		assertEquals(0, new BigDecimal("0.12").compareTo(
 				FXVolatilitySurfaceSQL.getVolatilityBySurfaceNameOptionExpiryAndStrike("EURUSD_VOL", 30L, 1.10)));
@@ -91,7 +112,11 @@ class FXVolatilitySurfaceSQLTest {
 				new BigDecimal("1.10")));
 		assertEquals(0, new BigDecimal("0.15").compareTo(
 				FXVolatilitySurfaceSQL.getVolatilityBySurfaceNameOptionExpiryAndStrike("EURUSD_VOL", 30L, 1.10)));
+	}
 
+	@Test
+	void testDeleteFXVolatilitySurface() {
+		long id = FXVolatilitySurfaceSQL.saveFXVolatilitySurface(createSampleSurface());
 		assertTrue(FXVolatilitySurfaceSQL.deleteFXVolatilitySurface(id));
 		assertNull(FXVolatilitySurfaceSQL.getFXVolatilitySurfaceById(id));
 	}

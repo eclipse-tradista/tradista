@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -23,6 +24,7 @@ import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.security.bond.model.Bond;
 import org.eclipse.tradista.security.bond.persistence.BondSQL;
 import org.eclipse.tradista.security.gcrepo.model.GCBasket;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -55,8 +57,14 @@ class GCBasketSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testGCBasketCRUD() {
+	private Bond bond;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM GCBASKET_SECURITY",
+				"DELETE FROM GCBASKET", "DELETE FROM EQUITY", "DELETE FROM BOND", "DELETE FROM INDEX",
+				"DELETE FROM SECURITY", "DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE",
+				"DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("GCB_CAL");
 		cal.setName("GCB Calendar");
 		CalendarSQL.saveCalendar(cal);
@@ -76,7 +84,7 @@ class GCBasketSQLTest {
 		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(issuer);
 
-		Bond bond = Bond.builder(exchange, "FR0000111111").build();
+		bond = Bond.builder(exchange, "FR0000111111").build();
 		bond.setIssuer(issuer);
 		bond.setCurrency(eur);
 		bond.setIssueDate(LocalDate.of(2025, 1, 1));
@@ -88,25 +96,42 @@ class GCBasketSQLTest {
 		bond.setCouponType("Fixed");
 		bond.setCouponFrequency(Tenor.ONE_YEAR);
 		BondSQL.saveBond(bond);
+	}
 
+	private GCBasket createSampleBasket(String name) {
 		GCBasket basket = new GCBasket();
-		basket.setName("EUR_GOV_BASKET");
+		basket.setName(name);
 		basket.setSecurities(Set.of(bond));
+		return basket;
+	}
 
-		long id = GCBasketSQL.saveGCBasket(basket);
+	@Test
+	void testSaveAndGetById() {
+		long id = GCBasketSQL.saveGCBasket(createSampleBasket("EUR_GOV_BASKET"));
 		assertTrue(id > 0);
 
 		GCBasket loaded = GCBasketSQL.getGCBasketById(id);
 		assertNotNull(loaded);
 		assertEquals("EUR_GOV_BASKET", loaded.getName());
 		assertEquals(1, loaded.getSecurities().size());
+	}
 
+	@Test
+	void testUpdateAndGetByName() {
+		long id = GCBasketSQL.saveGCBasket(createSampleBasket("EUR_GOV_BASKET_1"));
+
+		GCBasket loaded = GCBasketSQL.getGCBasketById(id);
 		loaded.setName("EUR_GOV_BASKET_UPD");
 		GCBasketSQL.saveGCBasket(loaded);
 
 		GCBasket byName = GCBasketSQL.getGCBasketByName("EUR_GOV_BASKET_UPD");
 		assertNotNull(byName);
 		assertEquals(id, byName.getId());
+	}
+
+	@Test
+	void testGetAll() {
+		GCBasketSQL.saveGCBasket(createSampleBasket("EUR_GOV_BASKET_ALL"));
 
 		Set<GCBasket> all = GCBasketSQL.getAllGCBaskets();
 		assertNotNull(all);

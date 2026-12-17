@@ -2,12 +2,14 @@ package org.eclipse.tradista.security.repo.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockStatic;
 
 import java.sql.Connection;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
@@ -15,6 +17,7 @@ import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.security.gcrepo.persistence.AllocationConfigurationSQL;
 import org.eclipse.tradista.security.repo.model.AllocationConfiguration;
 import org.eclipse.tradista.security.repo.model.ProcessingOrgDefaultsCollateralManagementModule;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -48,19 +51,30 @@ class ProcessingOrgDefaultsCollateralManagementSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testSaveAndGetProcessingOrgDefaultsModule() throws Exception {
+	private long poId;
+	private QuoteSet qs;
+	private AllocationConfiguration allocConfig;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM PROCESSING_ORG_DEFAULTS_COLLATERAL_MANAGEMENT",
+				"DELETE FROM ALLOCATION_CONFIGURATION_BOOK", "DELETE FROM ALLOCATION_CONFIGURATION",
+				"DELETE FROM QUOTE_SET", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_CM");
 		po.setLongName("PO CM");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		poId = LegalEntitySQL.saveLegalEntity(po);
 
-		QuoteSet qs = new QuoteSet("QS_CM", po);
+		qs = new QuoteSet("QS_CM", po);
 		QuoteSetSQL.saveQuoteSet(qs);
 
-		AllocationConfiguration allocConfig = new AllocationConfiguration("AC_CM", po);
+		allocConfig = new AllocationConfiguration("AC_CM", po);
 		AllocationConfigurationSQL.saveAllocationConfiguration(allocConfig);
+	}
 
+	@Test
+	void testSaveAndGetModule() throws Exception {
 		ProcessingOrgDefaultsCollateralManagementModule module = new ProcessingOrgDefaultsCollateralManagementModule();
 		module.setQuoteSet(qs);
 		module.setAllocationConfiguration(allocConfig);
@@ -74,6 +88,17 @@ class ProcessingOrgDefaultsCollateralManagementSQLTest {
 			assertEquals("QS_CM", loaded.getQuoteSet().getName());
 			assertNotNull(loaded.getAllocationConfiguration());
 			assertEquals("AC_CM", loaded.getAllocationConfiguration().getName());
+		}
+	}
+
+	@Test
+	void testGetModuleWhenNotPersisted() throws Exception {
+		try (Connection con = TradistaDB.getConnection()) {
+			ProcessingOrgDefaultsCollateralManagementModule loaded = ProcessingOrgDefaultsCollateralManagementSQL
+					.getProcessingOrgDefaultsModuleByPoId(con, poId);
+			assertNotNull(loaded);
+			assertNull(loaded.getQuoteSet());
+			assertNull(loaded.getAllocationConfiguration());
 		}
 	}
 

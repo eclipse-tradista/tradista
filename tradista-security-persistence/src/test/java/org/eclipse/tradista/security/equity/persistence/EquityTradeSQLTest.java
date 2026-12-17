@@ -15,6 +15,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -23,6 +24,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.security.equity.model.Equity;
 import org.eclipse.tradista.security.equity.model.EquityTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -55,8 +57,16 @@ class EquityTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testEquityTradeCRUDAndQueries() {
+	private Equity equity;
+	private LegalEntity cpty;
+	private Book book;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM EQUITY_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM EQUITY", "DELETE FROM SECURITY", "DELETE FROM PRODUCT",
+				"DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END",
+				"DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("EQT_CAL");
 		cal.setName("Equity Trade Calendar");
 		CalendarSQL.saveCalendar(cal);
@@ -76,15 +86,15 @@ class EquityTradeSQLTest {
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		LegalEntity cpty = new LegalEntity("CPTY_EQ");
+		cpty = new LegalEntity("CPTY_EQ");
 		cpty.setLongName("Counterparty Equity");
 		cpty.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(cpty);
 
-		Book book = new Book("BOOK_EQ", po);
+		book = new Book("BOOK_EQ", po);
 		BookSQL.saveBook(book);
 
-		Equity equity = Equity.builder(exchange, "FR0000120271").build();
+		equity = Equity.builder(exchange, "FR0000120271").build();
 		equity.setIssuer(cpty);
 		equity.setCurrency(eur);
 		equity.setIssueDate(LocalDate.of(2020, 1, 1));
@@ -95,29 +105,47 @@ class EquityTradeSQLTest {
 		equity.setActiveFrom(LocalDate.of(2020, 1, 1));
 		equity.setActiveTo(LocalDate.of(2040, 1, 1));
 		EquitySQL.saveEquity(equity);
+	}
 
+	private EquityTrade createSampleTrade(BigDecimal quantity) {
 		EquityTrade trade = EquityTrade.of(equity);
 		trade.setBuySell(true);
 		trade.setTradeDate(LocalDate.of(2026, 3, 1));
 		trade.setSettlementDate(LocalDate.of(2026, 3, 3));
 		trade.setAmount(new BigDecimal("55.00"));
-		trade.setQuantity(new BigDecimal("50"));
+		trade.setQuantity(quantity);
 		trade.setCounterparty(cpty);
 		trade.setBook(book);
+		return trade;
+	}
 
-		long tradeId = EquityTradeSQL.saveEquityTrade(trade);
+	@Test
+	void testSaveAndGetEquityTradeById() {
+		long tradeId = EquityTradeSQL.saveEquityTrade(createSampleTrade(new BigDecimal("50")));
 		assertTrue(tradeId > 0);
 
 		EquityTrade loaded = EquityTradeSQL.getTradeById(tradeId, false);
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("50").compareTo(loaded.getQuantity()));
 		assertEquals("FR0000120271", loaded.getProduct().getIsin());
+	}
 
+	@Test
+	void testUpdateEquityTrade() {
+		long tradeId = EquityTradeSQL.saveEquityTrade(createSampleTrade(new BigDecimal("50")));
+
+		EquityTrade loaded = EquityTradeSQL.getTradeById(tradeId, false);
 		loaded.setQuantity(new BigDecimal("75"));
 		EquityTradeSQL.saveEquityTrade(loaded);
 
 		EquityTrade updated = EquityTradeSQL.getTradeById(tradeId, false);
+		assertNotNull(updated);
 		assertEquals(0, new BigDecimal("75").compareTo(updated.getQuantity()));
+	}
+
+	@Test
+	void testGetEquityTradesBeforeTradeDate() {
+		EquityTradeSQL.saveEquityTrade(createSampleTrade(new BigDecimal("50")));
 
 		List<EquityTrade> before = EquityTradeSQL.getEquityTradesBeforeTradeDateByEquityAndBookIds(
 				LocalDate.of(2026, 3, 10), equity.getId(), book.getId());

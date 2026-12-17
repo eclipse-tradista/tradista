@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.exchange.model.Exchange;
@@ -21,6 +22,7 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.security.equity.model.Equity;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -53,28 +55,37 @@ class EquitySQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testEquityCRUDAndQueries() {
+	private Exchange exchange;
+	private Currency eur;
+	private LegalEntity issuer;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM EQUITY", "DELETE FROM SECURITY",
+				"DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY",
+				"DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("EQ_CAL");
 		cal.setName("Equity Calendar");
 		CalendarSQL.saveCalendar(cal);
 
-		Currency eur = new Currency("EUR");
+		eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setCalendar(cal);
 		CurrencySQL.saveCurrency(eur);
 
-		Exchange exchange = new Exchange("XPAR");
+		exchange = new Exchange("XPAR");
 		exchange.setName("Euronext Paris");
 		exchange.setCalendar(cal);
 		ExchangeSQL.saveExchange(exchange);
 
-		LegalEntity issuer = new LegalEntity("EQ_ISSUER");
+		issuer = new LegalEntity("EQ_ISSUER");
 		issuer.setLongName("Equity Issuer");
 		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(issuer);
+	}
 
-		Equity equity = Equity.builder(exchange, "FR0000120271").build();
+	private Equity createSampleEquity(String isin) {
+		Equity equity = Equity.builder(exchange, isin).build();
 		equity.setIssuer(issuer);
 		equity.setCurrency(eur);
 		equity.setIssueDate(LocalDate.of(2020, 1, 1));
@@ -86,7 +97,12 @@ class EquitySQLTest {
 		equity.setDividendFrequency(Tenor.ONE_YEAR);
 		equity.setActiveFrom(LocalDate.of(2020, 1, 1));
 		equity.setActiveTo(LocalDate.of(2040, 1, 1));
+		return equity;
+	}
 
+	@Test
+	void testSaveAndGetEquityById() {
+		Equity equity = createSampleEquity("FR0000120271");
 		long id = EquitySQL.saveEquity(equity);
 		assertTrue(id > 0);
 
@@ -95,20 +111,46 @@ class EquitySQLTest {
 		assertEquals("FR0000120271", loaded.getIsin());
 		assertTrue(loaded.isPayDividend());
 		assertEquals(1000000L, loaded.getTotalIssued());
+	}
 
+	@Test
+	void testUpdateEquity() {
+		long id = EquitySQL.saveEquity(createSampleEquity("FR0000120272"));
+
+		Equity loaded = EquitySQL.getEquityById(id);
 		loaded.setTotalIssued(2000000L);
 		EquitySQL.saveEquity(loaded);
 
-		Equity updated = EquitySQL.getEquityByIsinAndExchangeCode("FR0000120271", "XPAR");
+		Equity updated = EquitySQL.getEquityById(id);
 		assertNotNull(updated);
 		assertEquals(2000000L, updated.getTotalIssued());
+	}
+
+	@Test
+	void testGetAllAndByIsinAndExchangeCode() {
+		EquitySQL.saveEquity(createSampleEquity("FR0000120273"));
 
 		Set<Equity> all = EquitySQL.getAllEquities();
 		assertNotNull(all);
 		assertEquals(1, all.size());
 
-		assertNotNull(EquitySQL.getEquitiesByIsin("FR0000120271"));
-		assertNotNull(EquitySQL.getEquitiesByDates(null, null, LocalDate.of(2019, 1, 1), LocalDate.of(2041, 1, 1)));
+		Set<Equity> byIsin = EquitySQL.getEquitiesByIsin("FR0000120273");
+		assertNotNull(byIsin);
+		assertEquals(1, byIsin.size());
+
+		Equity byIsinAndExchange = EquitySQL.getEquityByIsinAndExchangeCode("FR0000120273", "XPAR");
+		assertNotNull(byIsinAndExchange);
+		assertEquals("FR0000120273", byIsinAndExchange.getIsin());
+	}
+
+	@Test
+	void testGetEquitiesByDates() {
+		EquitySQL.saveEquity(createSampleEquity("FR0000120274"));
+
+		Set<Equity> byDates = EquitySQL.getEquitiesByDates(null, null, LocalDate.of(2019, 1, 1),
+				LocalDate.of(2041, 1, 1));
+		assertNotNull(byDates);
+		assertEquals(1, byDates.size());
 	}
 
 }

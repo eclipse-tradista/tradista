@@ -7,9 +7,11 @@ import static org.mockito.Mockito.mockStatic;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.processingorgdefaults.model.ProcessingOrgDefaults;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -40,19 +42,32 @@ class ProcessingOrgDefaultsSQLTest {
 		return mocked;
 	});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testGetAndSaveProcessingOrgDefaultsWithEmptyModules() {
+	void testGetProcessingOrgDefaultsByPoId() {
 		LegalEntity po = new LegalEntity("PO_DEF");
 		po.setLongName("Processing Org Defaults");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
 
 		ProcessingOrgDefaults defaults = ProcessingOrgDefaultsSQL.getProcessingOrgDefaultsByPoId(poId);
 		assertNotNull(defaults);
 		assertNotNull(defaults.getProcessingOrg());
 		assertEquals(poId, defaults.getProcessingOrg().getId());
+	}
 
+	@Test
+	void testSaveProcessingOrgDefaultsWithEmptyModules() {
+		LegalEntity po = new LegalEntity("PO_DEF2");
+		po.setLongName("Processing Org Defaults 2");
+		po.setRole(LegalEntity.Role.PROCESSING_ORG);
+		long poId = LegalEntitySQL.saveLegalEntity(po);
+
+		ProcessingOrgDefaults defaults = ProcessingOrgDefaultsSQL.getProcessingOrgDefaultsByPoId(poId);
 		assertDoesNotThrow(() -> ProcessingOrgDefaultsSQL.saveProcessingOrgDefaults(defaults));
 	}
 

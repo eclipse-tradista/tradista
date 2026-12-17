@@ -12,6 +12,8 @@ import java.util.Set;
 import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -43,8 +45,14 @@ class CalendarSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM HOLIDAY", "DELETE FROM WEEK_END",
+				"DELETE FROM CALENDAR");
+	}
+
 	@Test
-	void testCalendarCRUD() {
+	void testSaveAndGetCalendarByCode() {
 		Calendar cal = new Calendar("PAR");
 		cal.setName("Paris");
 		cal.setWeekEnd(Set.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY));
@@ -58,10 +66,18 @@ class CalendarSQLTest {
 		assertEquals("Paris", loaded.getName());
 		assertEquals(2, loaded.getWeekEnd().size());
 		assertEquals(1, loaded.getHolidays().size());
+	}
 
-		loaded.setName("Paris Updated");
-		loaded.setHolidays(Set.of(LocalDate.of(2026, 12, 25)));
-		CalendarSQL.saveCalendar(loaded);
+	@Test
+	void testUpdateAndGetCalendarByIdAndCodes() {
+		Calendar cal = new Calendar("PAR");
+		cal.setName("Paris");
+		cal.setHolidays(Set.of(LocalDate.of(2026, 1, 1)));
+		long id = CalendarSQL.saveCalendar(cal);
+
+		cal.setName("Paris Updated");
+		cal.setHolidays(Set.of(LocalDate.of(2026, 12, 25)));
+		CalendarSQL.saveCalendar(cal);
 
 		Calendar reloaded = CalendarSQL.getCalendarById(id);
 		assertEquals("Paris Updated", reloaded.getName());

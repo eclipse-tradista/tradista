@@ -20,12 +20,14 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.dailypnl.model.DailyPnl;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.position.model.PositionDefinition;
 import org.eclipse.tradista.core.position.persistence.PositionDefinitionSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -67,14 +69,20 @@ class DailyPnlSQLTest {
 				};
 			});
 
-	@Test
-	void testDailyPnlCRUDAndQueries() throws Exception {
+	private Calendar cal;
+	private PositionDefinition posDef;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM DAILY_PNL",
+				"DELETE FROM POSITION_DEFINITION", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY",
+				"DELETE FROM CALENDAR", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = new LegalEntity("PO_PNL");
 		po.setLongName("PO PNL");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		long poId = LegalEntitySQL.saveLegalEntity(po);
 
-		Calendar cal = new Calendar("PNLCAL");
+		cal = new Calendar("PNLCAL");
 		cal.setName("PNL Calendar");
 		CalendarSQL.saveCalendar(cal);
 
@@ -92,11 +100,15 @@ class DailyPnlSQLTest {
 			}
 		}
 
-		PositionDefinition posDef = new PositionDefinition("POS_DEF_1", po);
+		posDef = new PositionDefinition("POS_DEF_1", po);
 		posDef.setId(posDefId);
+	}
 
+	@Test
+	void testSaveAndGetDailyPnlByPositionDefinitionCalendarAndValueDate() {
 		try (MockedStatic<PositionDefinitionSQL> mockedPosDefSql = mockStatic(PositionDefinitionSQL.class)) {
-			mockedPosDefSql.when(() -> PositionDefinitionSQL.getPositionDefinitionById(posDefId)).thenReturn(posDef);
+			mockedPosDefSql.when(() -> PositionDefinitionSQL.getPositionDefinitionById(posDef.getId()))
+					.thenReturn(posDef);
 
 			LocalDate valueDate = LocalDate.of(2026, 6, 15);
 			DailyPnl dailyPnl = new DailyPnl(posDef, cal, valueDate);
@@ -109,13 +121,28 @@ class DailyPnlSQLTest {
 
 			DailyPnl loaded = DailyPnlSQL.getDailyPnlByPositionDefinitionCalendarAndValueDate(posDef, cal, valueDate);
 			assertNotNull(loaded);
-			assertEquals(new BigDecimal("1234.57"), loaded.getPnl().stripTrailingZeros().setScale(2));
+			assertEquals(0, new BigDecimal("1234.57").compareTo(loaded.getPnl()));
+		}
+	}
 
-			loaded.setPnl(new BigDecimal("2000.00"));
-			DailyPnlSQL.saveDailyPnl(loaded);
+	@Test
+	void testUpdateAndQueryDailyPnlsByDateRange() {
+		try (MockedStatic<PositionDefinitionSQL> mockedPosDefSql = mockStatic(PositionDefinitionSQL.class)) {
+			mockedPosDefSql.when(() -> PositionDefinitionSQL.getPositionDefinitionById(posDef.getId()))
+					.thenReturn(posDef);
 
-			Set<DailyPnl> pnls = DailyPnlSQL.getDailyPnlsByPositionDefinitionCalendarAndValueDate(posDefId, "PNLCAL",
-					valueDate.minusDays(1), valueDate.plusDays(1));
+			LocalDate valueDate = LocalDate.of(2026, 6, 15);
+			DailyPnl dailyPnl = new DailyPnl(posDef, cal, valueDate);
+			dailyPnl.setPnl(new BigDecimal("1234.57"));
+			dailyPnl.setRealizedPnl(new BigDecimal("1000.00"));
+			dailyPnl.setUnrealizedPnl(new BigDecimal("234.57"));
+			DailyPnlSQL.saveDailyPnl(dailyPnl);
+
+			dailyPnl.setPnl(new BigDecimal("2000.00"));
+			DailyPnlSQL.saveDailyPnl(dailyPnl);
+
+			Set<DailyPnl> pnls = DailyPnlSQL.getDailyPnlsByPositionDefinitionCalendarAndValueDate(posDef.getId(),
+					"PNLCAL", valueDate.minusDays(1), valueDate.plusDays(1));
 			assertNotNull(pnls);
 			assertEquals(1, pnls.size());
 			assertEquals(0, new BigDecimal("2000.00").compareTo(pnls.iterator().next().getPnl()));

@@ -30,6 +30,7 @@ import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.future.model.Future;
 import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
 import org.eclipse.tradista.ir.future.model.FutureTrade;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -64,8 +65,16 @@ class FutureTradeSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testFutureTradeCRUDAndQuery() throws Exception {
+	@BeforeEach
+	void cleanUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUTURE_TRADE",
+				"DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM FUTURE", "DELETE FROM PRODUCT", "DELETE FROM FUTURE_CONTRACT_SPECIFICATION",
+				"DELETE FROM DATE_RULE", "DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX",
+				"DELETE FROM EXCHANGE", "DELETE FROM CURRENCY");
+	}
+
+	private FutureTrade createAndSaveFutureTrade() throws Exception {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		CurrencySQL.saveCurrency(eur);
@@ -98,7 +107,7 @@ class FutureTradeSQLTest {
 		FutureContractSpecificationSQL.saveFutureContractSpecification(spec);
 
 		Future future = Future.builder("FEZ26", spec).maturityDate(LocalDate.of(2026, 12, 16)).build();
-		long futureId = FutureSQL.saveFuture(future);
+		FutureSQL.saveFuture(future);
 
 		LegalEntity po = new LegalEntity("PO");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
@@ -109,7 +118,7 @@ class FutureTradeSQLTest {
 		LegalEntitySQL.saveLegalEntity(cpty);
 
 		Book book = new Book("FUT_BOOK", po);
-		long bookId = BookSQL.saveBook(book);
+		BookSQL.saveBook(book);
 
 		FutureTrade trade = FutureTrade.builder().build();
 		trade.setBuySell(true);
@@ -122,23 +131,39 @@ class FutureTradeSQLTest {
 		trade.setCurrency(eur);
 		trade.setCounterparty(cpty);
 		trade.setBook(book);
+		FutureTradeSQL.saveFutureTrade(trade);
+		return trade;
+	}
 
-		long id = FutureTradeSQL.saveFutureTrade(trade);
-		assertTrue(id > 0);
+	@Test
+	void testSaveAndGetById() throws Exception {
+		FutureTrade trade = createAndSaveFutureTrade();
+		assertTrue(trade.getId() > 0);
 
-		FutureTrade loaded = FutureTradeSQL.getTradeById(id);
+		FutureTrade loaded = FutureTradeSQL.getTradeById(trade.getId());
 		assertNotNull(loaded);
 		assertEquals(0, new BigDecimal("10").compareTo(loaded.getQuantity()));
 		assertEquals("FEZ26", loaded.getProduct().getSymbol());
+	}
 
-		List<FutureTrade> beforeDate = FutureTradeSQL
-				.getFutureTradesBeforeTradeDateByFutureAndBookIds(LocalDate.of(2026, 3, 15), futureId, bookId);
+	@Test
+	void testGetFutureTradesBeforeTradeDateByFutureAndBookIds() throws Exception {
+		FutureTrade trade = createAndSaveFutureTrade();
+
+		List<FutureTrade> beforeDate = FutureTradeSQL.getFutureTradesBeforeTradeDateByFutureAndBookIds(
+				LocalDate.of(2026, 3, 15), trade.getProduct().getId(), trade.getBook().getId());
 		assertNotNull(beforeDate);
 		assertEquals(1, beforeDate.size());
+	}
 
+	@Test
+	void testUpdateFutureTrade() throws Exception {
+		FutureTrade trade = createAndSaveFutureTrade();
+		FutureTrade loaded = FutureTradeSQL.getTradeById(trade.getId());
 		loaded.setQuantity(new BigDecimal("25"));
 		FutureTradeSQL.saveFutureTrade(loaded);
-		assertEquals(0, new BigDecimal("25").compareTo(FutureTradeSQL.getTradeById(id).getQuantity()));
+
+		assertEquals(0, new BigDecimal("25").compareTo(FutureTradeSQL.getTradeById(trade.getId()).getQuantity()));
 	}
 
 }

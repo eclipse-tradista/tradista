@@ -22,6 +22,7 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.error.model.Error.Status;
@@ -31,6 +32,7 @@ import org.eclipse.tradista.core.transfer.model.CashTransfer;
 import org.eclipse.tradista.core.transfer.model.FixingError;
 import org.eclipse.tradista.core.transfer.model.Transfer;
 import org.eclipse.tradista.core.transfer.model.TransferPurpose;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -64,13 +66,63 @@ class FixingErrorSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FIXING_ERROR", "DELETE FROM ERROR",
+				"DELETE FROM TRANSFER", "DELETE FROM BOOK", "DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
+	}
+
 	@Test
-	void testSaveSolveGetAndDeleteFixingErrors() throws Exception {
+	void testSaveAndGetFixingErrors() throws Exception {
+		CashTransfer cashTransfer = createAndInsertCashTransfer();
+		FixingError err = createFixingError(cashTransfer);
+
+		assertTrue(FixingErrorSQL.saveFixingErrors(List.of(err)));
+		assertTrue(err.getId() > 0);
+
+		try (MockedStatic<TransferSQL> mockedTransferSql = mockStatic(TransferSQL.class)) {
+			mockedTransferSql.when(() -> TransferSQL.getTransferById(cashTransfer.getId())).thenReturn(cashTransfer);
+
+			List<FixingError> list = FixingErrorSQL.getFixingErrors(cashTransfer.getId(), Status.UNSOLVED, null, null,
+					null, null);
+			assertNotNull(list);
+			assertEquals(1, list.size());
+		}
+	}
+
+	@Test
+	void testSolveFixingError() throws Exception {
+		CashTransfer cashTransfer = createAndInsertCashTransfer();
+		FixingError err = createFixingError(cashTransfer);
+		FixingErrorSQL.saveFixingErrors(List.of(err));
+
+		FixingErrorSQL.solveFixingError(Set.of(cashTransfer.getId()), LocalDate.of(2026, 7, 2));
+
+		try (MockedStatic<TransferSQL> mockedTransferSql = mockStatic(TransferSQL.class)) {
+			mockedTransferSql.when(() -> TransferSQL.getTransferById(cashTransfer.getId())).thenReturn(cashTransfer);
+
+			List<FixingError> solved = FixingErrorSQL.getFixingErrors(cashTransfer.getId(), Status.SOLVED, null, null,
+					null, null);
+			assertNotNull(solved);
+			assertEquals(1, solved.size());
+		}
+	}
+
+	@Test
+	void testDeleteFixingErrors() throws Exception {
+		CashTransfer cashTransfer = createAndInsertCashTransfer();
+		FixingError err = createFixingError(cashTransfer);
+		FixingErrorSQL.saveFixingErrors(List.of(err));
+
+		FixingErrorSQL.deleteErrors(Set.of(err.getId()));
+		assertNull(FixingErrorSQL.getFixingErrors(cashTransfer.getId(), null, null, null, null, null));
+	}
+
+	private CashTransfer createAndInsertCashTransfer() throws Exception {
 		LegalEntity po = new LegalEntity("PO_FE");
 		po.setLongName("PO FixingError");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
-		po.setId(poId);
+		po.setId(LegalEntitySQL.saveLegalEntity(po));
 
 		Book book = new Book("BOOK_FE", po);
 		long bookId = BookSQL.saveBook(book);
@@ -105,36 +157,18 @@ class FixingErrorSQLTest {
 			}
 		}
 
-		CashTransfer cashTransfer = CashTransfer
+		return CashTransfer
 				.builder(book, null, TransferPurpose.FIXED_LEG_INTEREST_PAYMENT, LocalDate.of(2026, 7, 1), ccy)
 				.id(transferId).build();
+	}
 
+	private FixingError createFixingError(CashTransfer cashTransfer) {
 		FixingError err = new FixingError();
 		err.setCashTransfer(cashTransfer);
 		err.setErrorDate(LocalDateTime.now());
 		err.setErrorMessage("Missing fixing");
 		err.setStatus(Status.UNSOLVED);
-
-		assertTrue(FixingErrorSQL.saveFixingErrors(List.of(err)));
-		assertTrue(err.getId() > 0);
-
-		try (MockedStatic<TransferSQL> mockedTransferSql = mockStatic(TransferSQL.class)) {
-			mockedTransferSql.when(() -> TransferSQL.getTransferById(transferId)).thenReturn(cashTransfer);
-
-			List<FixingError> list = FixingErrorSQL.getFixingErrors(transferId, Status.UNSOLVED, null, null, null,
-					null);
-			assertNotNull(list);
-			assertEquals(1, list.size());
-
-			FixingErrorSQL.solveFixingError(Set.of(transferId), LocalDate.of(2026, 7, 2));
-			List<FixingError> solved = FixingErrorSQL.getFixingErrors(transferId, Status.SOLVED, null, null, null,
-					null);
-			assertNotNull(solved);
-			assertEquals(1, solved.size());
-
-			FixingErrorSQL.deleteErrors(Set.of(err.getId()));
-			assertNull(FixingErrorSQL.getFixingErrors(transferId, null, null, null, null, null));
-		}
+		return err;
 	}
 
 }

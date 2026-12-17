@@ -33,6 +33,7 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
 import org.eclipse.tradista.core.pricing.service.PricerBusinessDelegate;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -94,8 +95,24 @@ class AssetManagerAgentSQLTest {
 		pricingParameter.setId(1L);
 	}
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM ASSET_MANAGER_AGENT",
+				"DELETE FROM AGENT", "DELETE FROM MANDATE_PRODUCT_TYPE_ALLOCATION",
+				"DELETE FROM MANDATE_CURRENCY_ALLOCATION", "DELETE FROM MANDATE");
+	}
+
+	private static Mandate createAndSaveMandate(String name) {
+		Instant now = Instant.now();
+		Mandate mandate = Mandate.builder(name).acceptedRiskLevel(RiskLevel.LOW).creationTime(now).lastUpdateTime(now)
+				.startDate(LocalDate.of(2026, 1, 1)).endDate(LocalDate.of(2026, 12, 31))
+				.initialCashAmount(new BigDecimal("500000.00")).initialCashCurrency(eur).book(book).build();
+		MandateSQL.saveMandate(mandate);
+		return mandate;
+	}
+
 	@Test
-	void testAssetManagerAgentCRUD() throws Exception {
+	void testSaveAndGetAssetManagerAgentByName() {
 		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
 				CurrencyBusinessDelegate.class,
 				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
@@ -105,11 +122,7 @@ class AssetManagerAgentSQLTest {
 						PricerBusinessDelegate.class,
 						(mock, ctx) -> when(mock.getPricingParameterById(anyLong())).thenReturn(pricingParameter))) {
 
-			Instant now = Instant.now();
-			Mandate mandate = Mandate.builder("MandateAMA").acceptedRiskLevel(RiskLevel.LOW).creationTime(now)
-					.lastUpdateTime(now).startDate(LocalDate.of(2026, 1, 1)).endDate(LocalDate.of(2026, 12, 31))
-					.initialCashAmount(new BigDecimal("500000.00")).initialCashCurrency(eur).book(book).build();
-			MandateSQL.saveMandate(mandate);
+			Mandate mandate = createAndSaveMandate("MandateAMA");
 
 			AssetManagerAgent agent = new AssetManagerAgent("AMA_One");
 			agent.setOnlyInformative(false);
@@ -125,15 +138,67 @@ class AssetManagerAgentSQLTest {
 			assertEquals(id, loaded.getId());
 			assertEquals("MandateAMA", loaded.getMandate().getName());
 			assertEquals(1L, loaded.getPricingParameter().getId());
-
 			assertNull(AssetManagerAgentSQL.getAssetManagerAgentByName("NonExistent"));
+		}
+	}
+
+	@Test
+	void testGetAllStartedAssetManagerAgents() {
+		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
+				CurrencyBusinessDelegate.class,
+				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
+				MockedConstruction<BookBusinessDelegate> mockedBookBd = mockConstruction(BookBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getBookById(anyLong())).thenReturn(book));
+				MockedConstruction<PricerBusinessDelegate> mockedPricerBd = mockConstruction(
+						PricerBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getPricingParameterById(anyLong())).thenReturn(pricingParameter))) {
+
+			assertNull(AssetManagerAgentSQL.getAllStartedAssetManagerAgents());
+
+			Mandate mandate1 = createAndSaveMandate("MandateStarted");
+			AssetManagerAgent startedAgent = new AssetManagerAgent("AMA_Started");
+			startedAgent.setStarted(true);
+			startedAgent.setMandate(mandate1);
+			startedAgent.setPricingParameter(pricingParameter);
+			AssetManagerAgentSQL.saveAssetManagerAgent(startedAgent);
+
+			Mandate mandate2 = createAndSaveMandate("MandateStopped");
+			AssetManagerAgent stoppedAgent = new AssetManagerAgent("AMA_Stopped");
+			stoppedAgent.setStarted(false);
+			stoppedAgent.setMandate(mandate2);
+			stoppedAgent.setPricingParameter(pricingParameter);
+			AssetManagerAgentSQL.saveAssetManagerAgent(stoppedAgent);
 
 			Set<AssetManagerAgent> started = AssetManagerAgentSQL.getAllStartedAssetManagerAgents();
 			assertNotNull(started);
 			assertEquals(1, started.size());
+			assertEquals("AMA_Started", started.iterator().next().getName());
+		}
+	}
 
+	@Test
+	void testUpdateAssetManagerAgent() {
+		try (MockedConstruction<CurrencyBusinessDelegate> mockedCurrencyBd = mockConstruction(
+				CurrencyBusinessDelegate.class,
+				(mock, ctx) -> when(mock.getCurrencyByIsoCode(anyString())).thenReturn(eur));
+				MockedConstruction<BookBusinessDelegate> mockedBookBd = mockConstruction(BookBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getBookById(anyLong())).thenReturn(book));
+				MockedConstruction<PricerBusinessDelegate> mockedPricerBd = mockConstruction(
+						PricerBusinessDelegate.class,
+						(mock, ctx) -> when(mock.getPricingParameterById(anyLong())).thenReturn(pricingParameter))) {
+
+			Mandate mandate = createAndSaveMandate("MandateUpdate");
+
+			AssetManagerAgent agent = new AssetManagerAgent("AMA_Update");
+			agent.setStarted(true);
+			agent.setMandate(mandate);
+			agent.setPricingParameter(pricingParameter);
+			AssetManagerAgentSQL.saveAssetManagerAgent(agent);
+
+			AssetManagerAgent loaded = AssetManagerAgentSQL.getAssetManagerAgentByName("AMA_Update");
 			loaded.setStarted(false);
 			AssetManagerAgentSQL.saveAssetManagerAgent(loaded);
+
 			assertNull(AssetManagerAgentSQL.getAllStartedAssetManagerAgents());
 		}
 	}

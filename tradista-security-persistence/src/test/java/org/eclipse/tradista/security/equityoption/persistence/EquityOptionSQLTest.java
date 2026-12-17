@@ -13,6 +13,7 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daterule.model.DateRule;
@@ -27,6 +28,7 @@ import org.eclipse.tradista.security.equity.model.Equity;
 import org.eclipse.tradista.security.equity.persistence.EquitySQL;
 import org.eclipse.tradista.security.equityoption.model.EquityOption;
 import org.eclipse.tradista.security.equityoption.model.EquityOptionContractSpecification;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,8 +62,17 @@ class EquityOptionSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testEquityOptionCRUDAndQueries() throws Exception {
+	private Equity equity;
+	private EquityOptionContractSpecification spec;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM EQUITY_OPTION",
+				"DELETE FROM EQUITY_OPTION_CONTRACT_SPECIFICATION", "DELETE FROM MONTH",
+				"DELETE FROM DATE_RULE_SUB_DATE_RULE", "DELETE FROM DATE_RULE_CALENDAR", "DELETE FROM DATE_RULE",
+				"DELETE FROM EQUITY", "DELETE FROM SECURITY", "DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY",
+				"DELETE FROM EXCHANGE", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY",
+				"DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("EO_CAL");
 		cal.setName("EO Calendar");
 		CalendarSQL.saveCalendar(cal);
@@ -81,7 +92,7 @@ class EquityOptionSQLTest {
 		issuer.setRole(LegalEntity.Role.COUNTERPARTY);
 		LegalEntitySQL.saveLegalEntity(issuer);
 
-		Equity equity = Equity.builder(exchange, "FR0000120271").build();
+		equity = Equity.builder(exchange, "FR0000120271").build();
 		equity.setIssuer(issuer);
 		equity.setCurrency(eur);
 		equity.setIssueDate(LocalDate.of(2020, 1, 1));
@@ -98,7 +109,7 @@ class EquityOptionSQLTest {
 		dr.setPosition("3rd");
 		DateRuleSQL.saveDateRule(dr);
 
-		EquityOptionContractSpecification spec = new EquityOptionContractSpecification("PAR_SPEC");
+		spec = new EquityOptionContractSpecification("PAR_SPEC");
 		spec.setStyle(VanillaOptionTrade.Style.EUROPEAN);
 		spec.setQuantity(new BigDecimal("100"));
 		spec.setSettlementType(OptionTrade.SettlementType.CASH);
@@ -108,27 +119,46 @@ class EquityOptionSQLTest {
 		spec.setPremiumCurrency(eur);
 		spec.setExchange(exchange);
 		EquityOptionContractSpecificationSQL.saveEquityOptionContractSpecification(spec);
+	}
 
-		LocalDate maturity = LocalDate.of(2027, 6, 18);
-		EquityOption option = EquityOption
-				.builder("EO_CALL_60", OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, spec)
+	private EquityOption createSampleOption(String code, LocalDate maturity) {
+		return EquityOption.builder(code, OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, spec)
 				.underlying(equity).build();
+	}
 
-		long id = EquityOptionSQL.saveEquityOption(option);
+	@Test
+	void testSaveAndGetById() {
+		long id = EquityOptionSQL.saveEquityOption(createSampleOption("EO_CALL_60", LocalDate.of(2027, 6, 18)));
 		assertTrue(id > 0);
 
 		EquityOption loaded = EquityOptionSQL.getEquityOptionById(id);
 		assertNotNull(loaded);
 		assertEquals("EO_CALL_60", loaded.getCode());
 		assertEquals(OptionTrade.Type.CALL, loaded.getType());
+	}
+
+	@Test
+	void testGetAllAndByCode() {
+		EquityOptionSQL.saveEquityOption(createSampleOption("EO_CALL_61", LocalDate.of(2027, 6, 18)));
 
 		Set<EquityOption> all = EquityOptionSQL.getAllEquityOptions();
 		assertNotNull(all);
 		assertEquals(1, all.size());
 
-		assertNotNull(EquityOptionSQL.getEquityOptionsByCode("EO_CALL_60"));
-		assertNotNull(EquityOptionSQL.getEquityOptionByCodeTypeStrikeMaturityDateAndContractSpecificationName(
-				"EO_CALL_60", OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, "PAR_SPEC"));
+		Set<EquityOption> byCode = EquityOptionSQL.getEquityOptionsByCode("EO_CALL_61");
+		assertNotNull(byCode);
+		assertEquals(1, byCode.size());
+	}
+
+	@Test
+	void testGetByCodeTypeStrikeMaturityAndSpec() {
+		LocalDate maturity = LocalDate.of(2027, 6, 18);
+		EquityOptionSQL.saveEquityOption(createSampleOption("EO_CALL_62", maturity));
+
+		EquityOption found = EquityOptionSQL.getEquityOptionByCodeTypeStrikeMaturityDateAndContractSpecificationName(
+				"EO_CALL_62", OptionTrade.Type.CALL, new BigDecimal("60.00"), maturity, "PAR_SPEC");
+		assertNotNull(found);
+		assertEquals("EO_CALL_62", found.getCode());
 	}
 
 }

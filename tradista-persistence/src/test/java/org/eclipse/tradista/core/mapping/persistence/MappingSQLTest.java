@@ -7,10 +7,12 @@ import static org.mockito.Mockito.mockStatic;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.mapping.model.InterfaceMappingSet;
 import org.eclipse.tradista.core.mapping.model.MappingType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -42,13 +44,20 @@ class MappingSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testMappingCRUDAndLookup() {
-		LegalEntity po = new LegalEntity("PO_MAP");
+	private LegalEntity po;
+
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MAPPING",
+				"DELETE FROM INTERFACE_MAPPING_SET", "DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_MAP");
 		po.setLongName("PO Map");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
-		long poId = LegalEntitySQL.saveLegalEntity(po);
+		LegalEntitySQL.saveLegalEntity(po);
+	}
 
+	@Test
+	void testSaveAndGetMappingAndOriginalValues() {
 		InterfaceMappingSet ims = new InterfaceMappingSet("SWIFT", MappingType.LegalEntity,
 				InterfaceMappingSet.Direction.INCOMING, po);
 		ims.addMapping("BIC_BNP", "BNP");
@@ -56,19 +65,27 @@ class MappingSQLTest {
 		assertTrue(id > 0);
 
 		assertEquals("BNP", MappingSQL.getMappingValue("SWIFT", MappingType.LegalEntity,
-				InterfaceMappingSet.Direction.INCOMING, "BIC_BNP", poId));
+				InterfaceMappingSet.Direction.INCOMING, "BIC_BNP", po.getId()));
 		assertEquals("BIC_BNP", MappingSQL.getOriginalValue("SWIFT", MappingType.LegalEntity,
-				InterfaceMappingSet.Direction.INCOMING, "BNP", poId));
+				InterfaceMappingSet.Direction.INCOMING, "BNP", po.getId()));
+	}
+
+	@Test
+	void testGetAndUpdateInterfaceMappingSet() {
+		InterfaceMappingSet ims = new InterfaceMappingSet("SWIFT", MappingType.LegalEntity,
+				InterfaceMappingSet.Direction.INCOMING, po);
+		ims.addMapping("BIC_BNP", "BNP");
+		MappingSQL.saveInterfaceMappingSet(ims);
 
 		InterfaceMappingSet loaded = MappingSQL.getInterfaceMappingSet("SWIFT", MappingType.LegalEntity,
-				InterfaceMappingSet.Direction.INCOMING, poId);
+				InterfaceMappingSet.Direction.INCOMING, po.getId());
 		assertNotNull(loaded);
 		assertEquals(1, loaded.getMappings().size());
 
-		ims.addMapping("BIC_SOC", "SG");
-		MappingSQL.saveInterfaceMappingSet(ims);
+		loaded.addMapping("BIC_SOC", "SG");
+		MappingSQL.saveInterfaceMappingSet(loaded);
 		assertEquals("SG", MappingSQL.getMappingValue("SWIFT", MappingType.LegalEntity,
-				InterfaceMappingSet.Direction.INCOMING, "BIC_SOC", poId));
+				InterfaceMappingSet.Direction.INCOMING, "BIC_SOC", po.getId()));
 	}
 
 }

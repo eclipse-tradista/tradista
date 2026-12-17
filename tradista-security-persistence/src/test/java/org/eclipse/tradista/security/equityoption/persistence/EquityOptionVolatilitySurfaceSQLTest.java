@@ -13,12 +13,14 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.model.SurfacePoint;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.security.equityoption.model.EquityOptionVolatilitySurface;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,17 +53,27 @@ class EquityOptionVolatilitySurfaceSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testVolatilitySurfaceCRUDAndPoints() {
-		LegalEntity po = new LegalEntity("PO_VS");
+	private LegalEntity po;
+	private QuoteSet qs;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_STRIKE",
+				"DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
+				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET",
+				"DELETE FROM LEGAL_ENTITY");
+		po = new LegalEntity("PO_VS");
 		po.setLongName("Processing Org VS");
 		po.setRole(LegalEntity.Role.PROCESSING_ORG);
 		LegalEntitySQL.saveLegalEntity(po);
 
-		QuoteSet qs = new QuoteSet("QS_VS", po);
+		qs = new QuoteSet("QS_VS", po);
 		QuoteSetSQL.saveQuoteSet(qs);
+	}
 
-		EquityOptionVolatilitySurface surface = new EquityOptionVolatilitySurface("EO_VS_1", po);
+	private EquityOptionVolatilitySurface createSampleSurface(String name) {
+		EquityOptionVolatilitySurface surface = new EquityOptionVolatilitySurface(name, po);
 		surface.setAlgorithm("Linear");
 		surface.setInterpolator("Linear");
 		surface.setInstance("CLOSE");
@@ -69,8 +81,12 @@ class EquityOptionVolatilitySurfaceSQLTest {
 		surface.setQuoteSet(qs);
 		surface.setStrikes(List.of(new BigDecimal("50.00"), new BigDecimal("60.00")));
 		surface.setPoints(List.of(new SurfacePoint<>(30, new BigDecimal("50.00"), new BigDecimal("0.22"))));
+		return surface;
+	}
 
-		long id = EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(surface);
+	@Test
+	void testSaveAndGetByIdAndName() {
+		long id = EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(createSampleSurface("EO_VS_1"));
 		assertTrue(id > 0);
 
 		EquityOptionVolatilitySurface loaded = EquityOptionVolatilitySurfaceSQL
@@ -81,19 +97,35 @@ class EquityOptionVolatilitySurfaceSQLTest {
 		assertEquals(1, loaded.getPoints().size());
 
 		assertNotNull(EquityOptionVolatilitySurfaceSQL.getEquityOptionVolatilitySurfaceByName("EO_VS_1"));
+	}
+
+	@Test
+	void testGetAll() {
+		EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(createSampleSurface("EO_VS_ALL"));
+
 		Set<EquityOptionVolatilitySurface> all = EquityOptionVolatilitySurfaceSQL
 				.getAllEquityOptionVolatilitySurfaces();
 		assertNotNull(all);
 		assertEquals(1, all.size());
+	}
+
+	@Test
+	void testSavePointsAndGetVolatility() {
+		long id = EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(createSampleSurface("EO_VS_PTS"));
 
 		assertTrue(EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurfacePoints(id,
 				List.of(new SurfacePoint<>(60L, new BigDecimal("60.00"), new BigDecimal("0.25"))), 60L,
 				new BigDecimal("60.00")));
 
-		BigDecimal vol = EquityOptionVolatilitySurfaceSQL.getVolatilityBySurfaceNameOptionExpiryAndStrike("EO_VS_1",
+		BigDecimal vol = EquityOptionVolatilitySurfaceSQL.getVolatilityBySurfaceNameOptionExpiryAndStrike("EO_VS_PTS",
 				60L, 60.00);
 		assertNotNull(vol);
 		assertEquals(0, new BigDecimal("0.25").compareTo(vol));
+	}
+
+	@Test
+	void testDelete() {
+		long id = EquityOptionVolatilitySurfaceSQL.saveEquityOptionVolatilitySurface(createSampleSurface("EO_VS_DEL"));
 
 		assertTrue(EquityOptionVolatilitySurfaceSQL.deleteEquityOptionVolatilitySurface(id));
 		assertNull(EquityOptionVolatilitySurfaceSQL.getEquityOptionVolatilitySurfaceById(id));

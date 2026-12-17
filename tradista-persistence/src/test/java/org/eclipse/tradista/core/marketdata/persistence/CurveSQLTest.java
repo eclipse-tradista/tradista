@@ -15,8 +15,10 @@ import java.time.LocalDate;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.marketdata.model.Quote;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -48,15 +50,16 @@ class CurveSQLTest {
 				return mocked;
 			});
 
-	@Test
-	void testCurvePreparedStatements() throws Exception {
-		Quote quote = new Quote("EUR.3M", QuoteType.INTEREST_RATE);
-		long quoteId = QuoteSQL.saveQuote(quote);
+	@BeforeEach
+	void clearData() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT",
+				"DELETE FROM CURVE", "DELETE FROM QUOTE");
+	}
 
-		long curveId;
+	private long insertCurve(String name) throws Exception {
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement insertCurve = CurveSQL.getInsertCurvePreparedStatement(con)) {
-			insertCurve.setString(1, "EUR_CURVE");
+			insertCurve.setString(1, name);
 			insertCurve.setString(2, "Bootstrap");
 			insertCurve.setString(3, "Linear");
 			insertCurve.setString(4, "CLOSE");
@@ -66,14 +69,17 @@ class CurveSQLTest {
 			insertCurve.executeUpdate();
 			try (ResultSet rs = insertCurve.getGeneratedKeys()) {
 				assertTrue(rs.next());
-				curveId = rs.getLong(1);
+				return rs.getLong(1);
 			}
 		}
+	}
+
+	@Test
+	void testInsertAndUpdateCurvePreparedStatements() throws Exception {
+		long curveId = insertCurve("EUR_CURVE");
 
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement updateCurve = CurveSQL.getUpdateCurvePreparedStatement(con);
-				PreparedStatement insertPoint = CurveSQL.getInsertCurvePointPreparedStatement(con);
-				PreparedStatement insertQuote = CurveSQL.getInsertCurveQuotePreparedStatement(con)) {
+				PreparedStatement updateCurve = CurveSQL.getUpdateCurvePreparedStatement(con)) {
 			updateCurve.setString(1, "EUR_CURVE_V2");
 			updateCurve.setString(2, "Bootstrap");
 			updateCurve.setString(3, "Cubic");
@@ -83,7 +89,18 @@ class CurveSQLTest {
 			updateCurve.setNull(7, Types.BIGINT);
 			updateCurve.setLong(8, curveId);
 			assertEquals(1, updateCurve.executeUpdate());
+		}
+	}
 
+	@Test
+	void testCurvePointAndQuotePreparedStatements() throws Exception {
+		Quote quote = new Quote("EUR.3M", QuoteType.INTEREST_RATE);
+		long quoteId = QuoteSQL.saveQuote(quote);
+		long curveId = insertCurve("EUR_CURVE");
+
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement insertPoint = CurveSQL.getInsertCurvePointPreparedStatement(con);
+				PreparedStatement insertQuote = CurveSQL.getInsertCurveQuotePreparedStatement(con)) {
 			insertPoint.setLong(1, curveId);
 			insertPoint.setDate(2, Date.valueOf(LocalDate.of(2026, 9, 15)));
 			insertPoint.setBigDecimal(3, new BigDecimal("0.025"));

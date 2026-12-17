@@ -12,11 +12,13 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.error.model.Error.Status;
 import org.eclipse.tradista.core.message.model.ImportError;
 import org.eclipse.tradista.core.message.model.ImportError.ImportErrorType;
 import org.eclipse.tradista.core.message.model.IncomingMessage;
 import org.eclipse.tradista.core.workflow.persistence.StatusSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,37 +53,65 @@ class ImportErrorSQLTest {
 				return mocked;
 			});
 
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IMPORT_ERROR", "DELETE FROM ERROR",
+				"DELETE FROM MESSAGE");
+	}
+
 	@Test
-	void testSaveAndGetImportErrors() {
+	void testSaveAndGetImportError() {
+		IncomingMessage msg = createIncomingMessage();
+		ImportError error = createImportError(msg);
+
+		long errorId = ImportErrorSQL.saveImportError(error);
+		assertTrue(errorId > 0);
+
+		ImportError fetched = ImportErrorSQL.getImportError(msg.getId(), ImportErrorType.MAPPING);
+		assertNotNull(fetched);
+		assertEquals("Mapping failed", fetched.getErrorMessage());
+		assertEquals(Status.UNSOLVED, fetched.getStatus());
+	}
+
+	@Test
+	void testGetImportErrorsWithFilters() {
+		IncomingMessage msg = createIncomingMessage();
+		ImportErrorSQL.saveImportError(createImportError(msg));
+
+		List<ImportError> list = ImportErrorSQL.getImportErrors(Set.of("SWIFT"), Set.of("SWIFT_IN"), msg.getId(),
+				Status.UNSOLVED, ImportErrorType.MAPPING, null, null, null, null);
+		assertNotNull(list);
+		assertEquals(1, list.size());
+	}
+
+	@Test
+	void testUpdateImportError() {
+		IncomingMessage msg = createIncomingMessage();
+		ImportError error = createImportError(msg);
+		ImportErrorSQL.saveImportError(error);
+
+		error.setStatus(Status.SOLVED);
+		error.setSolvingDate(LocalDateTime.now());
+		ImportErrorSQL.saveImportError(error);
+		assertEquals(Status.SOLVED, ImportErrorSQL.getImportError(msg.getId(), ImportErrorType.MAPPING).getStatus());
+	}
+
+	private IncomingMessage createIncomingMessage() {
 		Instant now = Instant.now();
 		IncomingMessage msg = IncomingMessage.builder().type("SWIFT").interfaceName("SWIFT_IN").content("<xml/>")
 				.status(StatusSQL.getStatusById(1L)).creationTime(now).lastUpdateTime(now).build();
-		long msgId = MessageSQL.saveMessage(msg);
+		MessageSQL.saveMessage(msg);
+		return msg;
+	}
 
+	private ImportError createImportError(IncomingMessage msg) {
 		ImportError error = new ImportError();
 		error.setMessage(msg);
 		error.setImportErrorType(ImportErrorType.MAPPING);
 		error.setErrorMessage("Mapping failed");
 		error.setStatus(Status.UNSOLVED);
 		error.setErrorDate(LocalDateTime.now());
-
-		long errorId = ImportErrorSQL.saveImportError(error);
-		assertTrue(errorId > 0);
-
-		ImportError fetched = ImportErrorSQL.getImportError(msgId, ImportErrorType.MAPPING);
-		assertNotNull(fetched);
-		assertEquals("Mapping failed", fetched.getErrorMessage());
-		assertEquals(Status.UNSOLVED, fetched.getStatus());
-
-		List<ImportError> list = ImportErrorSQL.getImportErrors(Set.of("SWIFT"), Set.of("SWIFT_IN"), msgId,
-				Status.UNSOLVED, ImportErrorType.MAPPING, null, null, null, null);
-		assertNotNull(list);
-		assertEquals(1, list.size());
-
-		error.setStatus(Status.SOLVED);
-		error.setSolvingDate(LocalDateTime.now());
-		ImportErrorSQL.saveImportError(error);
-		assertEquals(Status.SOLVED, ImportErrorSQL.getImportError(msgId, ImportErrorType.MAPPING).getStatus());
+		return error;
 	}
 
 }

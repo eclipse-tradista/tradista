@@ -14,12 +14,14 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.fx.model.FXTrade;
 import org.eclipse.tradista.fx.fx.service.FXTradeBusinessDelegate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -59,8 +61,13 @@ class FXTradeSQLTest {
 				};
 			});
 
-	@Test
-	void testSaveGetAndUpdateFXTrade() {
+	@BeforeEach
+	void cleanTables() throws Exception {
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FXSPOT_TRADE", "DELETE FROM TRADE",
+				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
+	}
+
+	private FXTrade createSampleTrade() {
 		Currency eur = new Currency("EUR");
 		eur.setName("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
@@ -82,11 +89,14 @@ class FXTradeSQLTest {
 		Book book = new Book("BOOK_FX", po);
 		book.setId(BookSQL.saveBook(book));
 
-		FXTrade trade = FXTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
+		return FXTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 5, 1))
 				.settlementDate(LocalDate.of(2026, 5, 3)).currencyOne(eur).amountOne(new BigDecimal("100000"))
 				.currency(usd).amount(new BigDecimal("110000")).counterparty(cpty).book(book).build();
+	}
 
-		long id = FXTradeSQL.saveFXTrade(trade);
+	@Test
+	void testSaveAndGetFXTradeById() {
+		long id = FXTradeSQL.saveFXTrade(createSampleTrade());
 		assertTrue(id > 0);
 
 		FXTrade loaded = FXTradeSQL.getTradeById(id, false);
@@ -94,10 +104,20 @@ class FXTradeSQLTest {
 		assertEquals("EUR", loaded.getCurrencyOne().getIsoCode());
 		assertEquals("USD", loaded.getCurrency().getIsoCode());
 		assertEquals(0, new BigDecimal("100000").compareTo(loaded.getAmountOne()));
+	}
 
+	@Test
+	void testUpdateFXTrade() {
+		long id = FXTradeSQL.saveFXTrade(createSampleTrade());
+		FXTrade loaded = FXTradeSQL.getTradeById(id, false);
 		loaded.setAmountOne(new BigDecimal("120000"));
 		FXTradeSQL.saveFXTrade(loaded);
+
 		assertEquals(0, new BigDecimal("120000").compareTo(FXTradeSQL.getTradeById(id, false).getAmountOne()));
+	}
+
+	@Test
+	void testGetFXTradeByIdNotFound() {
 		assertNull(FXTradeSQL.getTradeById(-1L, false));
 	}
 
