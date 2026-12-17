@@ -375,7 +375,9 @@ public class TradeSQL {
 	@Deprecated(forRemoval = true, since = "3.4.0")
 	public static List<Trade<? extends Product>> getTradesByDates(LocalDate minCreationDate, LocalDate maxCreationDate,
 			LocalDate minTradeDate, LocalDate maxTradeDate) {
-		return new ArrayList<>(getTradesSetByDates(minCreationDate, maxCreationDate, minTradeDate, maxTradeDate));
+		Set<Trade<? extends Product>> trades = getTradesSetByDates(minCreationDate, maxCreationDate, minTradeDate,
+				maxTradeDate);
+		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
 	}
 
 	public static Set<Trade<? extends Product>> getTradesSetByDates(LocalDate minCreationDate,

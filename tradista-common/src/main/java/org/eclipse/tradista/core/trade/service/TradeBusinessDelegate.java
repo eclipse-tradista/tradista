@@ -60,7 +60,9 @@ public class TradeBusinessDelegate {
 	@Deprecated(forRemoval = true, since = "3.4.0")
 	public List<Trade<? extends Product>> getTradesByDates(LocalDate startCreationDate, LocalDate endCreationDate,
 			LocalDate startTradeDate, LocalDate endTradeDate) throws TradistaBusinessException {
-		return new ArrayList<>(getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate));
+		Set<Trade<? extends Product>> trades = getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate,
+				endTradeDate);
+		return trades == null ? new ArrayList<>() : new ArrayList<>(trades);
 	}
 
 	public Set<Trade<? extends Product>> getTradesSetByDates(LocalDate startCreationDate, LocalDate endCreationDate,
