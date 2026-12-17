@@ -1,6 +1,7 @@
 package org.eclipse.tradista.core.trade.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -64,7 +65,8 @@ public class TradeServiceBean implements TradeService {
 	@Deprecated(forRemoval = true, since = "3.4.0")
 	@Override
 	public List<Trade<? extends Product>> getTradesByCreationDate(LocalDate creationDate) {
-		return TradeSQL.getTradesByCreationDate(creationDate);
+		Set<Trade<? extends Product>> trades = getTradesSetByCreationDate(creationDate);
+		return trades == null ? null : new ArrayList<>(trades);
 	}
 
 	@Override
@@ -82,7 +84,7 @@ public class TradeServiceBean implements TradeService {
 	@Override
 	public List<Trade<? extends Product>> getTradesByDates(LocalDate startCreationDate, LocalDate endCreationDate,
 			LocalDate startTradeDate, LocalDate endTradeDate) {
-		return TradeSQL.getTradesByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate);
+		return new ArrayList<>(getTradesSetByDates(startCreationDate, endCreationDate, startTradeDate, endTradeDate));
 	}
 
 	@Override
@@ -113,7 +115,7 @@ public class TradeServiceBean implements TradeService {
 	@Deprecated(forRemoval = true, since = "3.4.0")
 	@Override
 	public List<Trade<? extends Product>> getAllTrades() {
-		return TradeSQL.getAllTrades();
+		return new ArrayList<>(getAllTradesSet());
 	}
 
 	@Override
