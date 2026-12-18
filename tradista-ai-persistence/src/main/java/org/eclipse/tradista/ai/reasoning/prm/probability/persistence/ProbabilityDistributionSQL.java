@@ -1,5 +1,7 @@
 package org.eclipse.tradista.ai.reasoning.prm.probability.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,10 +9,13 @@ import java.sql.SQLException;
 
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ComplexProbabilityDistribution;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ContinuousProbabilityDistribution;
-import org.eclipse.tradista.ai.reasoning.prm.probability.model.NormalProbabilityDistribution;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityDistribution;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Join;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -30,8 +35,28 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class ProbabilityDistributionSQL {
 
-	public static long saveProbabilityDistribution(ProbabilityDistribution probabilityDistribution) {
+	public static final Field ID_FIELD = new Field(ID);
 
+	public static final Table PROBABILITY_DISTRIBUTION_TABLE = new Table("PROBABILITY_DISTRIBUTION",
+			new Field[] { ID_FIELD });
+
+	public static final Field CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD = new Field(
+			"CONTINUOUS_PROBABILITY_DISTRIBUTION_ID");
+
+	public static final Table CONTINUOUS_PROBABILITY_DISTRIBUTION_TABLE = new Table(
+			"CONTINUOUS_PROBABILITY_DISTRIBUTION", new Field[] { CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD });
+
+	private static final Join PD_COMPLEX_JOIN = Join.leftOuterEq(
+			ComplexProbabilityDistributionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_TABLE, ID_FIELD,
+			ComplexProbabilityDistributionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD);
+
+	private static final Join PD_CONTINUOUS_JOIN = Join.leftOuterEq(CONTINUOUS_PROBABILITY_DISTRIBUTION_TABLE, ID_FIELD,
+			CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD);
+
+	private static final Field[] SELECT_FIELDS = { ID_FIELD,
+			ComplexProbabilityDistributionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD };
+
+	public static long saveProbabilityDistribution(ProbabilityDistribution probabilityDistribution) {
 		long probabilityDistributionId;
 		if (probabilityDistribution instanceof ComplexProbabilityDistribution) {
 			probabilityDistributionId = ComplexProbabilityDistributionSQL
@@ -46,8 +71,7 @@ public class ProbabilityDistributionSQL {
 	}
 
 	public static boolean deleteProbabilityDistribution(ProbabilityDistribution probabilityDistribution) {
-
-		boolean bDeleted = false;
+		boolean bDeleted;
 		if (probabilityDistribution instanceof ComplexProbabilityDistribution) {
 			bDeleted = ComplexProbabilityDistributionSQL
 					.deleteComplexProbabilityDistribution((ComplexProbabilityDistribution) probabilityDistribution);
@@ -62,30 +86,27 @@ public class ProbabilityDistributionSQL {
 
 	public static ProbabilityDistribution getProbabilityDistributionById(long id) {
 		ProbabilityDistribution probabilityDistribution = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(SELECT_FIELDS, PROBABILITY_DISTRIBUTION_TABLE, PD_COMPLEX_JOIN));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
+
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetProbabilityDistributionById = con.prepareStatement(
-						"SELECT * FROM PROBABILITY_DISTRIBUTION WHERE ID = ? LEFT OUTER JOIN COMPLEX_PROBABILITY_DISTRIBUTION ON COMPLEX_PROBABILITY_DISTRIBUTION_ID = ID LEFT OUTER JOIN CONTINUOUS_PROBABILITY_DISTRIBUTION ON CONTINUOUS_PROBABILITY_DISTRIBUTION_ID = ID")) {
+				PreparedStatement stmtGetProbabilityDistributionById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetProbabilityDistributionById.setLong(1, id);
 			try (ResultSet results = stmtGetProbabilityDistributionById.executeQuery()) {
-
 				while (results.next()) {
-					if (results.getLong("complex_probability_distribution_id") != 0) {
-						probabilityDistribution = new ComplexProbabilityDistribution();
+					long complexId = results.getLong(
+							ComplexProbabilityDistributionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD.getName());
+					if (complexId != 0) {
 						probabilityDistribution = ComplexProbabilityDistributionSQL
-								.getComplexProbabilityDistributionById(
-										results.getLong("complex_probability_distribution_id"));
+								.getComplexProbabilityDistributionById(complexId);
 					} else {
-						probabilityDistribution = new NormalProbabilityDistribution();
 						probabilityDistribution = NormalProbabilityDistributionSQL
-								.getNormalProbabilityDistributionById(results.getLong("id"));
+								.getNormalProbabilityDistributionById(results.getLong(ID_FIELD.getName()));
 					}
-
 				}
 			}
-
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return probabilityDistribution;

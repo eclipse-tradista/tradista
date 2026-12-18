@@ -1,15 +1,21 @@
 package org.eclipse.tradista.ai.reasoning.prm.probability.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import org.eclipse.tradista.ai.reasoning.prm.persistence.FunctionCallSQL;
+import org.eclipse.tradista.ai.reasoning.prm.persistence.FunctionSQL;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityLaw;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Join;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -29,29 +35,42 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class ProbabilityLawSQL {
 
+	public static final Field ID_FIELD = new Field(ID);
+
+	public static final Field FUNCTION_CALL_ID_FIELD = new Field("FUNCTION_CALL_ID");
+
+	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = new Field("PROBABILITY_DISTRIBUTION_ID");
+
+	private static final Field[] FIELDS = { ID_FIELD, FUNCTION_CALL_ID_FIELD, PROBABILITY_DISTRIBUTION_ID_FIELD };
+
+	public static final Table PROBABILITY_LAW_TABLE = new Table("PROBABILITY_LAW", FIELDS);
+
+	private static final Join PL_FC_JOIN = Join.innerEq(FunctionCallSQL.FUNCTION_CALL_TABLE, FUNCTION_CALL_ID_FIELD,
+			FunctionCallSQL.ID_FIELD);
+
+	private static final Join FC_FUNC_JOIN = Join.innerEq(FunctionSQL.FUNCTION_TABLE, FunctionCallSQL.FUNCTION_ID_FIELD,
+			FunctionSQL.ID_FIELD);
+
 	public static long saveProbabilityLaw(ProbabilityLaw probabilityLaw) {
 		long probabilityLawId = 0;
+		boolean exists = probabilityLaw.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveProbabilityLaw = (probabilityLaw.getId() == 0) ? con.prepareStatement(
-						"INSERT INTO PROBABILITY_LAW(FUNCTION_CALL_ID, PROBABILITY_DISTRIBUTION_ID) VALUES (?, ?) ",
-						Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE PROBABILITY_LAW SET FUNCTION_CALL_ID = ?, PROBABILITY_DISTRIBUTION_ID = ? WHERE ID = ? ")) {
-			if (probabilityLaw.getId() == 0) {
-				FunctionCallSQL.saveFunctionCall(probabilityLaw.getFunction());
-				ProbabilityDistributionSQL.saveProbabilityDistribution(probabilityLaw.getProbabilityDistribution());
-			} else {
-				FunctionCallSQL.deleteFunctionCall(probabilityLaw.getFunction().getId());
-				ProbabilityDistributionSQL.saveProbabilityDistribution(probabilityLaw.getProbabilityDistribution());
-			}
-			if (probabilityLaw.getId() != 0) {
+				PreparedStatement stmtSaveProbabilityLaw = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, PROBABILITY_LAW_TABLE,
+								FUNCTION_CALL_ID_FIELD, PROBABILITY_DISTRIBUTION_ID_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, PROBABILITY_LAW_TABLE,
+								FUNCTION_CALL_ID_FIELD, PROBABILITY_DISTRIBUTION_ID_FIELD)) {
+			long functionCallId = FunctionCallSQL.saveFunctionCall(probabilityLaw.getFunction());
+			if (exists) {
 				stmtSaveProbabilityLaw.setLong(3, probabilityLaw.getId());
 			}
-			stmtSaveProbabilityLaw.setLong(1, probabilityLaw.getFunction().getId());
-			stmtSaveProbabilityLaw.setLong(2, probabilityLaw.getProbabilityDistribution().getId());
+			long probabilityDistributionId = ProbabilityDistributionSQL
+					.saveProbabilityDistribution(probabilityLaw.getProbabilityDistribution());
+			stmtSaveProbabilityLaw.setLong(1, functionCallId);
+			stmtSaveProbabilityLaw.setLong(2, probabilityDistributionId);
 			stmtSaveProbabilityLaw.executeUpdate();
 
-			if (probabilityLaw.getId() == 0) {
+			if (!exists) {
 				try (ResultSet generatedKeys = stmtSaveProbabilityLaw.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						probabilityLawId = generatedKeys.getLong(1);
@@ -65,72 +84,48 @@ public class ProbabilityLawSQL {
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return probabilityLawId;
 	}
 
-	public static ProbabilityLaw getProbabilityLawByProbabilityDistributionId(long ProbabilityDistributionId) {
-		ProbabilityLaw pLaw = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetProbabilityLawByProbabilityDistributionId = con
-						.prepareStatement("SELECT * FROM PROBABILITY_LAW WHERE PROBABILITY_DISTRIBUTION_ID = ?")) {
-			stmtGetProbabilityLawByProbabilityDistributionId.setLong(1, ProbabilityDistributionId);
-			try (ResultSet results = stmtGetProbabilityLawByProbabilityDistributionId.executeQuery()) {
-				while (results.next()) {
-					pLaw = new ProbabilityLaw();
-					pLaw.setId(results.getLong("id"));
-					pLaw.setFunction(FunctionCallSQL.getFunctionCallById(results.getLong("function_call_id")));
-				}
-			}
-		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return pLaw;
+	public static ProbabilityLaw getProbabilityLawByProbabilityDistributionId(long probabilityDistributionId) {
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(PROBABILITY_LAW_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, PROBABILITY_DISTRIBUTION_ID_FIELD);
+		return getProbabilityLaw(sqlQuery.toString(), stmt -> stmt.setLong(1, probabilityDistributionId));
 	}
 
 	public static ProbabilityLaw getProbabilityLawByFunctionName(String name) {
-		ProbabilityLaw pLaw = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetProbabilityLawByByFunctionName = con.prepareStatement(
-						"SELECT * FROM PROBABILITY_LAW, FUNCTION_CALL, FUNCTION WHERE FUNCTION_CALL_ID = FUNCTION_CALL.ID AND FUNCTION_ID = FUNCTION.ID AND NAME = ?")) {
-			stmtGetProbabilityLawByByFunctionName.setString(1, name);
-			try (ResultSet results = stmtGetProbabilityLawByByFunctionName.executeQuery()) {
-
-				while (results.next()) {
-					pLaw = new ProbabilityLaw();
-					pLaw.setId(results.getLong("id"));
-					pLaw.setFunction(FunctionCallSQL.getFunctionCallById(results.getLong("function_call_id")));
-				}
-			}
-		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return pLaw;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(FIELDS, PROBABILITY_LAW_TABLE, PL_FC_JOIN, FC_FUNC_JOIN));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, FunctionSQL.NAME_FIELD);
+		return getProbabilityLaw(sqlQuery.toString(), stmt -> stmt.setString(1, name));
 	}
 
 	public static ProbabilityLaw getProbabilityLawById(long id) {
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(PROBABILITY_LAW_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
+		return getProbabilityLaw(sqlQuery.toString(), stmt -> stmt.setLong(1, id));
+	}
+
+	@FunctionalInterface
+	private interface StatementBinder {
+		void bind(PreparedStatement stmt) throws SQLException;
+	}
+
+	private static ProbabilityLaw getProbabilityLaw(String sqlQuery, StatementBinder binder) {
 		ProbabilityLaw pLaw = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetProbabilityLawByProbabilityDistributionId = con
-						.prepareStatement("SELECT * FROM PROBABILITY_LAW WHERE ID = ?")) {
-			stmtGetProbabilityLawByProbabilityDistributionId.setLong(1, id);
-			try (ResultSet results = stmtGetProbabilityLawByProbabilityDistributionId.executeQuery()) {
+		try (Connection con = TradistaDB.getConnection(); PreparedStatement stmt = con.prepareStatement(sqlQuery)) {
+			binder.bind(stmt);
+			try (ResultSet results = stmt.executeQuery()) {
 				while (results.next()) {
 					pLaw = new ProbabilityLaw();
-					pLaw.setId(results.getLong("id"));
-					pLaw.setFunction(FunctionCallSQL.getFunctionCallById(results.getLong("function_call_id")));
+					pLaw.setId(results.getLong(ID_FIELD.getName()));
+					pLaw.setFunction(
+							FunctionCallSQL.getFunctionCallById(results.getLong(FUNCTION_CALL_ID_FIELD.getName())));
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return pLaw;

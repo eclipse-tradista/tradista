@@ -139,7 +139,7 @@ public class FeedConfigSQL {
 			TradistaDBUtil.addParameterizedFilter(query, FEED_CONFIG_ID_FIELD);
 		}
 
-		query.append(" ORDER BY " + FEED_CONFIG_ID_FIELD);
+		TradistaDBUtil.addOrderBy(query, FEED_CONFIG_ID_FIELD);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetFeedConfigs = con.prepareStatement(query.toString())) {

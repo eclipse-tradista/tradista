@@ -17,5 +17,15 @@
 			<artifactId>core-persistence</artifactId>
 			<version>${core-persistence.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>org.eclipse.tradista.core</groupId>
+			<artifactId>tradista-test-db-util</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.tradista.core</groupId>
+			<artifactId>tradista-test-util</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 </project>

@@ -145,7 +145,7 @@ public class DateRuleSQL {
 		List<DateRule.Step> steps = null;
 		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(DATE_RULE_SUB_DATE_RULE_TABLE));
 		TradistaDBUtil.addParameterizedFilter(sql, SDR_DATE_RULE_ID_FIELD);
-		sql.append(" ORDER BY ").append(SDR_POSITION_FIELD);
+		TradistaDBUtil.addOrderBy(sql, SDR_POSITION_FIELD);
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetDateRulesPeriodsByDateRuleId = con.prepareStatement(sql.toString())) {
 			stmtGetDateRulesPeriodsByDateRuleId.setLong(1, id);

@@ -1,0 +1,112 @@
+package org.eclipse.tradista.ir.fra.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockStatic;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.eclipse.tradista.core.book.model.Book;
+import org.eclipse.tradista.core.book.persistence.BookSQL;
+import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
+import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
+import org.eclipse.tradista.core.common.test.TradistaTestUtil;
+import org.eclipse.tradista.core.currency.model.Currency;
+import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
+import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
+import org.eclipse.tradista.core.daycountconvention.persistence.DayCountConventionSQL;
+import org.eclipse.tradista.core.index.model.Index;
+import org.eclipse.tradista.core.index.persistence.IndexSQL;
+import org.eclipse.tradista.core.legalentity.model.LegalEntity;
+import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
+import org.eclipse.tradista.core.tenor.model.Tenor;
+import org.eclipse.tradista.ir.fra.model.FRATrade;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.MockedStatic;
+
+/********************************************************************************
+ * Copyright (c) 2026 Olivier Asuncion
+ * 
+ * This program and the accompanying materials are made available under the
+ * terms of the Apache License, Version 2.0 which is available at
+ * https://www.apache.org/licenses/LICENSE-2.0.
+ * 
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ * 
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+
+class FRATradeSQLTest {
+
+	@RegisterExtension
+	static final TradistaDBExtension DB = TradistaDBExtension.withScripts("CALENDAR.sql", "HOLIDAY.sql", "WEEK_END.sql",
+			"EXCHANGE.sql", "PRODUCT.sql", "CURRENCY.sql", "LEGAL_ENTITY.sql", "BOOK.sql", "WORKFLOW.sql", "STATUS.sql",
+			"INDEX.sql", "DAY_COUNT_CONVENTION.sql", "TRADE.sql", "IRFORWARD_TRADE.sql", "FRA_TRADE.sql")
+			.onSetup(ds -> {
+				MockedStatic<TradistaDB> mocked = mockStatic(TradistaDB.class);
+				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
+				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
+				return mocked;
+			}).cleanBeforeEach();
+
+	private FRATrade createAndSaveFRATrade() throws Exception {
+		Currency eur = TradistaTestUtil.createCurrency("Euro");
+		CurrencySQL.saveCurrency(eur);
+
+		LegalEntity po = TradistaTestUtil.createProcessingOrg();
+		LegalEntitySQL.saveLegalEntity(po);
+
+		LegalEntity cpty = TradistaTestUtil.createCounterparty();
+		LegalEntitySQL.saveLegalEntity(cpty);
+
+		Book book = TradistaTestUtil.createBook(po);
+		BookSQL.saveBook(book);
+
+		Index index = new Index("EURIBOR");
+		index.setPrefixed(false);
+		IndexSQL.saveIndex(index);
+
+		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
+				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
+		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
+
+		FRATrade trade = FRATrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 2, 1))
+				.settlementDate(LocalDate.of(2026, 2, 3)).startDate(LocalDate.of(2026, 5, 3))
+				.maturityDate(LocalDate.of(2026, 8, 3)).amount(new BigDecimal("5000000")).currency(eur)
+				.counterparty(cpty).book(book).referenceRateIndex(index).referenceRateIndexTenor(Tenor.THREE_MONTHS)
+				.dayCountConvention(dcc).fixedRate(new BigDecimal("0.025")).build();
+		FRATradeSQL.saveFRATrade(trade);
+		return trade;
+	}
+
+	@Test
+	void testSaveAndGetById() throws Exception {
+		FRATrade trade = createAndSaveFRATrade();
+		assertTrue(trade.getId() > 0);
+
+		FRATrade loaded = FRATradeSQL.getTradeById(trade.getId());
+		assertNotNull(loaded);
+		assertEquals(0, new BigDecimal("0.025").compareTo(loaded.getFixedRate()));
+		assertEquals(LocalDate.of(2026, 5, 3), loaded.getStartDate());
+		assertEquals(Tenor.THREE_MONTHS, loaded.getReferenceRateIndexTenor());
+	}
+
+	@Test
+	void testUpdateFRATrade() throws Exception {
+		FRATrade trade = createAndSaveFRATrade();
+		FRATrade loaded = FRATradeSQL.getTradeById(trade.getId());
+		loaded.setFixedRate(new BigDecimal("0.03"));
+		FRATradeSQL.saveFRATrade(loaded);
+
+		assertEquals(0, new BigDecimal("0.03").compareTo(FRATradeSQL.getTradeById(trade.getId()).getFixedRate()));
+	}
+
+}

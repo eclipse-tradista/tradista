@@ -1,8 +1,6 @@
 package org.eclipse.tradista.core.transfer.persistence;
 
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ERROR_ID;
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.IN;
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.WHERE;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ERROR_DATE_FIELD;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ERROR_TABLE;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ID_FIELD;
@@ -127,10 +125,11 @@ public class FixingErrorSQL {
 	}
 
 	public static void solveFixingError(Set<Long> solved, LocalDate date) {
+		StringBuilder subQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(ERROR_ID_FIELD, FIXING_ERROR_TABLE));
+		TradistaDBUtil.addParameterizedFilter(subQuery, TRANSFER_ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSolveFixingErrors = con.prepareStatement("UPDATE " + ERROR_TABLE + " SET "
-						+ STATUS_FIELD + " = ?, " + SOLVING_DATE_FIELD + "  = ? " + WHERE + ID_FIELD + IN
-						+ " (SELECT ERROR_ID FROM FIXING_ERROR WHERE TRANSFER_ID = ?)")) {
+				PreparedStatement stmtSolveFixingErrors = TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+						subQuery.toString(), ERROR_TABLE, STATUS_FIELD, SOLVING_DATE_FIELD)) {
 			for (long id : solved) {
 				stmtSolveFixingErrors.setString(1, org.eclipse.tradista.core.error.model.Error.Status.SOLVED.name());
 				stmtSolveFixingErrors.setDate(2, java.sql.Date.valueOf(date));
@@ -144,10 +143,10 @@ public class FixingErrorSQL {
 	}
 
 	public static void solveFixingError(long transferId, LocalDate date) {
+		StringBuilder subQuery = new StringBuilder("SELECT ERROR_ID FROM TRANSFER_ERROR WHERE TRANSFER_ID = ?");
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSolveFixingError = con.prepareStatement("UPDATE " + ERROR_TABLE + " SET "
-						+ STATUS_FIELD + "  = ?, " + SOLVING_DATE_FIELD + " = ? " + WHERE + ID_FIELD + IN
-						+ " (SELECT ERROR_ID FROM TRANSFER_ERROR WHERE TRANSFER_ID = ?)")) {
+				PreparedStatement stmtSolveFixingError = TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+						subQuery.toString(), ERROR_TABLE, STATUS_FIELD, SOLVING_DATE_FIELD)) {
 			stmtSolveFixingError.setString(1, org.eclipse.tradista.core.error.model.Error.Status.SOLVED.name());
 			stmtSolveFixingError.setDate(2, java.sql.Date.valueOf(date));
 			stmtSolveFixingError.setLong(3, transferId);

@@ -219,7 +219,7 @@ public class FXCurveSQL {
 		LocalDate startDate = LocalDate.of(year.getValue(), month, 1);
 		LocalDate endDate = startDate.plus(1, ChronoUnit.MONTHS);
 
-		StringBuilder deleteSql = new StringBuilder("DELETE FROM " + CurveSQL.CURVE_POINT_TABLE);
+		StringBuilder deleteSql = new StringBuilder(TradistaDBUtil.buildDeleteQuery(CurveSQL.CURVE_POINT_TABLE));
 		TradistaDBUtil.addParameterizedFilter(deleteSql, CurveSQL.CURVE_POINT_CURVE_ID_FIELD);
 		TradistaDBUtil.addFilter(deleteSql, CurveSQL.DATE_FIELD, startDate, true);
 		TradistaDBUtil.addFilter(deleteSql, CurveSQL.DATE_FIELD, endDate, false, false);

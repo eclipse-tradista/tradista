@@ -353,7 +353,7 @@ public class MessagingConfigurationSQL {
 		StringBuilder query = new StringBuilder(
 				TradistaDBUtil.buildSelectQuery(FILTER_FIELDS, MESSAGING_FILTER_TABLE, FILTER_JOIN));
 		TradistaDBUtil.addParameterizedFilter(query, LF_LISTENER_ID_FIELD);
-		query.append(" ORDER BY ").append(LF_EXECUTION_ORDER_FIELD);
+		TradistaDBUtil.addOrderBy(query, LF_EXECUTION_ORDER_FIELD);
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmt = con.prepareStatement(query.toString())) {
 			stmt.setLong(1, listenerId);
@@ -374,7 +374,7 @@ public class MessagingConfigurationSQL {
 				MESSAGING_FILTER_TABLE, FILTER_JOIN, LF_LISTENER_JOIN));
 		TradistaDBUtil.addParameterizedFilter(query, LISTENER_QUEUE_NAME_FIELD);
 		TradistaDBUtil.addFilter(query, LISTENER_IS_ENABLED_FIELD, true);
-		query.append(" ORDER BY ").append(LF_EXECUTION_ORDER_FIELD);
+		TradistaDBUtil.addOrderBy(query, LF_EXECUTION_ORDER_FIELD);
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmt = con.prepareStatement(query.toString())) {
 			stmt.setString(1, queueName);

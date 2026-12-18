@@ -17,7 +17,8 @@ package org.eclipse.tradista.core.common.persistence.util;
  ********************************************************************************/
 
 public enum Operator {
-	EQUALS("="), NOT_EQUALS("<>"), GREATER_THAN(">"), GREATER_OR_EQUALS(">="), LESS_THAN("<"), LESS_OR_EQUALS("<=");
+	EQUALS("="), NOT_EQUALS("<>"), GREATER_THAN(">"), GREATER_OR_EQUALS(">="), LESS_THAN("<"), LESS_OR_EQUALS("<="),
+	LIKE("LIKE");
 
 	private final String sql;
 

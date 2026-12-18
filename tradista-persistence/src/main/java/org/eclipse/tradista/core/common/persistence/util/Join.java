@@ -201,7 +201,7 @@ public final class Join {
 	public String toString() {
 
 		if (targetTable != null && condition != null) {
-			return String.format(" %s %s ON %s", type, targetTable, condition.getRepresentation());
+			return String.format(" %s %s ON %s", type, targetTable.getDeclaration(), condition.getRepresentation());
 		}
 		if (expressions != null && expressions.length > 1) {
 			StringBuilder joinClause = new StringBuilder();

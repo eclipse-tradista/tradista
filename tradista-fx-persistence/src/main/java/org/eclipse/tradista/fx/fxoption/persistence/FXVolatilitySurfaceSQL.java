@@ -236,7 +236,7 @@ public class FXVolatilitySurfaceSQL {
 	public static boolean saveFXVolatilitySurfacePoints(long id,
 			List<SurfacePoint<Long, BigDecimal, BigDecimal>> surfacePoints, Long optionExpiry, BigDecimal strike) {
 		boolean bSaved = false;
-		StringBuilder deleteSql = new StringBuilder("DELETE FROM FX_VOLATILITY_SURFACE_POINT");
+		StringBuilder deleteSql = new StringBuilder(TradistaDBUtil.buildDeleteQuery(POINT_TABLE));
 		TradistaDBUtil.addFilter(deleteSql, VOLATILITY_SURFACE_ID_FIELD, id);
 		TradistaDBUtil.addFilter(deleteSql, OPTION_EXPIRY_FIELD, optionExpiry);
 		TradistaDBUtil.addFilter(deleteSql, STRIKE_FIELD, strike);

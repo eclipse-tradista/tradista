@@ -212,7 +212,7 @@ public class SwaptionVolatilitySurfaceSQL {
 	public static boolean saveSwaptionVolatilitySurfacePoints(long id,
 			List<SurfacePoint<Float, Float, Float>> surfacePoints, Float optionLifeTime, Float swapLifetime) {
 		boolean bSaved = false;
-		StringBuilder deleteSql = new StringBuilder("DELETE FROM SWAPTION_VOLATILITY_SURFACE_POINT");
+		StringBuilder deleteSql = new StringBuilder(TradistaDBUtil.buildDeleteQuery(POINT_TABLE));
 		TradistaDBUtil.addFilter(deleteSql, VOLATILITY_SURFACE_ID_FIELD, id);
 		TradistaDBUtil.addFilter(deleteSql, SWAPTION_LIFETIME_FIELD, optionLifeTime);
 		TradistaDBUtil.addFilter(deleteSql, SWAP_LIFETIME_FIELD, swapLifetime);
