@@ -11,13 +11,11 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.message.model.IncomingMessage;
 import org.eclipse.tradista.core.message.model.Message;
 import org.eclipse.tradista.core.message.model.OutgoingMessage;
 import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.persistence.StatusSQL;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -49,12 +47,7 @@ class MessageSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MESSAGE");
-	}
+			}).cleanBeforeEach("WORKFLOW", "STATUS");
 
 	@Test
 	void testSaveAndGetMessageById() {

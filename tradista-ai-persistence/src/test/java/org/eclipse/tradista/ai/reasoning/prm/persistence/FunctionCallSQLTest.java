@@ -18,8 +18,6 @@ import org.eclipse.tradista.ai.reasoning.prm.model.Value;
 import org.eclipse.tradista.ai.reasoning.prm.model.Variable;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -51,14 +49,7 @@ class FunctionCallSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUNCTION_CALL_VALUE",
-				"DELETE FROM FUNCTION_CALL", "DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"",
-				"DELETE FROM VARIABLE", "DELETE FROM CONSTANT", "DELETE FROM VALUE");
-	}
+			}).cleanBeforeEach();
 
 	private static FunctionCall createSampleFunctionCall() {
 		Function fn = new Function("spotRate");

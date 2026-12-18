@@ -22,7 +22,6 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -33,7 +32,6 @@ import org.eclipse.tradista.core.transfer.model.CashTransfer;
 import org.eclipse.tradista.core.transfer.model.FixingError;
 import org.eclipse.tradista.core.transfer.model.Transfer;
 import org.eclipse.tradista.core.transfer.model.TransferPurpose;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -65,13 +63,7 @@ class FixingErrorSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FIXING_ERROR", "DELETE FROM ERROR",
-				"DELETE FROM TRANSFER", "DELETE FROM BOOK", "DELETE FROM CURRENCY", "DELETE FROM LEGAL_ENTITY");
-	}
+			}).cleanBeforeEach();
 
 	@Test
 	void testSaveAndGetFixingErrors() throws Exception {

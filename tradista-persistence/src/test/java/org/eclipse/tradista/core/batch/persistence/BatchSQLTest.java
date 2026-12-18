@@ -16,8 +16,6 @@ import org.eclipse.tradista.core.batch.model.TradistaJobExecution;
 import org.eclipse.tradista.core.batch.service.BatchBusinessDelegate;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -52,12 +50,7 @@ class BatchSQLTest {
 			mockedDelegate.close();
 			mocked.close();
 		};
-	});
-
-	@BeforeEach
-	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM JOB_EXECUTION");
-	}
+	}).cleanBeforeEach();
 
 	@Test
 	void testSaveAndGetJobExecutionById() {

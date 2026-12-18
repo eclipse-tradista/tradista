@@ -12,8 +12,6 @@ import java.util.Set;
 import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -43,13 +41,7 @@ class CalendarSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM HOLIDAY", "DELETE FROM WEEK_END",
-				"DELETE FROM CALENDAR");
-	}
+			}).cleanBeforeEach();
 
 	@Test
 	void testSaveAndGetCalendarByCode() {

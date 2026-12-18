@@ -15,10 +15,8 @@ import java.time.LocalDate;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.marketdata.model.Quote;
 import org.eclipse.tradista.core.marketdata.model.QuoteType;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -48,13 +46,7 @@ class CurveSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT",
-				"DELETE FROM CURVE", "DELETE FROM QUOTE");
-	}
+			}).cleanBeforeEach();
 
 	private long insertCurve(String name) throws Exception {
 		try (Connection con = TradistaDB.getConnection();

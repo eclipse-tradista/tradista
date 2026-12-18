@@ -11,14 +11,12 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -52,15 +50,7 @@ class PricingParameterSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PRICING_PARAMETER_CUSTOM_PRICER",
-				"DELETE FROM PRICING_PARAMETER_FX_CURVE", "DELETE FROM PRICING_PARAMETER_DISCOUNT_CURVE",
-				"DELETE FROM PRICING_PARAMETER_INDEX_CURVE", "DELETE FROM PRICING_PARAMETER_VALUE",
-				"DELETE FROM PRICING_PARAMETER", "DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
-	}
+			}).cleanBeforeEach();
 
 	@Test
 	void testSaveAndGetPricingParameter() {

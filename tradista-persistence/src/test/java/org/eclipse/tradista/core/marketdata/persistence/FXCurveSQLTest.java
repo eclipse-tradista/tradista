@@ -15,7 +15,6 @@ import java.util.Map;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -58,7 +57,7 @@ class FXCurveSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach();
 
 	private LegalEntity po;
 	private Currency eur;
@@ -70,10 +69,6 @@ class FXCurveSQLTest {
 
 	@BeforeEach
 	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FX_CURVE",
-				"DELETE FROM INTEREST_RATE_CURVE", "DELETE FROM CURVE_QUOTE", "DELETE FROM CURVE_POINT",
-				"DELETE FROM CURVE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET", "DELETE FROM CURRENCY",
-				"DELETE FROM LEGAL_ENTITY");
 		po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 

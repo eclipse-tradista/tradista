@@ -14,7 +14,6 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -22,7 +21,6 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.fx.fx.model.FXTrade;
 import org.eclipse.tradista.fx.fx.service.FXTradeBusinessDelegate;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -60,13 +58,7 @@ class FXTradeSQLTest {
 					mockedDelegate.close();
 					mocked.close();
 				};
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FXSPOT_TRADE", "DELETE FROM TRADE",
-				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private FXTrade createSampleTrade() {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");

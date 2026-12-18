@@ -15,7 +15,6 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
@@ -68,7 +67,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach();
 
 	private Equity equity;
 	private EquityOptionVolatilitySurface surface;
@@ -76,18 +75,6 @@ class PricingParameterVolatilitySurfaceSQLTest {
 
 	@BeforeEach
 	void setUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
-				"DELETE FROM PRICING_PARAMETER_EQUITY_OPTION_VOLATILITY_SURFACE",
-				"DELETE FROM PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION", "DELETE FROM BOOK",
-				"DELETE FROM PRICING_PARAMETER_CUSTOM_PRICER", "DELETE FROM PRICING_PARAMETER_FX_CURVE",
-				"DELETE FROM PRICING_PARAMETER_INDEX_CURVE", "DELETE FROM PRICING_PARAMETER_DISCOUNT_CURVE",
-				"DELETE FROM PRICING_PARAMETER_VALUE", "DELETE FROM PRICING_PARAMETER", "DELETE FROM FX_CURVE",
-				"DELETE FROM INDEX", "DELETE FROM INTEREST_RATE_CURVE", "DELETE FROM CURVE_QUOTE",
-				"DELETE FROM CURVE_POINT", "DELETE FROM CURVE", "DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_STRIKE",
-				"DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
-				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE", "DELETE FROM QUOTE_SET", "DELETE FROM EQUITY",
-				"DELETE FROM SECURITY", "DELETE FROM PRODUCT", "DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE",
-				"DELETE FROM CURRENCY", "DELETE FROM WEEK_END", "DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("PP_VS_CAL");
 		cal.setName("PP VS Calendar");
 		CalendarSQL.saveCalendar(cal);

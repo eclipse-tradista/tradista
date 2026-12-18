@@ -17,7 +17,6 @@ import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.calendar.persistence.CalendarSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
@@ -58,7 +57,7 @@ class SecuritySQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach();
 
 	private Exchange exchange;
 	private Currency eur;
@@ -66,9 +65,6 @@ class SecuritySQLTest {
 
 	@BeforeEach
 	void setUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM SECURITY", "DELETE FROM PRODUCT",
-				"DELETE FROM LEGAL_ENTITY", "DELETE FROM EXCHANGE", "DELETE FROM CURRENCY", "DELETE FROM WEEK_END",
-				"DELETE FROM HOLIDAY", "DELETE FROM CALENDAR");
 		Calendar cal = new Calendar("SEC_CAL");
 		cal.setName("Security Calendar");
 		CalendarSQL.saveCalendar(cal);

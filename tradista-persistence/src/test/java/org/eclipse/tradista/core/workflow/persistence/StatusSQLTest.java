@@ -10,9 +10,7 @@ import java.sql.Statement;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.workflow.model.Status;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -41,12 +39,7 @@ class StatusSQLTest {
 		mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 		mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 		return mocked;
-	});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM STATUS", "DELETE FROM WORKFLOW");
-	}
+	}).cleanBeforeEach();
 
 	@Test
 	void testGetStatusByIdFound() throws Exception {

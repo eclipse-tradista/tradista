@@ -60,7 +60,7 @@ class LoanDepositTradeSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach();
 
 	private Currency usd;
 	private LegalEntity cpty;
@@ -69,9 +69,6 @@ class LoanDepositTradeSQLTest {
 
 	@BeforeEach
 	void setUpReferenceData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM LOAN_DEPOSIT_TRADE",
-				"DELETE FROM TRADE", "DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM BOOK",
-				"DELETE FROM LEGAL_ENTITY", "DELETE FROM CURRENCY");
 
 		usd = new Currency("USD");
 		usd.setName("US Dollar");

@@ -3,7 +3,9 @@ package org.eclipse.tradista.core.common.persistence.test;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -11,6 +13,7 @@ import javax.sql.DataSource;
 
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
+import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 /********************************************************************************
@@ -29,7 +32,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-public class TradistaDBExtension implements BeforeAllCallback, AfterAllCallback {
+public class TradistaDBExtension implements BeforeAllCallback, BeforeEachCallback, AfterAllCallback {
 
 	private static final Path DEFAULT_SQL_DIR = Path.of("..", "tradista-db-setup", "sql");
 
@@ -37,6 +40,8 @@ public class TradistaDBExtension implements BeforeAllCallback, AfterAllCallback 
 	private Path sqlDir = DEFAULT_SQL_DIR;
 	private final List<Path> scriptPaths = new ArrayList<>();
 	private final List<String> statements = new ArrayList<>();
+	private boolean cleanBeforeEach;
+	private final Set<String> excludedTables = new LinkedHashSet<>();
 	private Function<DataSource, AutoCloseable> setupHook;
 	private DataSource dataSource;
 	private AutoCloseable closeable;
@@ -84,6 +89,14 @@ public class TradistaDBExtension implements BeforeAllCallback, AfterAllCallback 
 		return this;
 	}
 
+	public TradistaDBExtension cleanBeforeEach(String... excludedTables) {
+		this.cleanBeforeEach = true;
+		if (excludedTables != null) {
+			this.excludedTables.addAll(Arrays.asList(excludedTables));
+		}
+		return this;
+	}
+
 	public DataSource getDataSource() {
 		return dataSource;
 	}
@@ -101,6 +114,13 @@ public class TradistaDBExtension implements BeforeAllCallback, AfterAllCallback 
 		}
 		if (setupHook != null) {
 			this.closeable = setupHook.apply(dataSource);
+		}
+	}
+
+	@Override
+	public void beforeEach(ExtensionContext context) throws Exception {
+		if (cleanBeforeEach) {
+			TradistaDBTestHelper.deleteAllTables(dataSource, excludedTables.toArray(String[]::new));
 		}
 	}
 

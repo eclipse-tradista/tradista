@@ -26,7 +26,6 @@ import org.eclipse.tradista.core.index.persistence.IndexSQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.future.model.Future;
 import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -58,15 +57,7 @@ class FutureSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FUTURE", "DELETE FROM PRODUCT",
-				"DELETE FROM FUTURE_CONTRACT_SPECIFICATION", "DELETE FROM DATE_RULE",
-				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM EXCHANGE",
-				"DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private Future createAndSaveFuture(String symbol) throws Exception {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");

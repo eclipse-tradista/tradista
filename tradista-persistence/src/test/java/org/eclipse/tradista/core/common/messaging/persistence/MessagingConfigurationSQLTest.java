@@ -14,8 +14,6 @@ import org.eclipse.tradista.core.common.messaging.model.MessagingFilter;
 import org.eclipse.tradista.core.common.messaging.model.MessagingListener;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -45,14 +43,7 @@ class MessagingConfigurationSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM MESSAGING_EVENT_SUBSCRIPTION",
-				"DELETE FROM MESSAGING_LISTENER_FILTER", "DELETE FROM MESSAGING_LISTENER",
-				"DELETE FROM MESSAGING_FILTER");
-	}
+			}).cleanBeforeEach();
 
 	@Test
 	void testFilterCRUD() {

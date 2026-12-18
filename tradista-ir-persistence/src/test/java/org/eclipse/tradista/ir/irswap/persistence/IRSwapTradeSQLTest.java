@@ -25,7 +25,6 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.irswap.model.SingleCurrencyIRSwapTrade;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -57,14 +56,7 @@ class IRSwapTradeSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CCYSWAP_TRADE",
-				"DELETE FROM IRSWAP_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
-				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private SingleCurrencyIRSwapTrade createAndSaveIRSwapTrade() throws Exception {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");
@@ -87,27 +79,17 @@ class IRSwapTradeSQLTest {
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
 		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
 
-		SingleCurrencyIRSwapTrade trade = SingleCurrencyIRSwapTrade.builder().build();
-		trade.setBuySell(true);
-		trade.setTradeDate(LocalDate.of(2026, 5, 1));
-		trade.setSettlementDate(LocalDate.of(2026, 5, 3));
-		trade.setMaturityDate(LocalDate.of(2031, 5, 3));
-		trade.setMaturityTenor(Tenor.TWO_YEARS);
-		trade.setAmount(new BigDecimal("10000000"));
-		trade.setCurrency(eur);
-		trade.setCounterparty(cpty);
-		trade.setBook(book);
-		trade.setInterestsToPayFixed(true);
-		trade.setPaymentFixedInterestRate(new BigDecimal("0.03"));
-		trade.setPaymentFrequency(Tenor.ONE_YEAR);
-		trade.setReceptionFrequency(Tenor.SIX_MONTHS);
-		trade.setReceptionReferenceRateIndex(index);
-		trade.setReceptionReferenceRateIndexTenor(Tenor.SIX_MONTHS);
-		trade.setPaymentDayCountConvention(dcc);
-		trade.setReceptionDayCountConvention(dcc);
-		trade.setPaymentInterestPayment(InterestPayment.END_OF_PERIOD);
-		trade.setReceptionInterestPayment(InterestPayment.END_OF_PERIOD);
-		trade.setReceptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
+		SingleCurrencyIRSwapTrade trade = SingleCurrencyIRSwapTrade.builder().buySell(true)
+				.tradeDate(LocalDate.of(2026, 5, 1)).settlementDate(LocalDate.of(2026, 5, 3))
+				.maturityDate(LocalDate.of(2031, 5, 3)).maturityTenor(Tenor.TWO_YEARS)
+				.amount(new BigDecimal("10000000")).currency(eur).counterparty(cpty).book(book)
+				.interestsToPayFixed(true).paymentFixedInterestRate(new BigDecimal("0.03"))
+				.paymentFrequency(Tenor.ONE_YEAR).receptionFrequency(Tenor.SIX_MONTHS)
+				.receptionReferenceRateIndex(index).receptionReferenceRateIndexTenor(Tenor.SIX_MONTHS)
+				.paymentDayCountConvention(dcc).receptionDayCountConvention(dcc)
+				.paymentInterestPayment(InterestPayment.END_OF_PERIOD)
+				.receptionInterestPayment(InterestPayment.END_OF_PERIOD)
+				.receptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD).build();
 		IRSwapTradeSQL.saveIRSwapTrade(trade);
 		return trade;
 	}

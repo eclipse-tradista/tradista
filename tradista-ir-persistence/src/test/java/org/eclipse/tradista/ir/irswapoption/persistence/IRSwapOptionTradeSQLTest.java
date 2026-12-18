@@ -28,7 +28,6 @@ import org.eclipse.tradista.core.trade.model.OptionTrade;
 import org.eclipse.tradista.core.trade.model.VanillaOptionTrade;
 import org.eclipse.tradista.ir.irswap.model.SingleCurrencyIRSwapTrade;
 import org.eclipse.tradista.ir.irswapoption.model.IRSwapOptionTrade;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,15 +59,7 @@ class IRSwapOptionTradeSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IRSWAP_OPTION_TRADE",
-				"DELETE FROM VANILLA_OPTION_TRADE", "DELETE FROM CCYSWAP_TRADE", "DELETE FROM IRSWAP_TRADE",
-				"DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY", "DELETE FROM DAY_COUNT_CONVENTION",
-				"DELETE FROM INDEX", "DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private IRSwapOptionTrade createAndSaveIRSwapOptionTrade() throws Exception {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");
@@ -91,43 +82,23 @@ class IRSwapOptionTradeSQLTest {
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
 		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
 
-		SingleCurrencyIRSwapTrade underlying = SingleCurrencyIRSwapTrade.builder().build();
-		underlying.setBuySell(true);
-		underlying.setAmount(new BigDecimal("10000000"));
-		underlying.setCurrency(eur);
-		underlying.setCounterparty(cpty);
-		underlying.setBook(book);
-		underlying.setInterestsToPayFixed(true);
-		underlying.setPaymentFixedInterestRate(new BigDecimal("0.025"));
-		underlying.setPaymentFrequency(Tenor.ONE_YEAR);
-		underlying.setReceptionFrequency(Tenor.SIX_MONTHS);
-		underlying.setReceptionReferenceRateIndex(index);
-		underlying.setReceptionReferenceRateIndexTenor(Tenor.SIX_MONTHS);
-		underlying.setPaymentDayCountConvention(dcc);
-		underlying.setReceptionDayCountConvention(dcc);
-		underlying.setPaymentInterestPayment(InterestPayment.END_OF_PERIOD);
-		underlying.setReceptionInterestPayment(InterestPayment.END_OF_PERIOD);
-		underlying.setReceptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
-		underlying.setMaturityTenor(Tenor.TWO_YEARS);
+		SingleCurrencyIRSwapTrade underlying = SingleCurrencyIRSwapTrade.builder().buySell(true)
+				.amount(new BigDecimal("10000000")).currency(eur).counterparty(cpty).book(book)
+				.interestsToPayFixed(true).paymentFixedInterestRate(new BigDecimal("0.025"))
+				.paymentFrequency(Tenor.ONE_YEAR).receptionFrequency(Tenor.SIX_MONTHS)
+				.receptionReferenceRateIndex(index).receptionReferenceRateIndexTenor(Tenor.SIX_MONTHS)
+				.paymentDayCountConvention(dcc).receptionDayCountConvention(dcc)
+				.paymentInterestPayment(InterestPayment.END_OF_PERIOD)
+				.receptionInterestPayment(InterestPayment.END_OF_PERIOD)
+				.receptionInterestFixing(InterestPayment.BEGINNING_OF_PERIOD).maturityTenor(Tenor.TWO_YEARS).build();
 
-		IRSwapOptionTrade option = IRSwapOptionTrade.builder().build();
-		option.setBuySell(true);
-		option.setTradeDate(LocalDate.of(2026, 7, 1));
-		option.setSettlementDate(LocalDate.of(2026, 7, 3));
-		option.setMaturityDate(LocalDate.of(2027, 7, 3));
-		option.setAmount(new BigDecimal("25000"));
-		option.setCurrency(eur);
-		option.setCounterparty(cpty);
-		option.setBook(book);
-		option.setStyle(VanillaOptionTrade.Style.EUROPEAN);
-		option.setType(OptionTrade.Type.CALL);
-		option.setStrike(new BigDecimal("0.025"));
-		option.setSettlementType(OptionTrade.SettlementType.CASH);
-		option.setSettlementDateOffset(2);
-		option.setCashSettlementAmount(new BigDecimal("15000"));
-		option.setAlternativeCashSettlementReferenceRateIndex(index);
-		option.setAlternativeCashSettlementReferenceRateIndexTenor(Tenor.SIX_MONTHS);
-		option.setUnderlying(underlying);
+		IRSwapOptionTrade option = IRSwapOptionTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 7, 1))
+				.settlementDate(LocalDate.of(2026, 7, 3)).maturityDate(LocalDate.of(2027, 7, 3))
+				.amount(new BigDecimal("25000")).currency(eur).counterparty(cpty).book(book)
+				.style(VanillaOptionTrade.Style.EUROPEAN).type(OptionTrade.Type.CALL).strike(new BigDecimal("0.025"))
+				.settlementType(OptionTrade.SettlementType.CASH).settlementDateOffset(2)
+				.cashSettlementAmount(new BigDecimal("15000")).alternativeCashSettlementReferenceRateIndex(index)
+				.alternativeCashSettlementReferenceRateIndexTenor(Tenor.SIX_MONTHS).underlying(underlying).build();
 		IRSwapOptionTradeSQL.saveIRSwapOptionTrade(option);
 		return option;
 	}

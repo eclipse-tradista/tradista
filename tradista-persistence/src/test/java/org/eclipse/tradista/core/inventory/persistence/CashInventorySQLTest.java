@@ -16,7 +16,6 @@ import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.persistence.BookSQL;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.currency.model.Currency;
@@ -63,15 +62,13 @@ class CashInventorySQLTest {
 					mockedConfig.close();
 					mocked.close();
 				};
-			});
+			}).cleanBeforeEach();
 
 	private Book book;
 	private Currency usd;
 
 	@BeforeEach
 	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM CASH_INVENTORY", "DELETE FROM CURRENCY",
-				"DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		LegalEntitySQL.saveLegalEntity(po);
 

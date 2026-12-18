@@ -21,7 +21,6 @@ import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.ir.irswapoption.model.PricingParameterVolatilitySurfaceModule;
 import org.eclipse.tradista.ir.irswapoption.model.SwaptionVolatilitySurface;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -54,16 +53,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
-				"DELETE FROM PRICING_PARAMETER_SWAPTION_VOLATILITY_SURFACE", "DELETE FROM PRICING_PARAMETER",
-				"DELETE FROM SWAPTION_VOLATILITY_SURFACE_POINT", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
-				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM INDEX", "DELETE FROM QUOTE_SET",
-				"DELETE FROM LEGAL_ENTITY");
-	}
+			}).cleanBeforeEach();
 
 	private record ModuleFixture(long ppId, Index index, SwaptionVolatilitySurface surface) {
 	}

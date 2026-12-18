@@ -11,7 +11,6 @@ import java.util.Map;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.currency.model.Currency;
 import org.eclipse.tradista.core.currency.model.CurrencyPair;
@@ -54,18 +53,13 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach("QUOTE_SET", "PRICING_PARAMETER");
 
 	private CurrencyPair pair;
 	private FXVolatilitySurface surface;
 
 	@BeforeEach
 	void setUpData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
-				"DELETE FROM PRICING_PARAMETER_FX_VOLATILITY_SURFACE", "DELETE FROM FX_VOLATILITY_SURFACE_POINT",
-				"DELETE FROM FX_VOLATILITY_SURFACE_DELTA", "DELETE FROM VOLATILITY_SURFACE_QUOTE",
-				"DELETE FROM VOLATILITY_SURFACE", "DELETE FROM CURRENCY");
-
 		Currency eur = TradistaTestUtil.createCurrency("Euro");
 		eur.setId(CurrencySQL.saveCurrency(eur));
 

@@ -27,7 +27,6 @@ import org.eclipse.tradista.core.product.model.Product;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.ircapfloorcollar.model.IRCapFloorCollarTrade;
 import org.eclipse.tradista.ir.irforward.model.IRForwardTrade;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -60,14 +59,7 @@ class IRCapFloorCollarTradeSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM IRCAP_FLOOR_COLLAR_TRADE",
-				"DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
-				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private IRCapFloorCollarTrade createAndSaveCapFloorCollarTrade() throws Exception {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");
@@ -90,33 +82,18 @@ class IRCapFloorCollarTradeSQLTest {
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
 		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
 
-		IRForwardTrade<Product> irForward = new IRForwardTrade.ConcreteBuilder<Product>().build();
-		irForward.setBuySell(true);
-		irForward.setTradeDate(LocalDate.of(2026, 4, 1));
-		irForward.setSettlementDate(LocalDate.of(2026, 4, 3));
-		irForward.setMaturityDate(LocalDate.of(2028, 4, 3));
-		irForward.setAmount(new BigDecimal("10000000"));
-		irForward.setCurrency(eur);
-		irForward.setCounterparty(cpty);
-		irForward.setBook(book);
-		irForward.setFrequency(Tenor.THREE_MONTHS);
-		irForward.setReferenceRateIndex(index);
-		irForward.setReferenceRateIndexTenor(Tenor.THREE_MONTHS);
-		irForward.setDayCountConvention(dcc);
-		irForward.setInterestPayment(InterestPayment.END_OF_PERIOD);
-		irForward.setInterestFixing(InterestPayment.BEGINNING_OF_PERIOD);
+		IRForwardTrade<Product> irForward = new IRForwardTrade.ConcreteBuilder<Product>().buySell(true)
+				.tradeDate(LocalDate.of(2026, 4, 1)).settlementDate(LocalDate.of(2026, 4, 3))
+				.maturityDate(LocalDate.of(2028, 4, 3)).amount(new BigDecimal("10000000")).currency(eur)
+				.counterparty(cpty).book(book).frequency(Tenor.THREE_MONTHS).referenceRateIndex(index)
+				.referenceRateIndexTenor(Tenor.THREE_MONTHS).dayCountConvention(dcc)
+				.interestPayment(InterestPayment.END_OF_PERIOD).interestFixing(InterestPayment.BEGINNING_OF_PERIOD)
+				.build();
 
-		IRCapFloorCollarTrade trade = IRCapFloorCollarTrade.builder().build();
-		trade.setBuySell(true);
-		trade.setTradeDate(LocalDate.of(2026, 4, 1));
-		trade.setSettlementDate(LocalDate.of(2026, 4, 3));
-		trade.setAmount(new BigDecimal("50000"));
-		trade.setCurrency(eur);
-		trade.setCounterparty(cpty);
-		trade.setBook(book);
-		trade.setCapStrike(new BigDecimal("0.04"));
-		trade.setFloorStrike(new BigDecimal("0.01"));
-		trade.setIrForwardTrade(irForward);
+		IRCapFloorCollarTrade trade = IRCapFloorCollarTrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 4, 1))
+				.settlementDate(LocalDate.of(2026, 4, 3)).amount(new BigDecimal("50000")).currency(eur)
+				.counterparty(cpty).book(book).capStrike(new BigDecimal("0.04")).floorStrike(new BigDecimal("0.01"))
+				.irForwardTrade(irForward).build();
 		IRCapFloorCollarTradeSQL.saveIRCapFloorCollarTrade(trade);
 		return trade;
 	}

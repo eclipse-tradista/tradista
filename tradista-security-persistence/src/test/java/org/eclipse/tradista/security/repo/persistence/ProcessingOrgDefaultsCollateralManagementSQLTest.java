@@ -9,7 +9,6 @@ import java.sql.Connection;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
@@ -50,7 +49,7 @@ class ProcessingOrgDefaultsCollateralManagementSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach();
 
 	private long poId;
 	private QuoteSet qs;
@@ -58,10 +57,6 @@ class ProcessingOrgDefaultsCollateralManagementSQLTest {
 
 	@BeforeEach
 	void setUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(),
-				"DELETE FROM PROCESSING_ORG_DEFAULTS_COLLATERAL_MANAGEMENT",
-				"DELETE FROM ALLOCATION_CONFIGURATION_BOOK", "DELETE FROM ALLOCATION_CONFIGURATION",
-				"DELETE FROM QUOTE_SET", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY");
 		LegalEntity po = TradistaTestUtil.createProcessingOrg();
 		poId = LegalEntitySQL.saveLegalEntity(po);
 

@@ -34,7 +34,6 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.pricing.pricer.PricingParameter;
 import org.eclipse.tradista.core.pricing.service.PricerBusinessDelegate;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedConstruction;
@@ -69,7 +68,7 @@ class AssetManagerAgentSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
+			}).cleanBeforeEach("PRICING_PARAMETER", "QUOTE_SET", "BOOK", "CURRENCY", "LEGAL_ENTITY");
 
 	private static Currency eur;
 	private static Book book;
@@ -92,13 +91,6 @@ class AssetManagerAgentSQLTest {
 						+ ")");
 		pricingParameter = TradistaTestUtil.createPricingParameter(po);
 		pricingParameter.setId(1L);
-	}
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM ASSET_MANAGER_AGENT",
-				"DELETE FROM AGENT", "DELETE FROM MANDATE_PRODUCT_TYPE_ALLOCATION",
-				"DELETE FROM MANDATE_CURRENCY_ALLOCATION", "DELETE FROM MANDATE");
 	}
 
 	private static Mandate createAndSaveMandate(String name) {

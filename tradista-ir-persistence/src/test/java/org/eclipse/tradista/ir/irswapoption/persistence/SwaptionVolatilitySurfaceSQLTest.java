@@ -13,7 +13,6 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.common.test.TradistaTestUtil;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
@@ -24,7 +23,6 @@ import org.eclipse.tradista.core.marketdata.model.SurfacePoint;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSQL;
 import org.eclipse.tradista.core.marketdata.persistence.QuoteSetSQL;
 import org.eclipse.tradista.ir.irswapoption.model.SwaptionVolatilitySurface;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,14 +54,7 @@ class SwaptionVolatilitySurfaceSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM SWAPTION_VOLATILITY_SURFACE_POINT",
-				"DELETE FROM VOLATILITY_SURFACE_QUOTE", "DELETE FROM VOLATILITY_SURFACE", "DELETE FROM QUOTE",
-				"DELETE FROM QUOTE_SET", "DELETE FROM LEGAL_ENTITY");
-	}
+			}).cleanBeforeEach();
 
 	private SwaptionVolatilitySurface createAndSaveFullSurface(String name) {
 		LegalEntity po = TradistaTestUtil.createProcessingOrg();

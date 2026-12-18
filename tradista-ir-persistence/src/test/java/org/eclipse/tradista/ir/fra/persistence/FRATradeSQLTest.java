@@ -24,7 +24,6 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 import org.eclipse.tradista.core.tenor.model.Tenor;
 import org.eclipse.tradista.ir.fra.model.FRATrade;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -56,14 +55,7 @@ class FRATradeSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanUp() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM FRA_TRADE",
-				"DELETE FROM IRFORWARD_TRADE", "DELETE FROM TRADE", "DELETE FROM BOOK", "DELETE FROM LEGAL_ENTITY",
-				"DELETE FROM DAY_COUNT_CONVENTION", "DELETE FROM INDEX", "DELETE FROM CURRENCY");
-	}
+			}).cleanBeforeEach();
 
 	private FRATrade createAndSaveFRATrade() throws Exception {
 		Currency eur = TradistaTestUtil.createCurrency("Euro");
@@ -86,20 +78,11 @@ class FRATradeSQLTest {
 				"INSERT INTO DAY_COUNT_CONVENTION(NAME) VALUES ('ACT/360')");
 		DayCountConvention dcc = DayCountConventionSQL.getAllDayCountConventions().iterator().next();
 
-		FRATrade trade = FRATrade.builder().build();
-		trade.setBuySell(true);
-		trade.setTradeDate(LocalDate.of(2026, 2, 1));
-		trade.setSettlementDate(LocalDate.of(2026, 2, 3));
-		trade.setStartDate(LocalDate.of(2026, 5, 3));
-		trade.setMaturityDate(LocalDate.of(2026, 8, 3));
-		trade.setAmount(new BigDecimal("5000000"));
-		trade.setCurrency(eur);
-		trade.setCounterparty(cpty);
-		trade.setBook(book);
-		trade.setReferenceRateIndex(index);
-		trade.setReferenceRateIndexTenor(Tenor.THREE_MONTHS);
-		trade.setDayCountConvention(dcc);
-		trade.setFixedRate(new BigDecimal("0.025"));
+		FRATrade trade = FRATrade.builder().buySell(true).tradeDate(LocalDate.of(2026, 2, 1))
+				.settlementDate(LocalDate.of(2026, 2, 3)).startDate(LocalDate.of(2026, 5, 3))
+				.maturityDate(LocalDate.of(2026, 8, 3)).amount(new BigDecimal("5000000")).currency(eur)
+				.counterparty(cpty).book(book).referenceRateIndex(index).referenceRateIndexTenor(Tenor.THREE_MONTHS)
+				.dayCountConvention(dcc).fixedRate(new BigDecimal("0.025")).build();
 		FRATradeSQL.saveFRATrade(trade);
 		return trade;
 	}

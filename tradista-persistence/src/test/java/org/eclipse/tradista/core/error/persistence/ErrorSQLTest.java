@@ -16,9 +16,7 @@ import java.util.Set;
 
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
 import org.eclipse.tradista.core.error.model.Error.Status;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -47,12 +45,7 @@ class ErrorSQLTest {
 		mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 		mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 		return mocked;
-	});
-
-	@BeforeEach
-	void clearData() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM ERROR");
-	}
+	}).cleanBeforeEach();
 
 	private long insertError(String type, Status status, String message, LocalDateTime errorDate) throws Exception {
 		try (Connection con = DB.getDataSource().getConnection();

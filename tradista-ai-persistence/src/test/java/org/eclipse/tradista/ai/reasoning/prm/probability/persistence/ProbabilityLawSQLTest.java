@@ -18,8 +18,6 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityDistri
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityLaw;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 import org.eclipse.tradista.core.common.persistence.test.TradistaDBExtension;
-import org.eclipse.tradista.core.common.persistence.test.TradistaDBTestHelper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -54,17 +52,7 @@ class ProbabilityLawSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			});
-
-	@BeforeEach
-	void cleanTables() throws Exception {
-		TradistaDBTestHelper.executeStatements(DB.getDataSource(), "DELETE FROM PROBABILITY_LAW",
-				"DELETE FROM IF_EXPRESSION", "DELETE FROM COMPLEX_PROBABILITY_DISTRIBUTION",
-				"DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION", "DELETE FROM PROBABILITY_DISTRIBUTION",
-				"DELETE FROM PREDICATE", "DELETE FROM FUNCTION_CALL_VALUE", "DELETE FROM FUNCTION_CALL",
-				"DELETE FROM PARAMETER", "DELETE FROM \"FUNCTION\"", "DELETE FROM VARIABLE", "DELETE FROM CONSTANT",
-				"DELETE FROM VALUE");
-	}
+			}).cleanBeforeEach();
 
 	private static void setProbabilityDistribution(ProbabilityLaw law, ProbabilityDistribution dist) throws Exception {
 		Field field = ProbabilityLaw.class.getDeclaredField("probabilityDistribution");
