@@ -41,22 +41,13 @@ import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 
 public class LegalEntitySQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field SHORT_NAME_FIELD = new Field(SHORT_NAME);
-
-	public static final Field LONG_NAME_FIELD = new Field(LONG_NAME);
-
-	public static final Field ROLE_FIELD = new Field(ROLE);
-
-	public static final Field TIME_ZONE_FIELD = new Field(TIME_ZONE);
-
-	public static final Field DESCRIPTION_FIELD = new Field(DESCRIPTION);
-
-	private static final Field[] FIELDS = { ID_FIELD, SHORT_NAME_FIELD, LONG_NAME_FIELD, ROLE_FIELD, TIME_ZONE_FIELD,
-			DESCRIPTION_FIELD };
-
-	public static final Table LEGAL_ENTITY_TABLE = new Table("LEGAL_ENTITY", FIELDS);
+	public static final Table LEGAL_ENTITY_TABLE = new Table("LEGAL_ENTITY");
+	public static final Field ID_FIELD = LEGAL_ENTITY_TABLE.addField(ID);
+	public static final Field SHORT_NAME_FIELD = LEGAL_ENTITY_TABLE.addField(SHORT_NAME);
+	public static final Field LONG_NAME_FIELD = LEGAL_ENTITY_TABLE.addField(LONG_NAME);
+	public static final Field ROLE_FIELD = LEGAL_ENTITY_TABLE.addField(ROLE);
+	public static final Field TIME_ZONE_FIELD = LEGAL_ENTITY_TABLE.addField(TIME_ZONE);
+	public static final Field DESCRIPTION_FIELD = LEGAL_ENTITY_TABLE.addField(DESCRIPTION);
 
 	public static long saveLegalEntity(LegalEntity legalEntity) {
 		long legalEntityId = 0;

@@ -33,23 +33,14 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class IfExpressionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD = new Field(
-			"COMPLEX_PROBABILITY_DISTRIBUTION_ID");
-
-	public static final Field POSITION_FIELD = new Field("POSITION");
-
-	public static final Field PREDICATE_ID_FIELD = new Field("PREDICATE_ID");
-
-	public static final Field IF_CLAUSE_ID_FIELD = new Field("IF_CLAUSE_ID");
-
-	public static final Field ELSE_CLAUSE_ID_FIELD = new Field("ELSE_CLAUSE_ID");
-
-	private static final Field[] FIELDS = { ID_FIELD, COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD, POSITION_FIELD,
-			PREDICATE_ID_FIELD, IF_CLAUSE_ID_FIELD, ELSE_CLAUSE_ID_FIELD };
-
-	public static final Table IF_EXPRESSION_TABLE = new Table("IF_EXPRESSION", FIELDS);
+	public static final Table IF_EXPRESSION_TABLE = new Table("IF_EXPRESSION");
+	public static final Field ID_FIELD = IF_EXPRESSION_TABLE.addField(ID);
+	public static final Field COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD = IF_EXPRESSION_TABLE
+			.addField("COMPLEX_PROBABILITY_DISTRIBUTION_ID");
+	public static final Field POSITION_FIELD = IF_EXPRESSION_TABLE.addField("POSITION");
+	public static final Field PREDICATE_ID_FIELD = IF_EXPRESSION_TABLE.addField("PREDICATE_ID");
+	public static final Field IF_CLAUSE_ID_FIELD = IF_EXPRESSION_TABLE.addField("IF_CLAUSE_ID");
+	public static final Field ELSE_CLAUSE_ID_FIELD = IF_EXPRESSION_TABLE.addField("ELSE_CLAUSE_ID");
 
 	public static boolean deleteIfExpressions(Set<IfExpression> ifExpressions) {
 		if (ifExpressions == null || ifExpressions.isEmpty()) {

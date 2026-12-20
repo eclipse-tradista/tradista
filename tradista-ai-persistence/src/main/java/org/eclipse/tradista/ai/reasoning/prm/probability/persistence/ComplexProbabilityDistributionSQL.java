@@ -34,11 +34,9 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class ComplexProbabilityDistributionSQL {
 
-	public static final Field COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD = new Field(
-			"COMPLEX_PROBABILITY_DISTRIBUTION_ID");
-
-	public static final Table COMPLEX_PROBABILITY_DISTRIBUTION_TABLE = new Table("COMPLEX_PROBABILITY_DISTRIBUTION",
-			new Field[] { COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD });
+	public static final Table COMPLEX_PROBABILITY_DISTRIBUTION_TABLE = new Table("COMPLEX_PROBABILITY_DISTRIBUTION");
+	public static final Field COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD = COMPLEX_PROBABILITY_DISTRIBUTION_TABLE
+			.addField("COMPLEX_PROBABILITY_DISTRIBUTION_ID");
 
 	public static long saveComplexProbabilityDistribution(ComplexProbabilityDistribution probabilityDistribution) {
 		long probabilityDistributionId = 0;

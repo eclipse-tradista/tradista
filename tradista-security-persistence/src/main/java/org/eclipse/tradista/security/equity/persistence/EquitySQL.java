@@ -1,6 +1,5 @@
 package org.eclipse.tradista.security.equity.persistence;
 
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CREATION_TIME;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.PRODUCT_ID;
 
 import java.sql.Connection;
@@ -46,21 +45,19 @@ import org.eclipse.tradista.security.equity.model.Equity;
 
 public class EquitySQL {
 
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-
-	private static final Field EQUITY_PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-	private static final Field TRADING_SIZE_FIELD = new Field("TRADING_SIZE");
-	private static final Field TOTAL_ISSUED_FIELD = new Field("TOTAL_ISSUED");
-	private static final Field PAY_DIVIDEND_FIELD = new Field("PAY_DIVIDEND");
-	private static final Field DIVIDEND_CURRENCY_ID_FIELD = new Field("DIVIDEND_CURRENCY_ID");
-	private static final Field DIVIDEND_FREQUENCY_FIELD = new Field("DIVIDEND_FREQUENCY");
-	private static final Field ACTIVE_FROM_FIELD = new Field("ACTIVE_FROM");
-	private static final Field ACTIVE_TO_FIELD = new Field("ACTIVE_TO");
+	public static final Table EQUITY_TABLE = new Table("EQUITY");
+	private static final Field TRADING_SIZE_FIELD = EQUITY_TABLE.addField("TRADING_SIZE");
+	private static final Field TOTAL_ISSUED_FIELD = EQUITY_TABLE.addField("TOTAL_ISSUED");
+	private static final Field PAY_DIVIDEND_FIELD = EQUITY_TABLE.addField("PAY_DIVIDEND");
+	private static final Field DIVIDEND_CURRENCY_ID_FIELD = EQUITY_TABLE.addField("DIVIDEND_CURRENCY_ID");
+	private static final Field DIVIDEND_FREQUENCY_FIELD = EQUITY_TABLE.addField("DIVIDEND_FREQUENCY");
+	private static final Field ACTIVE_FROM_FIELD = EQUITY_TABLE.addField("ACTIVE_FROM");
+	private static final Field ACTIVE_TO_FIELD = EQUITY_TABLE.addField("ACTIVE_TO");
+	private static final Field EQUITY_PRODUCT_ID_FIELD = EQUITY_TABLE.addField(PRODUCT_ID);
 
 	private static final Field[] EQUITY_FIELDS = { TRADING_SIZE_FIELD, TOTAL_ISSUED_FIELD, PAY_DIVIDEND_FIELD,
 			DIVIDEND_CURRENCY_ID_FIELD, DIVIDEND_FREQUENCY_FIELD, ACTIVE_FROM_FIELD, ACTIVE_TO_FIELD,
 			EQUITY_PRODUCT_ID_FIELD };
-	public static final Table EQUITY_TABLE = new Table("EQUITY", EQUITY_FIELDS);
 
 	private static final Field[] EQUITY_FIELDS_FOR_UPDATE = { TRADING_SIZE_FIELD, TOTAL_ISSUED_FIELD,
 			PAY_DIVIDEND_FIELD, DIVIDEND_CURRENCY_ID_FIELD, DIVIDEND_FREQUENCY_FIELD, ACTIVE_FROM_FIELD,
@@ -140,8 +137,8 @@ public class EquitySQL {
 	public static Set<Equity> getEquitiesByCreationDate(LocalDate date) {
 		Set<Equity> equities = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, true);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, false);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, true);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, false);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetEquitiesByCreationDate = con.prepareStatement(sql.toString())) {
@@ -166,10 +163,10 @@ public class EquitySQL {
 		Set<Equity> equities = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
 		if (minCreationDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, minCreationDate.atStartOfDay(), true);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, minCreationDate.atStartOfDay(), true);
 		}
 		if (maxCreationDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, maxCreationDate.atTime(23, 59, 59), false);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, maxCreationDate.atTime(23, 59, 59), false);
 		}
 		if (minActiveDate != null) {
 			TradistaDBUtil.addFilter(sql, ACTIVE_FROM_FIELD, minActiveDate, true);
@@ -280,7 +277,7 @@ public class EquitySQL {
 				.builder(ExchangeSQL.getExchangeById(results.getLong(ProductSQL.EXCHANGE_ID_FIELD.getName())),
 						results.getString(SecuritySQL.ISIN_FIELD.getName()))
 				.id(results.getLong(ProductSQL.ID_FIELD.getName()));
-		Timestamp creationTimestamp = results.getTimestamp(CREATION_TIME_FIELD.getName());
+		Timestamp creationTimestamp = results.getTimestamp(ProductSQL.CREATION_TIME_FIELD.getName());
 		if (creationTimestamp != null) {
 			builder.creationTime(creationTimestamp.toInstant());
 		}

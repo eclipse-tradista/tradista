@@ -39,19 +39,15 @@ import org.eclipse.tradista.fx.fx.service.FXTradeBusinessDelegate;
 
 public class FXTradeSQL {
 
-	public static final Field FXSPOT_TRADE_ID_FIELD = new Field("FXSPOT_TRADE_ID");
-	public static final Field CURRENCY_ONE_ID_FIELD = new Field("CURRENCY_ONE_ID");
-	public static final Field AMOUNT_ONE_FIELD = new Field("AMOUNT_ONE");
-
-	private static final Field[] FXSPOT_TRADE_FIELDS = { FXSPOT_TRADE_ID_FIELD, CURRENCY_ONE_ID_FIELD,
-			AMOUNT_ONE_FIELD };
+	public static final Table FXSPOT_TRADE_TABLE = new Table("FXSPOT_TRADE");
+	public static final Field FXSPOT_TRADE_ID_FIELD = FXSPOT_TRADE_TABLE.addField("FXSPOT_TRADE_ID");
+	public static final Field CURRENCY_ONE_ID_FIELD = FXSPOT_TRADE_TABLE.addField("CURRENCY_ONE_ID");
+	public static final Field AMOUNT_ONE_FIELD = FXSPOT_TRADE_TABLE.addField("AMOUNT_ONE");
 
 	private static final Field[] FXSPOT_TRADE_FIELDS_FOR_INSERT = { CURRENCY_ONE_ID_FIELD, AMOUNT_ONE_FIELD,
 			FXSPOT_TRADE_ID_FIELD };
 
 	private static final Field[] FXSPOT_TRADE_FIELDS_FOR_UPDATE = { CURRENCY_ONE_ID_FIELD, AMOUNT_ONE_FIELD };
-
-	public static final Table FXSPOT_TRADE_TABLE = new Table("FXSPOT_TRADE", FXSPOT_TRADE_FIELDS);
 
 	public static final Join TRADE_AND_FXSPOT_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD,
 			FXSPOT_TRADE_ID_FIELD);

@@ -34,18 +34,13 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class VariableSQL {
 
-	public static final Field VALUE_ID_FIELD = new Field(ID);
+	public static final Table VALUE_TABLE = new Table("VALUE");
+	public static final Field VALUE_ID_FIELD = VALUE_TABLE.addField(ID);
+	public static final Field VALUE_TYPE_FIELD = VALUE_TABLE.addField(TYPE);
+	public static final Field VALUE_NAME_FIELD = VALUE_TABLE.addField(NAME);
 
-	public static final Field VALUE_TYPE_FIELD = new Field(TYPE);
-
-	public static final Field VALUE_NAME_FIELD = new Field(NAME);
-
-	public static final Table VALUE_TABLE = new Table("VALUE",
-			new Field[] { VALUE_ID_FIELD, VALUE_TYPE_FIELD, VALUE_NAME_FIELD });
-
-	public static final Field VARIABLE_ID_FIELD = new Field("VARIABLE_ID");
-
-	public static final Table VARIABLE_TABLE = new Table("VARIABLE", new Field[] { VARIABLE_ID_FIELD });
+	public static final Table VARIABLE_TABLE = new Table("VARIABLE");
+	public static final Field VARIABLE_ID_FIELD = VARIABLE_TABLE.addField("VARIABLE_ID");
 
 	public static long saveVariable(Variable variable) {
 		long variableId = 0;

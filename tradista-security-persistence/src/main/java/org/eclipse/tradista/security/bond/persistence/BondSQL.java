@@ -1,6 +1,5 @@
 package org.eclipse.tradista.security.bond.persistence;
 
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CREATION_TIME;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.MATURITY_DATE;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.PRINCIPAL;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.PRODUCT_ID;
@@ -49,28 +48,26 @@ import org.eclipse.tradista.security.common.persistence.SecuritySQL;
 
 public class BondSQL {
 
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-
-	private static final Field BOND_PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-	private static final Field COUPON_FIELD = new Field("COUPON");
-	private static final Field MATURITY_DATE_FIELD = new Field(MATURITY_DATE);
-	private static final Field PRINCIPAL_FIELD = new Field(PRINCIPAL);
-	private static final Field DATED_DATE_FIELD = new Field("DATED_DATE");
-	private static final Field COUPON_TYPE_FIELD = new Field("COUPON_TYPE");
-	private static final Field COUPON_FREQUENCY_FIELD = new Field("COUPON_FREQUENCY");
-	private static final Field REDEMPTION_PRICE_FIELD = new Field("REDEMPTION_PRICE");
-	private static final Field REDEMPTION_CURRENCY_ID_FIELD = new Field("REDEMPTION_CURRENCY_ID");
-	private static final Field REFERENCE_RATE_INDEX_ID_FIELD = new Field("REFERENCE_RATE_INDEX_ID");
-	private static final Field CAP_FIELD = new Field("CAP");
-	private static final Field FLOOR_FIELD = new Field("FLOOR");
-	private static final Field SPREAD_FIELD = new Field("SPREAD");
-	private static final Field LEVERAGE_FACTOR_FIELD = new Field("LEVERAGE_FACTOR");
+	public static final Table BOND_TABLE = new Table("BOND");
+	private static final Field COUPON_FIELD = BOND_TABLE.addField("COUPON");
+	private static final Field PRINCIPAL_FIELD = BOND_TABLE.addField(PRINCIPAL);
+	private static final Field MATURITY_DATE_FIELD = BOND_TABLE.addField(MATURITY_DATE);
+	private static final Field DATED_DATE_FIELD = BOND_TABLE.addField("DATED_DATE");
+	private static final Field COUPON_TYPE_FIELD = BOND_TABLE.addField("COUPON_TYPE");
+	private static final Field COUPON_FREQUENCY_FIELD = BOND_TABLE.addField("COUPON_FREQUENCY");
+	private static final Field REDEMPTION_PRICE_FIELD = BOND_TABLE.addField("REDEMPTION_PRICE");
+	private static final Field REDEMPTION_CURRENCY_ID_FIELD = BOND_TABLE.addField("REDEMPTION_CURRENCY_ID");
+	private static final Field REFERENCE_RATE_INDEX_ID_FIELD = BOND_TABLE.addField("REFERENCE_RATE_INDEX_ID");
+	private static final Field CAP_FIELD = BOND_TABLE.addField("CAP");
+	private static final Field FLOOR_FIELD = BOND_TABLE.addField("FLOOR");
+	private static final Field SPREAD_FIELD = BOND_TABLE.addField("SPREAD");
+	private static final Field LEVERAGE_FACTOR_FIELD = BOND_TABLE.addField("LEVERAGE_FACTOR");
+	private static final Field BOND_PRODUCT_ID_FIELD = BOND_TABLE.addField(PRODUCT_ID);
 
 	private static final Field[] BOND_FIELDS = { COUPON_FIELD, PRINCIPAL_FIELD, MATURITY_DATE_FIELD, DATED_DATE_FIELD,
 			COUPON_TYPE_FIELD, COUPON_FREQUENCY_FIELD, REDEMPTION_PRICE_FIELD, REDEMPTION_CURRENCY_ID_FIELD,
 			REFERENCE_RATE_INDEX_ID_FIELD, CAP_FIELD, FLOOR_FIELD, SPREAD_FIELD, LEVERAGE_FACTOR_FIELD,
 			BOND_PRODUCT_ID_FIELD };
-	public static final Table BOND_TABLE = new Table("BOND", BOND_FIELDS);
 
 	private static final Field[] BOND_FIELDS_FOR_UPDATE = { COUPON_FIELD, PRINCIPAL_FIELD, MATURITY_DATE_FIELD,
 			DATED_DATE_FIELD, COUPON_TYPE_FIELD, COUPON_FREQUENCY_FIELD, REDEMPTION_PRICE_FIELD,
@@ -160,8 +157,8 @@ public class BondSQL {
 	public static Set<Bond> getBondsByCreationDate(LocalDate date) {
 		Set<Bond> bonds = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, true);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, false);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, true);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, false);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetBondsByCreationDate = con.prepareStatement(sql.toString())) {
@@ -186,10 +183,10 @@ public class BondSQL {
 		Set<Bond> bonds = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
 		if (minCreationDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, minCreationDate.atStartOfDay(), true);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, minCreationDate.atStartOfDay(), true);
 		}
 		if (maxCreationDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, maxCreationDate.atTime(23, 59, 59), false);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, maxCreationDate.atTime(23, 59, 59), false);
 		}
 		if (minMaturityDate != null) {
 			TradistaDBUtil.addFilter(sql, MATURITY_DATE_FIELD, minMaturityDate, true);
@@ -325,7 +322,7 @@ public class BondSQL {
 				.builder(ExchangeSQL.getExchangeById(results.getLong(ProductSQL.EXCHANGE_ID_FIELD.getName())),
 						results.getString(SecuritySQL.ISIN_FIELD.getName()))
 				.id(results.getLong(ProductSQL.ID_FIELD.getName()));
-		Timestamp creationTimestamp = results.getTimestamp(CREATION_TIME_FIELD.getName());
+		Timestamp creationTimestamp = results.getTimestamp(ProductSQL.CREATION_TIME_FIELD.getName());
 		if (creationTimestamp != null) {
 			builder.creationTime(creationTimestamp.toInstant());
 		}

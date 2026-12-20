@@ -60,19 +60,15 @@ import org.eclipse.tradista.ir.irswap.persistence.IRSwapTradeSQL;
 
 public class CcySwapTradeSQL {
 
-	public static final Field CCYSWAP_TRADE_ID_FIELD = new Field("CCYSWAP_TRADE_ID");
-	public static final Field CURRENCY_TWO_ID_FIELD = new Field("CURRENCY_TWO_ID");
-	public static final Field NOTIONAL_AMOUNT_TWO_FIELD = new Field("NOTIONAL_AMOUNT_TWO");
-
-	private static final Field[] CCYSWAP_TRADE_FIELDS = { CCYSWAP_TRADE_ID_FIELD, CURRENCY_TWO_ID_FIELD,
-			NOTIONAL_AMOUNT_TWO_FIELD };
+	public static final Table CCYSWAP_TRADE_TABLE = new Table("CCYSWAP_TRADE");
+	public static final Field CCYSWAP_TRADE_ID_FIELD = CCYSWAP_TRADE_TABLE.addField("CCYSWAP_TRADE_ID");
+	public static final Field CURRENCY_TWO_ID_FIELD = CCYSWAP_TRADE_TABLE.addField("CURRENCY_TWO_ID");
+	public static final Field NOTIONAL_AMOUNT_TWO_FIELD = CCYSWAP_TRADE_TABLE.addField("NOTIONAL_AMOUNT_TWO");
 
 	private static final Field[] CCYSWAP_TRADE_FIELDS_FOR_INSERT = { CURRENCY_TWO_ID_FIELD, NOTIONAL_AMOUNT_TWO_FIELD,
 			CCYSWAP_TRADE_ID_FIELD };
 
 	private static final Field[] CCYSWAP_TRADE_FIELDS_FOR_UPDATE = { CURRENCY_TWO_ID_FIELD, NOTIONAL_AMOUNT_TWO_FIELD };
-
-	public static final Table CCYSWAP_TRADE_TABLE = new Table("CCYSWAP_TRADE", CCYSWAP_TRADE_FIELDS);
 
 	public static final Join IRSWAP_TRADE_AND_CCYSWAP_TRADE_INNER_JOIN = Join.innerEq(IRSWAP_TRADE_TABLE,
 			IRSWAP_TRADE_ID_FIELD, CCYSWAP_TRADE_ID_FIELD);

@@ -43,29 +43,26 @@ import org.springframework.util.CollectionUtils;
 
 public class CommercialTradeSQL {
 
-	public static final Field COMMERCIAL_TRADE_ID_FIELD = new Field("COMMERCIAL_TRADE_ID");
-	public static final Field DOCUMENT_REFERENCE_FIELD = new Field("DOCUMENT_REFERENCE");
-
-	private static final Field[] COMMERCIAL_TRADE_FIELDS = { COMMERCIAL_TRADE_ID_FIELD, DOCUMENT_REFERENCE_FIELD };
+	public static final Table COMMERCIAL_TRADE_TABLE = new Table("COMMERCIAL_TRADE");
+	public static final Field COMMERCIAL_TRADE_ID_FIELD = COMMERCIAL_TRADE_TABLE.addField("COMMERCIAL_TRADE_ID");
+	public static final Field DOCUMENT_REFERENCE_FIELD = COMMERCIAL_TRADE_TABLE.addField("DOCUMENT_REFERENCE");
 
 	private static final Field[] COMMERCIAL_TRADE_FIELDS_FOR_INSERT = { DOCUMENT_REFERENCE_FIELD,
 			COMMERCIAL_TRADE_ID_FIELD };
 
 	private static final Field[] COMMERCIAL_TRADE_FIELDS_FOR_UPDATE = { DOCUMENT_REFERENCE_FIELD };
 
-	public static final Table COMMERCIAL_TRADE_TABLE = new Table("COMMERCIAL_TRADE", COMMERCIAL_TRADE_FIELDS);
-
-	public static final Field CASHFLOW_COMMERCIAL_TRADE_ID_FIELD = new Field("COMMERCIAL_TRADE_ID");
-	public static final Field SETTLEMENT_DATE_FIELD = new Field(SETTLEMENT_DATE);
-	public static final Field AMOUNT_FIELD = new Field(AMOUNT);
+	public static final Table COMMERCIAL_CASHFLOW_TABLE = new Table("COMMERCIAL_CASHFLOW");
+	public static final Field CASHFLOW_COMMERCIAL_TRADE_ID_FIELD = COMMERCIAL_CASHFLOW_TABLE
+			.addField("COMMERCIAL_TRADE_ID");
+	public static final Field SETTLEMENT_DATE_FIELD = COMMERCIAL_CASHFLOW_TABLE.addField(SETTLEMENT_DATE);
+	public static final Field AMOUNT_FIELD = COMMERCIAL_CASHFLOW_TABLE.addField(AMOUNT);
 
 	private static final Field[] COMMERCIAL_CASHFLOW_FIELDS = { CASHFLOW_COMMERCIAL_TRADE_ID_FIELD,
 			SETTLEMENT_DATE_FIELD, AMOUNT_FIELD };
 
 	private static final Field[] COMMERCIAL_CASHFLOW_FIELDS_FOR_INSERT = { CASHFLOW_COMMERCIAL_TRADE_ID_FIELD,
 			SETTLEMENT_DATE_FIELD, AMOUNT_FIELD };
-
-	public static final Table COMMERCIAL_CASHFLOW_TABLE = new Table("COMMERCIAL_CASHFLOW", COMMERCIAL_CASHFLOW_FIELDS);
 
 	private static PreparedStatement getInsertStatement(Connection con) {
 		return TradistaDBUtil.buildInsertPreparedStatement(con, COMMERCIAL_TRADE_TABLE,

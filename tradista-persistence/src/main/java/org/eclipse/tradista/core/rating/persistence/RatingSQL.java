@@ -41,41 +41,34 @@ import org.eclipse.tradista.core.rating.model.RatingAssignment;
 
 public class RatingSQL {
 
-	private static final Field RATING_AGENCY_ID_FIELD = new Field(TradistaDBConstants.ID);
-	private static final Field RATING_AGENCY_NAME_FIELD = new Field(TradistaDBConstants.NAME);
-	private static final Field RATING_AGENCY_ACTIVE_FIELD = new Field(TradistaDBConstants.ACTIVE);
+	public static final Table RATING_AGENCY_TABLE = new Table("RATING_AGENCY");
+	private static final Field RATING_AGENCY_ID_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.ID);
+	private static final Field RATING_AGENCY_NAME_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.NAME);
+	private static final Field RATING_AGENCY_ACTIVE_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.ACTIVE);
 
-	private static final Field RATING_ID_FIELD = new Field(TradistaDBConstants.ID);
-	private static final Field RATING_CODE_FIELD = new Field(TradistaDBConstants.CODE);
-	private static final Field RATING_DESCRIPTION_FIELD = new Field(TradistaDBConstants.DESCRIPTION);
-	private static final Field RATING_AGENCY_FK_FIELD = new Field("RATING_AGENCY_ID");
+	public static final Table RATING_TABLE = new Table("RATING");
+	private static final Field RATING_ID_FIELD = RATING_TABLE.addField(TradistaDBConstants.ID);
+	private static final Field RATING_CODE_FIELD = RATING_TABLE.addField(TradistaDBConstants.CODE);
+	private static final Field RATING_DESCRIPTION_FIELD = RATING_TABLE.addField(TradistaDBConstants.DESCRIPTION);
+	private static final Field RATING_AGENCY_FK_FIELD = RATING_TABLE.addField("RATING_AGENCY_ID");
 
-	private static final Field ASSIGNMENT_ID_FIELD = new Field(TradistaDBConstants.ID);
-	private static final Field RATED_OBJECT_ID_FIELD = new Field("RATED_OBJECT_ID");
-	private static final Field RATED_OBJECT_TYPE_FIELD = new Field("RATED_OBJECT_TYPE");
-	private static final Field ASSIGNMENT_RATING_ID_FIELD = new Field("RATING_ID");
-	private static final Field VALID_FROM_FIELD = new Field(VALID_FROM);
-	private static final Field VALID_TO_FIELD = new Field(VALID_TO);
+	public static final Table RATING_ASSIGNMENT_TABLE = new Table("RATING_ASSIGNMENT");
+	private static final Field ASSIGNMENT_ID_FIELD = RATING_ASSIGNMENT_TABLE.addField(TradistaDBConstants.ID);
+	private static final Field RATED_OBJECT_ID_FIELD = RATING_ASSIGNMENT_TABLE.addField("RATED_OBJECT_ID");
+	private static final Field RATED_OBJECT_TYPE_FIELD = RATING_ASSIGNMENT_TABLE.addField("RATED_OBJECT_TYPE");
+	private static final Field ASSIGNMENT_RATING_ID_FIELD = RATING_ASSIGNMENT_TABLE.addField("RATING_ID");
+	private static final Field VALID_FROM_FIELD = RATING_ASSIGNMENT_TABLE.addField(VALID_FROM);
+	private static final Field VALID_TO_FIELD = RATING_ASSIGNMENT_TABLE.addField(VALID_TO);
 
-	private static final Field[] RATING_AGENCY_FIELDS = { RATING_AGENCY_ID_FIELD, RATING_AGENCY_NAME_FIELD,
-			RATING_AGENCY_ACTIVE_FIELD };
 	private static final Field[] RATING_AGENCY_INSERT_OR_UPDATE_FIELDS = { RATING_AGENCY_NAME_FIELD,
 			RATING_AGENCY_ACTIVE_FIELD };
 	private static final Field[] RATING_AGENCY_ACTIVE_UPDATE_FIELD = { RATING_AGENCY_ACTIVE_FIELD };
 
-	private static final Field[] RATING_FIELDS = { RATING_ID_FIELD, RATING_CODE_FIELD, RATING_DESCRIPTION_FIELD,
-			RATING_AGENCY_FK_FIELD };
 	private static final Field[] RATING_INSERT_OR_UPDATE_FIELDS = { RATING_CODE_FIELD, RATING_DESCRIPTION_FIELD,
 			RATING_AGENCY_FK_FIELD };
 
-	private static final Field[] RATING_ASSIGNMENT_FIELDS = { ASSIGNMENT_ID_FIELD, RATED_OBJECT_ID_FIELD,
-			RATED_OBJECT_TYPE_FIELD, ASSIGNMENT_RATING_ID_FIELD, VALID_FROM_FIELD, VALID_TO_FIELD };
 	private static final Field[] RATING_ASSIGNMENT_INSERT_OR_UPDATE_FIELDS = { RATED_OBJECT_ID_FIELD,
 			RATED_OBJECT_TYPE_FIELD, ASSIGNMENT_RATING_ID_FIELD, VALID_FROM_FIELD, VALID_TO_FIELD };
-
-	public static final Table RATING_AGENCY_TABLE = new Table("RATING_AGENCY", RATING_AGENCY_FIELDS);
-	public static final Table RATING_TABLE = new Table("RATING", RATING_FIELDS);
-	public static final Table RATING_ASSIGNMENT_TABLE = new Table("RATING_ASSIGNMENT", RATING_ASSIGNMENT_FIELDS);
 
 	private static final String SELECT_RATING_AGENCY_QUERY = TradistaDBUtil.buildSelectQuery(RATING_AGENCY_TABLE);
 	private static final String SELECT_RATING_QUERY = TradistaDBUtil.buildSelectQuery(RATING_TABLE);

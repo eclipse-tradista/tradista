@@ -42,17 +42,13 @@ import org.eclipse.tradista.core.error.model.Error.Status;
 
 public class ErrorSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field TYPE_FIELD = new Field(TYPE);
-	public static final Field STATUS_FIELD = new Field(STATUS);
-	public static final Field MESSAGE_FIELD = new Field("MESSAGE");
-	public static final Field ERROR_DATE_FIELD = new Field("ERROR_DATE");
-	public static final Field SOLVING_DATE_FIELD = new Field("SOLVING_DATE");
-
-	private static final Field[] ERROR_FIELDS = new Field[] { ID_FIELD, TYPE_FIELD, STATUS_FIELD, MESSAGE_FIELD,
-			ERROR_DATE_FIELD, SOLVING_DATE_FIELD };
-
-	public static final Table ERROR_TABLE = new Table("ERROR", ERROR_FIELDS);
+	public static final Table ERROR_TABLE = new Table("ERROR");
+	public static final Field ID_FIELD = ERROR_TABLE.addField(ID);
+	public static final Field TYPE_FIELD = ERROR_TABLE.addField(TYPE);
+	public static final Field STATUS_FIELD = ERROR_TABLE.addField(STATUS);
+	public static final Field MESSAGE_FIELD = ERROR_TABLE.addField("MESSAGE");
+	public static final Field ERROR_DATE_FIELD = ERROR_TABLE.addField("ERROR_DATE");
+	public static final Field SOLVING_DATE_FIELD = ERROR_TABLE.addField("SOLVING_DATE");
 
 	private static final String SQL_QUERY = TradistaDBUtil.buildSelectQuery(ID_FIELD, ERROR_TABLE);
 

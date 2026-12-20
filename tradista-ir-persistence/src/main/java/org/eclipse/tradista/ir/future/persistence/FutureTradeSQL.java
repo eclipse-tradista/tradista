@@ -47,16 +47,13 @@ import org.eclipse.tradista.ir.future.model.FutureTrade;
 
 public class FutureTradeSQL {
 
-	public static final Field FUTURE_TRADE_ID_FIELD = new Field("FUTURE_TRADE_ID");
-	public static final Field QUANTITY_FIELD = new Field(QUANTITY);
-
-	private static final Field[] FUTURE_TRADE_FIELDS = { FUTURE_TRADE_ID_FIELD, QUANTITY_FIELD };
+	public static final Table FUTURE_TRADE_TABLE = new Table("FUTURE_TRADE");
+	public static final Field FUTURE_TRADE_ID_FIELD = FUTURE_TRADE_TABLE.addField("FUTURE_TRADE_ID");
+	public static final Field QUANTITY_FIELD = FUTURE_TRADE_TABLE.addField(QUANTITY);
 
 	private static final Field[] FUTURE_TRADE_FIELDS_FOR_INSERT = { QUANTITY_FIELD, FUTURE_TRADE_ID_FIELD };
 
 	private static final Field[] FUTURE_TRADE_FIELDS_FOR_UPDATE = { QUANTITY_FIELD };
-
-	public static final Table FUTURE_TRADE_TABLE = new Table("FUTURE_TRADE", FUTURE_TRADE_FIELDS);
 
 	public static final Join IRFORWARD_TRADE_AND_FUTURE_TRADE_INNER_JOIN = Join.innerEq(IRFORWARD_TRADE_TABLE,
 			IRFORWARD_TRADE_ID_FIELD, FUTURE_TRADE_ID_FIELD);

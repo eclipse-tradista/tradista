@@ -35,12 +35,9 @@ import org.eclipse.tradista.core.daycountconvention.model.DayCountConvention;
 
 public class DayCountConventionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Table DAY_COUNT_CONVENTION_TABLE = new Table("DAY_COUNT_CONVENTION",
-			new Field[] { ID_FIELD, NAME_FIELD });
+	public static final Table DAY_COUNT_CONVENTION_TABLE = new Table("DAY_COUNT_CONVENTION");
+	public static final Field ID_FIELD = DAY_COUNT_CONVENTION_TABLE.addField(ID);
+	public static final Field NAME_FIELD = DAY_COUNT_CONVENTION_TABLE.addField(NAME);
 
 	public static DayCountConvention getDayCountConventionById(long id) {
 		DayCountConvention dayCountConvention = null;

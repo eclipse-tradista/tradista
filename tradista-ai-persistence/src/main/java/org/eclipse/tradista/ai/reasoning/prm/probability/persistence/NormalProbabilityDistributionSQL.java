@@ -1,7 +1,5 @@
 package org.eclipse.tradista.ai.reasoning.prm.probability.persistence;
 
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -36,18 +34,11 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class NormalProbabilityDistributionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = new Field("PROBABILITY_DISTRIBUTION_ID");
-
-	public static final Field MEAN_FIELD = new Field("MEAN");
-
-	public static final Field VARIANCE_FIELD = new Field("VARIANCE");
-
-	private static final Field[] FIELDS = { PROBABILITY_DISTRIBUTION_ID_FIELD, MEAN_FIELD, VARIANCE_FIELD };
-
-	public static final Table NORMAL_PROBABILITY_DISTRIBUTION_TABLE = new Table("NORMAL_PROBABILITY_DISTRIBUTION",
-			FIELDS);
+	public static final Table NORMAL_PROBABILITY_DISTRIBUTION_TABLE = new Table("NORMAL_PROBABILITY_DISTRIBUTION");
+	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE
+			.addField("PROBABILITY_DISTRIBUTION_ID");
+	public static final Field MEAN_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE.addField("MEAN");
+	public static final Field VARIANCE_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE.addField("VARIANCE");
 
 	public static long saveNormalProbabilityDistribution(ContinuousProbabilityDistribution probabilityDistribution) {
 		long normalProbabilityDistributionId = 0;

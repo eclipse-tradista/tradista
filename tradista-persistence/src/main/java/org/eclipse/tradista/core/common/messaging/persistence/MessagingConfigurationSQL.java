@@ -43,52 +43,44 @@ import org.springframework.util.CollectionUtils;
 public class MessagingConfigurationSQL {
 
 	// Table MESSAGING_LISTENER fields
-	private static final Field LISTENER_ID_FIELD = new Field(ID);
-	private static final Field LISTENER_NAME_FIELD = new Field(NAME);
-	private static final Field LISTENER_QUEUE_NAME_FIELD = new Field("QUEUE_NAME");
-	private static final Field LISTENER_POLLER_DELAY_FIELD = new Field("POLLER_DELAY");
-	private static final Field LISTENER_POLLER_MAX_MESSAGES_FIELD = new Field("POLLER_MAX_MESSAGES");
-	private static final Field LISTENER_IS_ENABLED_FIELD = new Field("IS_ENABLED");
-
-	private static final Field[] LISTENER_FIELDS = { LISTENER_ID_FIELD, LISTENER_NAME_FIELD, LISTENER_QUEUE_NAME_FIELD,
-			LISTENER_POLLER_DELAY_FIELD, LISTENER_POLLER_MAX_MESSAGES_FIELD, LISTENER_IS_ENABLED_FIELD };
+	public static final Table MESSAGING_LISTENER_TABLE = new Table("MESSAGING_LISTENER");
+	private static final Field LISTENER_ID_FIELD = MESSAGING_LISTENER_TABLE.addField(ID);
+	private static final Field LISTENER_NAME_FIELD = MESSAGING_LISTENER_TABLE.addField(NAME);
+	private static final Field LISTENER_QUEUE_NAME_FIELD = MESSAGING_LISTENER_TABLE.addField("QUEUE_NAME");
+	private static final Field LISTENER_POLLER_DELAY_FIELD = MESSAGING_LISTENER_TABLE.addField("POLLER_DELAY");
+	private static final Field LISTENER_POLLER_MAX_MESSAGES_FIELD = MESSAGING_LISTENER_TABLE
+			.addField("POLLER_MAX_MESSAGES");
+	private static final Field LISTENER_IS_ENABLED_FIELD = MESSAGING_LISTENER_TABLE.addField("IS_ENABLED");
 
 	private static final Field[] LISTENER_FIELDS_FOR_INSERT_OR_UPDATE = { LISTENER_NAME_FIELD,
 			LISTENER_QUEUE_NAME_FIELD, LISTENER_POLLER_DELAY_FIELD, LISTENER_POLLER_MAX_MESSAGES_FIELD,
 			LISTENER_IS_ENABLED_FIELD };
 
-	public static final Table MESSAGING_LISTENER_TABLE = new Table("MESSAGING_LISTENER", LISTENER_FIELDS);
-
 	// Table MESSAGING_FILTER fields
-	private static final Field FILTER_ID_FIELD = new Field(ID);
-	private static final Field FILTER_NAME_FIELD = new Field(NAME);
-	private static final Field FILTER_CLASS_NAME_FIELD = new Field("CLASS_NAME");
+	public static final Table MESSAGING_FILTER_TABLE = new Table("MESSAGING_FILTER");
+	private static final Field FILTER_ID_FIELD = MESSAGING_FILTER_TABLE.addField(ID);
+	private static final Field FILTER_NAME_FIELD = MESSAGING_FILTER_TABLE.addField(NAME);
+	private static final Field FILTER_CLASS_NAME_FIELD = MESSAGING_FILTER_TABLE.addField("CLASS_NAME");
 
 	private static final Field[] FILTER_FIELDS = { FILTER_ID_FIELD, FILTER_NAME_FIELD, FILTER_CLASS_NAME_FIELD };
 
 	private static final Field[] FILTER_FIELDS_FOR_INSERT_OR_UPDATE = { FILTER_NAME_FIELD, FILTER_CLASS_NAME_FIELD };
 
-	public static final Table MESSAGING_FILTER_TABLE = new Table("MESSAGING_FILTER", FILTER_FIELDS);
-
 	// Table MESSAGING_LISTENER_FILTER fields
-	private static final Field LF_LISTENER_ID_FIELD = new Field("LISTENER_ID");
-	private static final Field LF_FILTER_ID_FIELD = new Field("FILTER_ID");
-	private static final Field LF_EXECUTION_ORDER_FIELD = new Field("EXECUTION_ORDER");
+	public static final Table MESSAGING_LISTENER_FILTER_TABLE = new Table("MESSAGING_LISTENER_FILTER");
+	private static final Field LF_LISTENER_ID_FIELD = MESSAGING_LISTENER_FILTER_TABLE.addField("LISTENER_ID");
+	private static final Field LF_FILTER_ID_FIELD = MESSAGING_LISTENER_FILTER_TABLE.addField("FILTER_ID");
+	private static final Field LF_EXECUTION_ORDER_FIELD = MESSAGING_LISTENER_FILTER_TABLE.addField("EXECUTION_ORDER");
 
 	private static final Field[] LISTENER_FILTER_FIELDS = { LF_LISTENER_ID_FIELD, LF_FILTER_ID_FIELD,
 			LF_EXECUTION_ORDER_FIELD };
 
-	public static final Table MESSAGING_LISTENER_FILTER_TABLE = new Table("MESSAGING_LISTENER_FILTER",
-			LISTENER_FILTER_FIELDS);
-
 	// Table MESSAGING_EVENT_SUBSCRIPTION fields
-	private static final Field ES_EVENT_TYPE_FIELD = new Field("EVENT_TYPE");
-	private static final Field ES_LISTENER_ID_FIELD = new Field("LISTENER_ID");
+	public static final Table MESSAGING_EVENT_SUBSCRIPTION_TABLE = new Table("MESSAGING_EVENT_SUBSCRIPTION");
+	private static final Field ES_EVENT_TYPE_FIELD = MESSAGING_EVENT_SUBSCRIPTION_TABLE.addField("EVENT_TYPE");
+	private static final Field ES_LISTENER_ID_FIELD = MESSAGING_EVENT_SUBSCRIPTION_TABLE.addField("LISTENER_ID");
 
 	private static final Field[] EVENT_SUBSCRIPTION_FIELDS = { ES_EVENT_TYPE_FIELD, ES_LISTENER_ID_FIELD };
-
-	public static final Table MESSAGING_EVENT_SUBSCRIPTION_TABLE = new Table("MESSAGING_EVENT_SUBSCRIPTION",
-			EVENT_SUBSCRIPTION_FIELDS);
 
 	// Joins
 	public static final Join FILTER_JOIN = Join.innerEq(MESSAGING_LISTENER_FILTER_TABLE, FILTER_ID_FIELD,

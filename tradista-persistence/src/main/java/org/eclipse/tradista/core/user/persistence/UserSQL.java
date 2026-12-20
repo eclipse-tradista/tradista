@@ -42,19 +42,16 @@ public class UserSQL {
 	private static final String LOGIN = "LOGIN";
 	private static final String PASSWORD = "PASSWORD";
 
-	private static final Field FIRST_NAME_FIELD = new Field(FIRST_NAME);
-	private static final Field SURNAME_FIELD = new Field(SURNAME);
-	private static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-	private static final Field LOGIN_FIELD = new Field(LOGIN);
-	private static final Field PASSWORD_FIELD = new Field(PASSWORD);
-	private static final Field ID_FIELD = new Field(ID);
+	public static final Table TABLE = new Table("TRADISTA_USER");
+	private static final Field FIRST_NAME_FIELD = TABLE.addField(FIRST_NAME);
+	private static final Field SURNAME_FIELD = TABLE.addField(SURNAME);
+	private static final Field PROCESSING_ORG_ID_FIELD = TABLE.addField(PROCESSING_ORG_ID);
+	private static final Field LOGIN_FIELD = TABLE.addField(LOGIN);
+	private static final Field PASSWORD_FIELD = TABLE.addField(PASSWORD);
+	private static final Field ID_FIELD = TABLE.addField(ID);
 
-	private static final Field[] FIELDS = { FIRST_NAME_FIELD, SURNAME_FIELD, PROCESSING_ORG_ID_FIELD, LOGIN_FIELD,
-			PASSWORD_FIELD, ID_FIELD };
 	private static final Field[] FIELDS_FOR_INSERT_OR_UPDATE = { FIRST_NAME_FIELD, SURNAME_FIELD,
 			PROCESSING_ORG_ID_FIELD, LOGIN_FIELD, PASSWORD_FIELD };
-
-	public static final Table TABLE = new Table("TRADISTA_USER", FIELDS);
 
 	public static User getUserById(long id) {
 		User user = null;

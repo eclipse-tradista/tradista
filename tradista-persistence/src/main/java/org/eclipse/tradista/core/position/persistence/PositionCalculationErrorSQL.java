@@ -52,21 +52,13 @@ import org.eclipse.tradista.core.trade.persistence.TradeSQL;
 
 public class PositionCalculationErrorSQL {
 
-	private static final Field ERROR_ID_FIELD = new Field(ERROR_ID);
-
-	private static final Field VALUE_DATE_FIELD = new Field("VALUE_DATE");
-
-	private static final Field POSITION_DEFINITION_ID_FIELD = new Field("POSITION_DEFINITION_ID");
-
-	private static final Field TRADE_ID_FIELD = new Field("TRADE_ID");
-
-	private static final Field PRODUCT_ID_FIELD = new Field("PRODUCT_ID");
-
-	private static final Field[] POSITION_CALCULATION_ERROR_FIELDS = new Field[] { ERROR_ID_FIELD, VALUE_DATE_FIELD,
-			POSITION_DEFINITION_ID_FIELD, TRADE_ID_FIELD, PRODUCT_ID_FIELD };
-
-	private static final Table POSITION_CALCULATION_ERROR_TABLE = new Table("POSITION_CALCULATION_ERROR",
-			POSITION_CALCULATION_ERROR_FIELDS);
+	private static final Table POSITION_CALCULATION_ERROR_TABLE = new Table("POSITION_CALCULATION_ERROR");
+	private static final Field ERROR_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField(ERROR_ID);
+	private static final Field VALUE_DATE_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("VALUE_DATE");
+	private static final Field POSITION_DEFINITION_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE
+			.addField("POSITION_DEFINITION_ID");
+	private static final Field TRADE_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("TRADE_ID");
+	private static final Field PRODUCT_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("PRODUCT_ID");
 
 	private static final Join ERROR_AND_POSITION_CALCULATION_ERROR_INNER_JOIN = Join.innerEq(ERROR_TABLE, ID_FIELD,
 			ERROR_ID_FIELD);

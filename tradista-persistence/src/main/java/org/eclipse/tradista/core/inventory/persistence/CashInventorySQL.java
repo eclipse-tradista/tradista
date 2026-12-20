@@ -50,22 +50,13 @@ import org.eclipse.tradista.core.inventory.model.CashInventory;
 
 public class CashInventorySQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-
-	public static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
-
-	public static final Field FROM_DATE_FIELD = new Field(FROM_DATE);
-
-	public static final Field TO_DATE_FIELD = new Field(TO_DATE);
-
-	public static final Field AMOUNT_FIELD = new Field(AMOUNT);
-
-	private static final Field[] FIELDS = { ID_FIELD, CURRENCY_ID_FIELD, BOOK_ID_FIELD, FROM_DATE_FIELD, TO_DATE_FIELD,
-			AMOUNT_FIELD };
-
-	public static final Table CASH_INVENTORY_TABLE = new Table("CASH_INVENTORY", FIELDS);
+	public static final Table CASH_INVENTORY_TABLE = new Table("CASH_INVENTORY");
+	public static final Field ID_FIELD = CASH_INVENTORY_TABLE.addField(ID);
+	public static final Field CURRENCY_ID_FIELD = CASH_INVENTORY_TABLE.addField(CURRENCY_ID);
+	public static final Field BOOK_ID_FIELD = CASH_INVENTORY_TABLE.addField(BOOK_ID);
+	public static final Field FROM_DATE_FIELD = CASH_INVENTORY_TABLE.addField(FROM_DATE);
+	public static final Field TO_DATE_FIELD = CASH_INVENTORY_TABLE.addField(TO_DATE);
+	public static final Field AMOUNT_FIELD = CASH_INVENTORY_TABLE.addField(AMOUNT);
 
 	public static CashInventory getLastCashInventoryBeforeDateByCurrencyAndBookIds(long currencyId, long bookId,
 			LocalDate date) {

@@ -39,9 +39,9 @@ class TradistaDBUtilTest {
 
 	@Test
 	void testBuildSelectQuerySingleTableAllFields() {
-		Field id = new Field("ID");
-		Field name = new Field("NAME");
-		Table table = new Table("BOOK", new Field[] { id, name });
+		Table table = new Table("BOOK");
+		table.addField("ID");
+		table.addField("NAME");
 
 		String sql = TradistaDBUtil.buildSelectQuery(table);
 		assertEquals("SELECT BOOK.ID ,BOOK.NAME  FROM BOOK ", sql);
@@ -49,29 +49,28 @@ class TradistaDBUtilTest {
 
 	@Test
 	void testBuildSelectQueryWithAliasAndJoin() {
-		Field tradeId = new Field("ID");
-		Field bookId = new Field("BOOK_ID");
-		Table trade = new Table("TRADE", new Field[] { tradeId, bookId });
+		Table trade = new Table("TRADE");
+		Field tradeId = trade.addField("ID");
+		Field bookId = trade.addField("BOOK_ID");
 
-		Field undId = new Field("ID");
-		Field undBookId = new Field("BOOK_ID");
-		Table underlying = Table.aliased("TRADE", "UND_TRADE", undId, undBookId);
+		Table underlying = trade.as("UND_TRADE", "UND_");
 
-		Join join = Join.leftOuterEq(underlying, tradeId, undId);
-		String sql = TradistaDBUtil.buildSelectQuery(new Expression[] { tradeId, undBookId }, trade, join);
+		Join join = Join.leftOuterEq(underlying, tradeId, underlying.field(tradeId));
+		String sql = TradistaDBUtil.buildSelectQuery(new Expression[] { tradeId, underlying.field(bookId) }, trade,
+				join);
 
 		assertEquals(
-				"SELECT TRADE.ID ,UND_TRADE.BOOK_ID  FROM TRADE  LEFT OUTER JOIN TRADE UND_TRADE ON TRADE.ID = UND_TRADE.ID",
+				"SELECT TRADE.ID ,UND_TRADE.BOOK_ID UND_BOOK_ID FROM TRADE  LEFT OUTER JOIN TRADE UND_TRADE ON TRADE.ID = UND_TRADE.ID",
 				sql);
 	}
 
 	@Test
 	void testAddFiltersAndOrderBy() {
-		Field id = new Field("ID");
-		Field name = new Field("NAME");
-		Field date = new Field("FROM_DATE");
-		Field toDate = new Field("TO_DATE");
-		Table table = new Table("CASH_INVENTORY", new Field[] { id, name, date, toDate });
+		Table table = new Table("CASH_INVENTORY");
+		Field id = table.addField("ID");
+		Field name = table.addField("NAME");
+		Field date = table.addField("FROM_DATE");
+		Field toDate = table.addField("TO_DATE");
 
 		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(table));
 		TradistaDBUtil.addParameterizedFilter(sql, id);
@@ -94,10 +93,10 @@ class TradistaDBUtilTest {
 
 	@Test
 	void testBuildInsertUpdateDeletePreparedStatements() throws SQLException {
-		Field id = new Field("ID");
-		Field name = new Field("NAME");
-		Field active = new Field("ACTIVE");
-		Table table = new Table("INDEX", new Field[] { id, name, active });
+		Table table = new Table("INDEX");
+		Field id = table.addField("ID");
+		Field name = table.addField("NAME");
+		Field active = table.addField("ACTIVE");
 
 		Connection con = mock(Connection.class);
 		PreparedStatement ps = mock(PreparedStatement.class);
@@ -121,10 +120,11 @@ class TradistaDBUtilTest {
 
 	@Test
 	void testValidationExceptions() {
-		Field otherField = new Field("OTHER");
-		new Table("OTHER_TABLE", new Field[] { otherField });
-		Field id = new Field("ID");
-		Table table = new Table("BOOK", new Field[] { id });
+		Table otherTable = new Table("OTHER_TABLE");
+		Field otherField = otherTable.addField("OTHER");
+
+		Table table = new Table("BOOK");
+		Field id = table.addField("ID");
 		Connection con = mock(Connection.class);
 
 		assertThrows(TradistaTechnicalException.class, () -> TradistaDBUtil.buildSelectQuery((Table) null));
@@ -133,7 +133,7 @@ class TradistaDBUtilTest {
 		assertThrows(TradistaTechnicalException.class,
 				() -> TradistaDBUtil.buildUpdatePreparedStatement(con, id, " ", table, id));
 		assertThrows(TradistaTechnicalException.class, () -> TradistaDBUtil.wrapWithQuotes(null));
-		assertThrows(IllegalArgumentException.class, () -> Table.aliased("BOOK", " ", id));
+		assertThrows(IllegalArgumentException.class, () -> table.as(" "));
 	}
 
 }

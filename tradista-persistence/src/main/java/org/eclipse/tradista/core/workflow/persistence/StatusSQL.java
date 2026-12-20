@@ -34,23 +34,16 @@ import org.eclipse.tradista.core.workflow.model.Status;
 
 public class StatusSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	private static final Field WORKFLOW_ID_FIELD = new Field("WORKFLOW_ID");
-	private static final Field DTYPE_ID_FIELD = new Field("DTYPE");
-	public static final Field NAME_FIELD = new Field(NAME);
+	public static final Table STATUS_TABLE = new Table("STATUS");
+	public static final Field ID_FIELD = STATUS_TABLE.addField(ID);
+	private static final Field WORKFLOW_ID_FIELD = STATUS_TABLE.addField("WORKFLOW_ID");
+	private static final Field DTYPE_ID_FIELD = STATUS_TABLE.addField("DTYPE");
+	public static final Field NAME_FIELD = STATUS_TABLE.addField(NAME);
 
-	private static final Field[] STATUS_FIELDS = new Field[] { ID_FIELD, WORKFLOW_ID_FIELD, DTYPE_ID_FIELD,
-			NAME_FIELD };
-
-	private static final Field ID_FIELD_WORKFLOW = new Field(ID);
-	private static final Field WORKFLOW_NAME_FIELD = new Field(NAME, "WORKFLOW_NAME");
-	private static final Field DESCRIPTION_FIELD = new Field("DESCRIPTION", "WORKFLOW_NAME");
-
-	private static final Field[] WORKFLOW_FIELDS = new Field[] { ID_FIELD_WORKFLOW, WORKFLOW_NAME_FIELD,
-			DESCRIPTION_FIELD };
-
-	public static final Table STATUS_TABLE = new Table("STATUS", STATUS_FIELDS);
-	private static final Table WORKFLOW_TABLE = new Table("WORKFLOW", WORKFLOW_FIELDS);
+	private static final Table WORKFLOW_TABLE = new Table("WORKFLOW");
+	private static final Field ID_FIELD_WORKFLOW = WORKFLOW_TABLE.addField(ID);
+	private static final Field WORKFLOW_NAME_FIELD = WORKFLOW_TABLE.addField(NAME, "WORKFLOW_NAME");
+	private static final Field DESCRIPTION_FIELD = WORKFLOW_TABLE.addField("DESCRIPTION", "WORKFLOW_NAME");
 
 	private static final Field[] FIELDS = { ID_FIELD, WORKFLOW_ID_FIELD, NAME_FIELD, WORKFLOW_NAME_FIELD,
 			ID_FIELD_WORKFLOW };

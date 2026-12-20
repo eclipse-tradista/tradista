@@ -43,32 +43,22 @@ import org.eclipse.tradista.security.equityoption.model.EquityOptionContractSpec
 
 public class EquityOptionContractSpecificationSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Field STYLE_FIELD = new Field("STYLE");
-
-	public static final Field QUANTITY_FIELD = new Field(QUANTITY);
-
-	public static final Field SETTLEMENT_TYPE_FIELD = new Field("SETTLEMENT_TYPE");
-
-	public static final Field SETTLEMENT_DATE_OFFSET_FIELD = new Field("SETTLEMENT_DATE_OFFSET");
-
-	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = new Field("MATURITY_DATES_DATE_RULE_ID");
-
-	public static final Field MULTIPLIER_FIELD = new Field(MULTIPLIER);
-
-	public static final Field PREMIUM_CURRENCY_ID_FIELD = new Field("PREMIUM_CURRENCY_ID");
-
-	public static final Field EXCHANGE_ID_FIELD = new Field(EXCHANGE_ID);
-
-	private static final Field[] FIELDS = { ID_FIELD, NAME_FIELD, STYLE_FIELD, QUANTITY_FIELD, SETTLEMENT_TYPE_FIELD,
-			SETTLEMENT_DATE_OFFSET_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD, MULTIPLIER_FIELD,
-			PREMIUM_CURRENCY_ID_FIELD, EXCHANGE_ID_FIELD };
-
 	public static final Table EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE = new Table(
-			"EQUITY_OPTION_CONTRACT_SPECIFICATION", FIELDS);
+			"EQUITY_OPTION_CONTRACT_SPECIFICATION");
+	public static final Field ID_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(ID);
+	public static final Field NAME_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(NAME);
+	public static final Field STYLE_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField("STYLE");
+	public static final Field QUANTITY_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(QUANTITY);
+	public static final Field SETTLEMENT_TYPE_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE
+			.addField("SETTLEMENT_TYPE");
+	public static final Field SETTLEMENT_DATE_OFFSET_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE
+			.addField("SETTLEMENT_DATE_OFFSET");
+	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE
+			.addField("MATURITY_DATES_DATE_RULE_ID");
+	public static final Field MULTIPLIER_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(MULTIPLIER);
+	public static final Field PREMIUM_CURRENCY_ID_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE
+			.addField("PREMIUM_CURRENCY_ID");
+	public static final Field EXCHANGE_ID_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(EXCHANGE_ID);
 
 	public static long saveEquityOptionContractSpecification(EquityOptionContractSpecification eocs) {
 		long equityOptionContractSpecificationId = 0;

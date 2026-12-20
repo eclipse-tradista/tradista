@@ -39,37 +39,30 @@ public final class CurveSQL {
 	public static final String RATE = "RATE";
 	public static final String CURVE_ID = "CURVE_ID";
 
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field NAME_FIELD = new Field(NAME);
-	public static final Field ALGORITHM_FIELD = new Field(ALGORITHM);
-	public static final Field INTERPOLATOR_FIELD = new Field(INTERPOLATOR);
-	public static final Field INSTANCE_FIELD = new Field(INSTANCE);
-	public static final Field QUOTE_DATE_FIELD = new Field(QUOTE_DATE);
-	public static final Field QUOTE_SET_ID_FIELD = new Field(QUOTE_SET_ID);
-	public static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-
-	private static final Field[] CURVE_FIELDS = { NAME_FIELD, ALGORITHM_FIELD, INTERPOLATOR_FIELD, INSTANCE_FIELD,
-			QUOTE_DATE_FIELD, QUOTE_SET_ID_FIELD, PROCESSING_ORG_ID_FIELD, ID_FIELD };
+	public static final Table CURVE_TABLE = new Table("CURVE");
+	public static final Field NAME_FIELD = CURVE_TABLE.addField(NAME);
+	public static final Field ALGORITHM_FIELD = CURVE_TABLE.addField(ALGORITHM);
+	public static final Field INTERPOLATOR_FIELD = CURVE_TABLE.addField(INTERPOLATOR);
+	public static final Field INSTANCE_FIELD = CURVE_TABLE.addField(INSTANCE);
+	public static final Field QUOTE_DATE_FIELD = CURVE_TABLE.addField(QUOTE_DATE);
+	public static final Field QUOTE_SET_ID_FIELD = CURVE_TABLE.addField(QUOTE_SET_ID);
+	public static final Field PROCESSING_ORG_ID_FIELD = CURVE_TABLE.addField(PROCESSING_ORG_ID);
+	public static final Field ID_FIELD = CURVE_TABLE.addField(ID);
 
 	private static final Field[] CURVE_FIELDS_FOR_INSERT_OR_UPDATE = { NAME_FIELD, ALGORITHM_FIELD, INTERPOLATOR_FIELD,
 			INSTANCE_FIELD, QUOTE_DATE_FIELD, QUOTE_SET_ID_FIELD, PROCESSING_ORG_ID_FIELD };
 
-	public static final Table CURVE_TABLE = new Table("CURVE", CURVE_FIELDS);
-
-	public static final Field CURVE_POINT_CURVE_ID_FIELD = new Field(CURVE_ID);
-	public static final Field CURVE_QUOTE_CURVE_ID_FIELD = new Field(CURVE_ID);
-	public static final Field DATE_FIELD = new Field(DATE);
-	public static final Field RATE_FIELD = new Field(RATE);
+	public static final Table CURVE_POINT_TABLE = new Table("CURVE_POINT");
+	public static final Field CURVE_POINT_CURVE_ID_FIELD = CURVE_POINT_TABLE.addField(CURVE_ID);
+	public static final Field DATE_FIELD = CURVE_POINT_TABLE.addField(DATE);
+	public static final Field RATE_FIELD = CURVE_POINT_TABLE.addField(RATE);
+	public static final Table CURVE_QUOTE_TABLE = new Table("CURVE_QUOTE");
+	public static final Field CURVE_QUOTE_CURVE_ID_FIELD = CURVE_QUOTE_TABLE.addField(CURVE_ID);
+	public static final Field QUOTE_ID_FIELD = CURVE_QUOTE_TABLE.addField(QUOTE_ID);
 
 	private static final Field[] CURVE_POINT_FIELDS = { CURVE_POINT_CURVE_ID_FIELD, DATE_FIELD, RATE_FIELD };
 
-	public static final Table CURVE_POINT_TABLE = new Table("CURVE_POINT", CURVE_POINT_FIELDS);
-
-	public static final Field QUOTE_ID_FIELD = new Field(QUOTE_ID);
-
 	private static final Field[] CURVE_QUOTE_FIELDS = { CURVE_QUOTE_CURVE_ID_FIELD, QUOTE_ID_FIELD };
-
-	public static final Table CURVE_QUOTE_TABLE = new Table("CURVE_QUOTE", CURVE_QUOTE_FIELDS);
 
 	public static PreparedStatement getInsertCurvePreparedStatement(Connection con) {
 		return TradistaDBUtil.buildInsertPreparedStatement(con, CURVE_TABLE, CURVE_FIELDS_FOR_INSERT_OR_UPDATE);

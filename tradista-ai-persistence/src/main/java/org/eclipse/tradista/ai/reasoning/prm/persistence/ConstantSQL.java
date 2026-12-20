@@ -32,9 +32,8 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class ConstantSQL {
 
-	public static final Field CONSTANT_ID_FIELD = new Field("CONSTANT_ID");
-
-	public static final Table CONSTANT_TABLE = new Table("CONSTANT", new Field[] { CONSTANT_ID_FIELD });
+	public static final Table CONSTANT_TABLE = new Table("CONSTANT");
+	public static final Field CONSTANT_ID_FIELD = CONSTANT_TABLE.addField("CONSTANT_ID");
 
 	private static final Join VALUE_CONSTANT_JOIN = Join.innerEq(CONSTANT_TABLE, VariableSQL.VALUE_ID_FIELD,
 			CONSTANT_ID_FIELD);

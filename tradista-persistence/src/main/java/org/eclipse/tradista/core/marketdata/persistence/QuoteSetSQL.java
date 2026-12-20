@@ -39,16 +39,10 @@ import org.eclipse.tradista.core.marketdata.model.QuoteSet;
 
 public class QuoteSetSQL {
 
-	private static final Field QUOTE_SET_ID_FIELD = new Field(ID);
-
-	private static final Field QUOTE_SET_NAME_FIELD = new Field(NAME);
-
-	private static final Field QUOTE_SET_PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-
-	private static final Field[] QUOTE_SET_FIELDS = { QUOTE_SET_ID_FIELD, QUOTE_SET_NAME_FIELD,
-			QUOTE_SET_PROCESSING_ORG_ID_FIELD };
-
-	private static final Table QUOTE_SET_TABLE = new Table("QUOTE_SET", QUOTE_SET_FIELDS);
+	private static final Table QUOTE_SET_TABLE = new Table("QUOTE_SET");
+	private static final Field QUOTE_SET_ID_FIELD = QUOTE_SET_TABLE.addField(ID);
+	private static final Field QUOTE_SET_NAME_FIELD = QUOTE_SET_TABLE.addField(NAME);
+	private static final Field QUOTE_SET_PROCESSING_ORG_ID_FIELD = QUOTE_SET_TABLE.addField(PROCESSING_ORG_ID);
 
 	public static long saveQuoteSet(QuoteSet quoteSet) {
 		try (Connection con = TradistaDB.getConnection();

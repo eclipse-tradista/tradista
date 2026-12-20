@@ -38,21 +38,18 @@ import org.eclipse.tradista.core.currency.model.Currency;
 
 public class CurrencySQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field ISO_CODE_FIELD = new Field("ISO_CODE");
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field NON_DELIVERABLE_FIELD = new Field("NON_DELIVERABLE");
-	private static final Field FIXING_DATE_OFFSET_FIELD = new Field("FIXING_DATE_OFFSET");
-	private static final Field CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
+	public static final Table CURRENCY_TABLE = new Table("CURRENCY");
+	public static final Field ID_FIELD = CURRENCY_TABLE.addField(ID);
+	public static final Field ISO_CODE_FIELD = CURRENCY_TABLE.addField("ISO_CODE");
+	private static final Field NAME_FIELD = CURRENCY_TABLE.addField(NAME);
+	private static final Field NON_DELIVERABLE_FIELD = CURRENCY_TABLE.addField("NON_DELIVERABLE");
+	private static final Field FIXING_DATE_OFFSET_FIELD = CURRENCY_TABLE.addField("FIXING_DATE_OFFSET");
+	private static final Field CALENDAR_ID_FIELD = CURRENCY_TABLE.addField(CALENDAR_ID);
 
-	private static final Field[] CURRENCY_FIELDS = { ID_FIELD, ISO_CODE_FIELD, NAME_FIELD, NON_DELIVERABLE_FIELD,
-			FIXING_DATE_OFFSET_FIELD, CALENDAR_ID_FIELD };
 	private static final Field[] CURRENCY_FIELDS_FOR_INSERT = { ISO_CODE_FIELD, NAME_FIELD, NON_DELIVERABLE_FIELD,
 			FIXING_DATE_OFFSET_FIELD, CALENDAR_ID_FIELD };
 	private static final Field[] CURRENCY_FIELDS_FOR_UPDATE = { ISO_CODE_FIELD, NAME_FIELD, NON_DELIVERABLE_FIELD,
 			FIXING_DATE_OFFSET_FIELD, CALENDAR_ID_FIELD };
-
-	public static final Table CURRENCY_TABLE = new Table("CURRENCY", CURRENCY_FIELDS);
 
 	private static final String SELECT_QUERY = TradistaDBUtil.buildSelectQuery(CURRENCY_TABLE);
 

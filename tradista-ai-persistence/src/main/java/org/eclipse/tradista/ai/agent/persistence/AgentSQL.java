@@ -35,17 +35,11 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class AgentSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Field ONLY_INFORMATIVE_FIELD = new Field("ONLY_INFORMATIVE");
-
-	public static final Field STARTED_FIELD = new Field("STARTED");
-
-	private static final Field[] FIELDS = { ID_FIELD, NAME_FIELD, ONLY_INFORMATIVE_FIELD, STARTED_FIELD };
-
-	public static final Table AGENT_TABLE = new Table("AGENT", FIELDS);
+	public static final Table AGENT_TABLE = new Table("AGENT");
+	public static final Field ID_FIELD = AGENT_TABLE.addField(ID);
+	public static final Field NAME_FIELD = AGENT_TABLE.addField(NAME);
+	public static final Field ONLY_INFORMATIVE_FIELD = AGENT_TABLE.addField("ONLY_INFORMATIVE");
+	public static final Field STARTED_FIELD = AGENT_TABLE.addField("STARTED");
 
 	public static long saveAgent(Agent agent) {
 		long agentId = 0;

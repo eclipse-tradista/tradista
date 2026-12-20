@@ -51,26 +51,15 @@ import org.eclipse.tradista.core.position.model.Position;
 
 public class PositionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field POSITION_DEFINITION_ID_FIELD = new Field(POSITION_DEFINITION_ID);
-
-	public static final Field PNL_FIELD = new Field(PNL);
-
-	public static final Field REALIZED_PNL_FIELD = new Field(REALIZED_PNL);
-
-	public static final Field UNREALIZED_PNL_FIELD = new Field(UNREALIZED_PNL);
-
-	public static final Field QUANTITY_FIELD = new Field(QUANTITY);
-
-	public static final Field AVERAGE_PRICE_FIELD = new Field(AVERAGE_PRICE);
-
-	public static final Field VALUE_DATETIME_FIELD = new Field(VALUE_DATETIME);
-
-	private static final Field[] FIELDS = { ID_FIELD, POSITION_DEFINITION_ID_FIELD, PNL_FIELD, REALIZED_PNL_FIELD,
-			UNREALIZED_PNL_FIELD, QUANTITY_FIELD, AVERAGE_PRICE_FIELD, VALUE_DATETIME_FIELD };
-
-	public static final Table POSITION_TABLE = new Table("POSITION", FIELDS);
+	public static final Table POSITION_TABLE = new Table("POSITION");
+	public static final Field ID_FIELD = POSITION_TABLE.addField(ID);
+	public static final Field POSITION_DEFINITION_ID_FIELD = POSITION_TABLE.addField(POSITION_DEFINITION_ID);
+	public static final Field PNL_FIELD = POSITION_TABLE.addField(PNL);
+	public static final Field REALIZED_PNL_FIELD = POSITION_TABLE.addField(REALIZED_PNL);
+	public static final Field UNREALIZED_PNL_FIELD = POSITION_TABLE.addField(UNREALIZED_PNL);
+	public static final Field QUANTITY_FIELD = POSITION_TABLE.addField(QUANTITY);
+	public static final Field AVERAGE_PRICE_FIELD = POSITION_TABLE.addField(AVERAGE_PRICE);
+	public static final Field VALUE_DATETIME_FIELD = POSITION_TABLE.addField(VALUE_DATETIME);
 
 	public static long savePosition(Position position) {
 		ConfigurationBusinessDelegate cbs = new ConfigurationBusinessDelegate();

@@ -66,15 +66,14 @@ public class SwaptionVolatilitySurfaceSQL {
 	private static final String SWAPTION_LIFETIME = "SWAPTION_LIFETIME";
 	private static final String SWAP_LIFETIME = "SWAP_LIFETIME";
 
-	private static final Field SWAPTION_LIFETIME_FIELD = new Field(SWAPTION_LIFETIME);
-	private static final Field SWAP_LIFETIME_FIELD = new Field(SWAP_LIFETIME);
-	private static final Field VOLATILITY_FIELD = new Field(VOLATILITY);
-	private static final Field VOLATILITY_SURFACE_ID_FIELD = new Field(VOLATILITY_SURFACE_ID);
+	private static final Table POINT_TABLE = new Table("SWAPTION_VOLATILITY_SURFACE_POINT");
+	private static final Field VOLATILITY_SURFACE_ID_FIELD = POINT_TABLE.addField(VOLATILITY_SURFACE_ID);
+	private static final Field SWAPTION_LIFETIME_FIELD = POINT_TABLE.addField(SWAPTION_LIFETIME);
+	private static final Field SWAP_LIFETIME_FIELD = POINT_TABLE.addField(SWAP_LIFETIME);
+	private static final Field VOLATILITY_FIELD = POINT_TABLE.addField(VOLATILITY);
 
 	private static final Field[] POINT_FIELDS = { VOLATILITY_SURFACE_ID_FIELD, SWAPTION_LIFETIME_FIELD,
 			SWAP_LIFETIME_FIELD, VOLATILITY_FIELD };
-
-	private static final Table POINT_TABLE = new Table("SWAPTION_VOLATILITY_SURFACE_POINT", POINT_FIELDS);
 
 	public static boolean saveSwaptionVolatilitySurface(String surfaceName) {
 		boolean bSaved = false;

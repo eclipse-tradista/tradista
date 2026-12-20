@@ -49,12 +49,11 @@ import org.eclipse.tradista.core.marketdata.model.ZeroCouponCurve;
 
 public class InterestRateCurveSQL {
 
-	private static final Field TYPE_FIELD = new Field(TYPE);
-	private static final Field ID_FIELD = new Field(ID);
+	public static final Table INTEREST_RATE_CURVE_TABLE = new Table("INTEREST_RATE_CURVE");
+	private static final Field TYPE_FIELD = INTEREST_RATE_CURVE_TABLE.addField(TYPE);
+	private static final Field ID_FIELD = INTEREST_RATE_CURVE_TABLE.addField(ID);
 
 	private static final Field[] IRC_FIELDS = { TYPE_FIELD, ID_FIELD };
-
-	public static final Table INTEREST_RATE_CURVE_TABLE = new Table("INTEREST_RATE_CURVE", IRC_FIELDS);
 
 	public static long saveInterestRateCurve(String curveName, String curveType) {
 		long curveId = 0;

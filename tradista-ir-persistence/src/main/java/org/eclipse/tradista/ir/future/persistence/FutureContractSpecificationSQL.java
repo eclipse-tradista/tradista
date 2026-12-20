@@ -45,29 +45,20 @@ import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
 
 public class FutureContractSpecificationSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Field REFERENCE_RATE_INDEX_ID_FIELD = new Field(REFERENCE_RATE_INDEX_ID);
-
-	public static final Field REFERENCE_RATE_INDEX_TENOR_FIELD = new Field(REFERENCE_RATE_INDEX_TENOR);
-
-	public static final Field DAY_COUNT_CONVENTION_ID_FIELD = new Field("DAY_COUNT_CONVENTION_ID");
-
-	public static final Field NOTIONAL_FIELD = new Field("NOTIONAL");
-
-	public static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-
-	public static final Field EXCHANGE_ID_FIELD = new Field(EXCHANGE_ID);
-
-	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = new Field("MATURITY_DATES_DATE_RULE_ID");
-
-	private static final Field[] FIELDS = { ID_FIELD, REFERENCE_RATE_INDEX_ID_FIELD, REFERENCE_RATE_INDEX_TENOR_FIELD,
-			DAY_COUNT_CONVENTION_ID_FIELD, NOTIONAL_FIELD, CURRENCY_ID_FIELD, NAME_FIELD, EXCHANGE_ID_FIELD,
-			MATURITY_DATES_DATE_RULE_ID_FIELD };
-
-	public static final Table FUTURE_CONTRACT_SPECIFICATION_TABLE = new Table("FUTURE_CONTRACT_SPECIFICATION", FIELDS);
+	public static final Table FUTURE_CONTRACT_SPECIFICATION_TABLE = new Table("FUTURE_CONTRACT_SPECIFICATION");
+	public static final Field ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(ID);
+	public static final Field REFERENCE_RATE_INDEX_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField(REFERENCE_RATE_INDEX_ID);
+	public static final Field REFERENCE_RATE_INDEX_TENOR_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField(REFERENCE_RATE_INDEX_TENOR);
+	public static final Field DAY_COUNT_CONVENTION_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField("DAY_COUNT_CONVENTION_ID");
+	public static final Field NOTIONAL_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField("NOTIONAL");
+	public static final Field CURRENCY_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(CURRENCY_ID);
+	public static final Field NAME_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(NAME);
+	public static final Field EXCHANGE_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(EXCHANGE_ID);
+	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField("MATURITY_DATES_DATE_RULE_ID");
 
 	public static FutureContractSpecification getFutureContractSpecificationById(long id) {
 		FutureContractSpecification spec = null;

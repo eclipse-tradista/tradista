@@ -36,17 +36,11 @@ import org.eclipse.tradista.core.index.model.Index;
 
 public class IndexSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Field DESCRIPTION_FIELD = new Field(DESCRIPTION);
-
-	public static final Field IS_PREFIXED_FIELD = new Field("IS_PREFIXED");
-
-	private static final Field[] FIELDS = { ID_FIELD, NAME_FIELD, DESCRIPTION_FIELD, IS_PREFIXED_FIELD };
-
-	public static final Table INDEX_TABLE = new Table("INDEX", FIELDS);
+	public static final Table INDEX_TABLE = new Table("INDEX");
+	public static final Field ID_FIELD = INDEX_TABLE.addField(ID);
+	public static final Field NAME_FIELD = INDEX_TABLE.addField(NAME);
+	public static final Field DESCRIPTION_FIELD = INDEX_TABLE.addField(DESCRIPTION);
+	public static final Field IS_PREFIXED_FIELD = INDEX_TABLE.addField("IS_PREFIXED");
 
 	public static Set<Index> getAllIndexes() {
 		Set<Index> indexes = null;

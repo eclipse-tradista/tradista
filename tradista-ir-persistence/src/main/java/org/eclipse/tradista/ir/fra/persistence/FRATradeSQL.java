@@ -45,18 +45,15 @@ import org.eclipse.tradista.ir.fra.model.FRATrade;
 
 public class FRATradeSQL {
 
-	public static final Field FRA_TRADE_ID_FIELD = new Field("FRA_TRADE_ID");
-	public static final Field START_DATE_FIELD = new Field("START_DATE");
-	public static final Field FIXED_RATE_FIELD = new Field("FIXED_RATE");
-
-	private static final Field[] FRA_TRADE_FIELDS = { FRA_TRADE_ID_FIELD, START_DATE_FIELD, FIXED_RATE_FIELD };
+	public static final Table FRA_TRADE_TABLE = new Table("FRA_TRADE");
+	public static final Field FRA_TRADE_ID_FIELD = FRA_TRADE_TABLE.addField("FRA_TRADE_ID");
+	public static final Field START_DATE_FIELD = FRA_TRADE_TABLE.addField("START_DATE");
+	public static final Field FIXED_RATE_FIELD = FRA_TRADE_TABLE.addField("FIXED_RATE");
 
 	private static final Field[] FRA_TRADE_FIELDS_FOR_INSERT = { FIXED_RATE_FIELD, START_DATE_FIELD,
 			FRA_TRADE_ID_FIELD };
 
 	private static final Field[] FRA_TRADE_FIELDS_FOR_UPDATE = { FIXED_RATE_FIELD, START_DATE_FIELD };
-
-	public static final Table FRA_TRADE_TABLE = new Table("FRA_TRADE", FRA_TRADE_FIELDS);
 
 	public static final Join IRFORWARD_TRADE_AND_FRA_TRADE_INNER_JOIN = Join.innerEq(IRFORWARD_TRADE_TABLE,
 			IRFORWARD_TRADE_ID_FIELD, FRA_TRADE_ID_FIELD);

@@ -34,16 +34,16 @@ import org.eclipse.tradista.security.common.model.Security;
 
 public final class SecuritySQL {
 
-	public static final Field SECURITY_PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-	public static final Field ISSUER_ID_FIELD = new Field("ISSUER_ID");
-	public static final Field ISIN_FIELD = new Field("ISIN");
-	public static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-	public static final Field ISSUE_DATE_FIELD = new Field("ISSUE_DATE");
-	public static final Field ISSUE_PRICE_FIELD = new Field("ISSUE_PRICE");
+	public static final Table SECURITY_TABLE = new Table("SECURITY");
+	public static final Field ISSUER_ID_FIELD = SECURITY_TABLE.addField("ISSUER_ID");
+	public static final Field ISIN_FIELD = SECURITY_TABLE.addField("ISIN");
+	public static final Field CURRENCY_ID_FIELD = SECURITY_TABLE.addField(CURRENCY_ID);
+	public static final Field ISSUE_DATE_FIELD = SECURITY_TABLE.addField("ISSUE_DATE");
+	public static final Field ISSUE_PRICE_FIELD = SECURITY_TABLE.addField("ISSUE_PRICE");
+	public static final Field SECURITY_PRODUCT_ID_FIELD = SECURITY_TABLE.addField(PRODUCT_ID);
 
 	public static final Field[] SECURITY_FIELDS = { ISSUER_ID_FIELD, ISIN_FIELD, CURRENCY_ID_FIELD, ISSUE_DATE_FIELD,
 			ISSUE_PRICE_FIELD, SECURITY_PRODUCT_ID_FIELD };
-	public static final Table SECURITY_TABLE = new Table("SECURITY", SECURITY_FIELDS);
 
 	public static final Field[] SECURITY_FIELDS_FOR_UPDATE = { ISSUER_ID_FIELD, ISIN_FIELD, CURRENCY_ID_FIELD,
 			ISSUE_DATE_FIELD, ISSUE_PRICE_FIELD };

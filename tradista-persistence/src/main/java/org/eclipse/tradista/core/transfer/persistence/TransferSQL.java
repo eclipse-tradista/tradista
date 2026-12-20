@@ -70,37 +70,21 @@ import org.eclipse.tradista.core.transfer.model.TransferPurpose;
 
 public class TransferSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	private static final Field TYPE_FIELD = new Field(TYPE);
-
-	private static final Field STATUS_FIELD = new Field(STATUS);
-
-	private static final Field DIRECTION_FIELD = new Field("DIRECTION");
-
-	private static final Field QUANTITY_FIELD = new Field(QUANTITY);
-
-	private static final Field PURPOSE_FIELD = new Field("PURPOSE");
-
-	private static final Field TRADE_ID_FIELD = new Field(TRADE_ID);
-
-	private static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
-
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-
-	private static final Field LAST_UPDATE_TIME_FIELD = new Field(LAST_UPDATE_TIME);
-
-	private static final Field FIXING_DATETIME_FIELD = new Field("FIXING_DATETIME");
-
-	private static final Field SETTLEMENT_DATE_FIELD = new Field(SETTLEMENT_DATE);
-
-	private static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-
-	private static final Field PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-
-	private static final Field[] TRANSFER_FIELDS = new Field[] { ID_FIELD, TYPE_FIELD, STATUS_FIELD, DIRECTION_FIELD,
-			QUANTITY_FIELD, PURPOSE_FIELD, TRADE_ID_FIELD, BOOK_ID_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
-			FIXING_DATETIME_FIELD, SETTLEMENT_DATE_FIELD, CURRENCY_ID_FIELD, PRODUCT_ID_FIELD };
+	public static final Table TRANSFER_TABLE = new Table("TRANSFER");
+	public static final Field ID_FIELD = TRANSFER_TABLE.addField(ID);
+	private static final Field TYPE_FIELD = TRANSFER_TABLE.addField(TYPE);
+	private static final Field STATUS_FIELD = TRANSFER_TABLE.addField(STATUS);
+	private static final Field DIRECTION_FIELD = TRANSFER_TABLE.addField("DIRECTION");
+	private static final Field QUANTITY_FIELD = TRANSFER_TABLE.addField(QUANTITY);
+	private static final Field PURPOSE_FIELD = TRANSFER_TABLE.addField("PURPOSE");
+	private static final Field TRADE_ID_FIELD = TRANSFER_TABLE.addField(TRADE_ID);
+	private static final Field BOOK_ID_FIELD = TRANSFER_TABLE.addField(BOOK_ID);
+	private static final Field CREATION_TIME_FIELD = TRANSFER_TABLE.addField(CREATION_TIME);
+	private static final Field LAST_UPDATE_TIME_FIELD = TRANSFER_TABLE.addField(LAST_UPDATE_TIME);
+	private static final Field FIXING_DATETIME_FIELD = TRANSFER_TABLE.addField("FIXING_DATETIME");
+	private static final Field SETTLEMENT_DATE_FIELD = TRANSFER_TABLE.addField(SETTLEMENT_DATE);
+	private static final Field CURRENCY_ID_FIELD = TRANSFER_TABLE.addField(CURRENCY_ID);
+	private static final Field PRODUCT_ID_FIELD = TRANSFER_TABLE.addField(PRODUCT_ID);
 
 	private static final Field[] TRANSFER_FIELDS_FOR_INSERT = new Field[] { TYPE_FIELD, STATUS_FIELD, DIRECTION_FIELD,
 			QUANTITY_FIELD, PURPOSE_FIELD, TRADE_ID_FIELD, BOOK_ID_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
@@ -109,8 +93,6 @@ public class TransferSQL {
 	private static final Field[] TRANSFER_FIELDS_FOR_UPDATE = new Field[] { TYPE_FIELD, STATUS_FIELD, DIRECTION_FIELD,
 			QUANTITY_FIELD, PURPOSE_FIELD, TRADE_ID_FIELD, BOOK_ID_FIELD, LAST_UPDATE_TIME_FIELD, FIXING_DATETIME_FIELD,
 			SETTLEMENT_DATE_FIELD, CURRENCY_ID_FIELD, PRODUCT_ID_FIELD };
-
-	public static final Table TRANSFER_TABLE = new Table("TRANSFER", TRANSFER_FIELDS);
 
 	private static ConfigurationBusinessDelegate configurationBusinessDelegate = new ConfigurationBusinessDelegate();
 

@@ -52,15 +52,10 @@ import org.springframework.util.CollectionUtils;
 
 public class ExportErrorSQL {
 
-	private static final Field ERROR_ID_FIELD = new Field(ERROR_ID);
-
-	private static final Field MESSAGE_ID_FIELD = new Field("MESSAGE_ID");
-
-	private static final Field EXPORT_ERROR_TYPE_FIELD = new Field("EXPORT_ERROR_TYPE");
-
-	private static final Field[] EXPORT_ERROR_FIELDS = { ERROR_ID_FIELD, MESSAGE_ID_FIELD, EXPORT_ERROR_TYPE_FIELD };
-
-	private static final Table EXPORT_ERROR_TABLE = new Table("EXPORT_ERROR", EXPORT_ERROR_FIELDS);
+	private static final Table EXPORT_ERROR_TABLE = new Table("EXPORT_ERROR");
+	private static final Field ERROR_ID_FIELD = EXPORT_ERROR_TABLE.addField(ERROR_ID);
+	private static final Field MESSAGE_ID_FIELD = EXPORT_ERROR_TABLE.addField("MESSAGE_ID");
+	private static final Field EXPORT_ERROR_TYPE_FIELD = EXPORT_ERROR_TABLE.addField("EXPORT_ERROR_TYPE");
 
 	private static final Join ERROR_AND_EXPORT_ERROR_INNER_JOIN = Join.innerEq(ERROR_TABLE, ID_FIELD, ERROR_ID_FIELD);
 

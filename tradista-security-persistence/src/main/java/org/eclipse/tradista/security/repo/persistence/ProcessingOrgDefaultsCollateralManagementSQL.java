@@ -37,13 +37,13 @@ import org.eclipse.tradista.security.repo.model.ProcessingOrgDefaultsCollateralM
 
 public class ProcessingOrgDefaultsCollateralManagementSQL {
 
-	private static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-	private static final Field QUOTE_SET_ID_FIELD = new Field(QUOTE_SET_ID);
-	private static final Field ALLOCATION_CONFIGURATION_ID_FIELD = new Field("ALLOCATION_CONFIGURATION_ID");
+	private static final Table TABLE = new Table("PROCESSING_ORG_DEFAULTS_COLLATERAL_MANAGEMENT");
+	private static final Field PROCESSING_ORG_ID_FIELD = TABLE.addField(PROCESSING_ORG_ID);
+	private static final Field QUOTE_SET_ID_FIELD = TABLE.addField(QUOTE_SET_ID);
+	private static final Field ALLOCATION_CONFIGURATION_ID_FIELD = TABLE.addField("ALLOCATION_CONFIGURATION_ID");
 
 	private static final Field[] FIELDS = { PROCESSING_ORG_ID_FIELD, QUOTE_SET_ID_FIELD,
 			ALLOCATION_CONFIGURATION_ID_FIELD };
-	private static final Table TABLE = new Table("PROCESSING_ORG_DEFAULTS_COLLATERAL_MANAGEMENT", FIELDS);
 
 	public static void saveProcessingOrgDefaultsModule(Connection con,
 			ProcessingOrgDefaultsCollateralManagementModule module, long poId) {

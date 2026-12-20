@@ -35,15 +35,13 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class ProbabilityLawSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field FUNCTION_CALL_ID_FIELD = new Field("FUNCTION_CALL_ID");
-
-	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = new Field("PROBABILITY_DISTRIBUTION_ID");
+	public static final Table PROBABILITY_LAW_TABLE = new Table("PROBABILITY_LAW");
+	public static final Field ID_FIELD = PROBABILITY_LAW_TABLE.addField(ID);
+	public static final Field FUNCTION_CALL_ID_FIELD = PROBABILITY_LAW_TABLE.addField("FUNCTION_CALL_ID");
+	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = PROBABILITY_LAW_TABLE
+			.addField("PROBABILITY_DISTRIBUTION_ID");
 
 	private static final Field[] FIELDS = { ID_FIELD, FUNCTION_CALL_ID_FIELD, PROBABILITY_DISTRIBUTION_ID_FIELD };
-
-	public static final Table PROBABILITY_LAW_TABLE = new Table("PROBABILITY_LAW", FIELDS);
 
 	private static final Join PL_FC_JOIN = Join.innerEq(FunctionCallSQL.FUNCTION_CALL_TABLE, FUNCTION_CALL_ID_FIELD,
 			FunctionCallSQL.ID_FIELD);

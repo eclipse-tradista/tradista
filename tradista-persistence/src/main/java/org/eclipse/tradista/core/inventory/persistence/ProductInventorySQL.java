@@ -52,21 +52,17 @@ import org.eclipse.tradista.core.product.persistence.ProductSQL;
 
 public class ProductInventorySQL {
 
-	private static final Field ID_FIELD = new Field(ID);
-	private static final Field PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-	private static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
-	private static final Field FROM_DATE_FIELD = new Field("FROM_DATE");
-	private static final Field TO_DATE_FIELD = new Field("TO_DATE");
-	private static final Field QUANTITY_FIELD = new Field(QUANTITY);
-	private static final Field AVERAGE_PRICE_FIELD = new Field("AVERAGE_PRICE");
-
-	private static final Field[] PRODUCT_INVENTORY_FIELDS = { ID_FIELD, PRODUCT_ID_FIELD, BOOK_ID_FIELD,
-			FROM_DATE_FIELD, TO_DATE_FIELD, QUANTITY_FIELD, AVERAGE_PRICE_FIELD };
+	public static final Table PRODUCT_INVENTORY_TABLE = new Table("PRODUCT_INVENTORY");
+	private static final Field ID_FIELD = PRODUCT_INVENTORY_TABLE.addField(ID);
+	private static final Field PRODUCT_ID_FIELD = PRODUCT_INVENTORY_TABLE.addField(PRODUCT_ID);
+	private static final Field BOOK_ID_FIELD = PRODUCT_INVENTORY_TABLE.addField(BOOK_ID);
+	private static final Field FROM_DATE_FIELD = PRODUCT_INVENTORY_TABLE.addField("FROM_DATE");
+	private static final Field TO_DATE_FIELD = PRODUCT_INVENTORY_TABLE.addField("TO_DATE");
+	private static final Field QUANTITY_FIELD = PRODUCT_INVENTORY_TABLE.addField(QUANTITY);
+	private static final Field AVERAGE_PRICE_FIELD = PRODUCT_INVENTORY_TABLE.addField("AVERAGE_PRICE");
 
 	private static final Field[] PRODUCT_INVENTORY_FIELDS_FOR_INSERT_OR_UPDATE = { PRODUCT_ID_FIELD, BOOK_ID_FIELD,
 			FROM_DATE_FIELD, TO_DATE_FIELD, QUANTITY_FIELD, AVERAGE_PRICE_FIELD };
-
-	public static final Table PRODUCT_INVENTORY_TABLE = new Table("PRODUCT_INVENTORY", PRODUCT_INVENTORY_FIELDS);
 
 	private static final String SELECT_QUERY = TradistaDBUtil.buildSelectQuery(PRODUCT_INVENTORY_TABLE);
 

@@ -39,21 +39,14 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class FunctionCallSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
+	public static final Table FUNCTION_CALL_TABLE = new Table("FUNCTION_CALL");
+	public static final Field ID_FIELD = FUNCTION_CALL_TABLE.addField(ID);
+	public static final Field FUNCTION_ID_FIELD = FUNCTION_CALL_TABLE.addField("FUNCTION_ID");
 
-	public static final Field FUNCTION_ID_FIELD = new Field("FUNCTION_ID");
-
-	public static final Table FUNCTION_CALL_TABLE = new Table("FUNCTION_CALL",
-			new Field[] { ID_FIELD, FUNCTION_ID_FIELD });
-
-	public static final Field FCV_FUNCTION_CALL_ID_FIELD = new Field("FUNCTION_CALL_ID");
-
-	public static final Field FCV_VALUE_ID_FIELD = new Field("VALUE_ID");
-
-	public static final Field FCV_POSITION_FIELD = new Field("POSITION");
-
-	public static final Table FUNCTION_CALL_VALUE_TABLE = new Table("FUNCTION_CALL_VALUE",
-			new Field[] { FCV_FUNCTION_CALL_ID_FIELD, FCV_VALUE_ID_FIELD, FCV_POSITION_FIELD });
+	public static final Table FUNCTION_CALL_VALUE_TABLE = new Table("FUNCTION_CALL_VALUE");
+	public static final Field FCV_FUNCTION_CALL_ID_FIELD = FUNCTION_CALL_VALUE_TABLE.addField("FUNCTION_CALL_ID");
+	public static final Field FCV_VALUE_ID_FIELD = FUNCTION_CALL_VALUE_TABLE.addField("VALUE_ID");
+	public static final Field FCV_POSITION_FIELD = FUNCTION_CALL_VALUE_TABLE.addField("POSITION");
 
 	private static final Join FCV_VARIABLE_JOIN = Join.leftOuterEq(VariableSQL.VARIABLE_TABLE, FCV_VALUE_ID_FIELD,
 			VariableSQL.VARIABLE_ID_FIELD);

@@ -51,15 +51,10 @@ import org.springframework.util.CollectionUtils;
 
 public class ImportErrorSQL {
 
-	private static final Field ERROR_ID_FIELD = new Field(ERROR_ID);
-
-	private static final Field MESSAGE_ID_FIELD = new Field("MESSAGE_ID");
-
-	private static final Field IMPORT_ERROR_TYPE_FIELD = new Field("IMPORT_ERROR_TYPE");
-
-	private static final Field[] IMPORT_ERROR_FIELDS = { ERROR_ID_FIELD, MESSAGE_ID_FIELD, IMPORT_ERROR_TYPE_FIELD };
-
-	private static final Table IMPORT_ERROR_TABLE = new Table("IMPORT_ERROR", IMPORT_ERROR_FIELDS);
+	private static final Table IMPORT_ERROR_TABLE = new Table("IMPORT_ERROR");
+	private static final Field ERROR_ID_FIELD = IMPORT_ERROR_TABLE.addField(ERROR_ID);
+	private static final Field MESSAGE_ID_FIELD = IMPORT_ERROR_TABLE.addField("MESSAGE_ID");
+	private static final Field IMPORT_ERROR_TYPE_FIELD = IMPORT_ERROR_TABLE.addField("IMPORT_ERROR_TYPE");
 
 	private static final Join ERROR_AND_IMPORT_ERROR_INNER_JOIN = Join.innerEq(ERROR_TABLE, ID_FIELD, ERROR_ID_FIELD);
 

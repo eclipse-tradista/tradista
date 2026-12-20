@@ -42,28 +42,22 @@ import org.springframework.util.CollectionUtils;
 
 public class MappingSQL {
 
-	private static final Field VALUE_FIELD = new Field(VALUE);
-	private static final Field MAPPED_VALUE_FIELD = new Field("MAPPED_VALUE");
-	private static final Field INTERFACE_MAPPING_SET_ID_FIELD = new Field("INTERFACE_MAPPING_SET_ID");
+	public static final Table MAPPING_TABLE = new Table("MAPPING");
+	private static final Field VALUE_FIELD = MAPPING_TABLE.addField(VALUE);
+	private static final Field MAPPED_VALUE_FIELD = MAPPING_TABLE.addField("MAPPED_VALUE");
+	private static final Field INTERFACE_MAPPING_SET_ID_FIELD = MAPPING_TABLE.addField("INTERFACE_MAPPING_SET_ID");
 
-	private static final Field ID_FIELD = new Field(ID);
-	private static final Field INTERFACE_NAME_FIELD = new Field("INTERFACE_NAME");
-	private static final Field MAPPING_TYPE_FIELD = new Field("MAPPING_TYPE");
-	private static final Field IS_INCOMING_FIELD = new Field("IS_INCOMING");
-	private static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
+	public static final Table INTERFACE_MAPPING_SET_TABLE = new Table("INTERFACE_MAPPING_SET");
+	private static final Field ID_FIELD = INTERFACE_MAPPING_SET_TABLE.addField(ID);
+	private static final Field INTERFACE_NAME_FIELD = INTERFACE_MAPPING_SET_TABLE.addField("INTERFACE_NAME");
+	private static final Field MAPPING_TYPE_FIELD = INTERFACE_MAPPING_SET_TABLE.addField("MAPPING_TYPE");
+	private static final Field IS_INCOMING_FIELD = INTERFACE_MAPPING_SET_TABLE.addField("IS_INCOMING");
+	private static final Field PROCESSING_ORG_ID_FIELD = INTERFACE_MAPPING_SET_TABLE.addField(PROCESSING_ORG_ID);
 
 	private static final Field[] MAPPING_FIELDS = { VALUE_FIELD, MAPPED_VALUE_FIELD, INTERFACE_MAPPING_SET_ID_FIELD };
 
-	private static final Field[] INTERFACE_MAPPING_SET_FIELDS = { ID_FIELD, INTERFACE_NAME_FIELD, MAPPING_TYPE_FIELD,
-			IS_INCOMING_FIELD, PROCESSING_ORG_ID_FIELD };
-
 	private static final Field[] INTERFACE_MAPPING_SET_FIELDS_FOR_INSERT_OR_UPDATE = { INTERFACE_NAME_FIELD,
 			MAPPING_TYPE_FIELD, IS_INCOMING_FIELD, PROCESSING_ORG_ID_FIELD };
-
-	public static final Table MAPPING_TABLE = new Table("MAPPING", MAPPING_FIELDS);
-
-	public static final Table INTERFACE_MAPPING_SET_TABLE = new Table("INTERFACE_MAPPING_SET",
-			INTERFACE_MAPPING_SET_FIELDS);
 
 	public static final Join INTERFACE_MAPPING_SET_AND_MAPPING_INNER_JOIN = Join.innerEq(INTERFACE_MAPPING_SET_TABLE,
 			ID_FIELD, INTERFACE_MAPPING_SET_ID_FIELD);

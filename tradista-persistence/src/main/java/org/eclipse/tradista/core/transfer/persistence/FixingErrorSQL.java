@@ -50,13 +50,9 @@ import org.eclipse.tradista.core.transfer.model.FixingError;
 
 public class FixingErrorSQL {
 
-	private static final Field ERROR_ID_FIELD = new Field(ERROR_ID);
-
-	private static final Field TRANSFER_ID_FIELD = new Field("TRANSFER_ID");
-
-	private static final Field[] FIXING_ERROR_FIELDS = new Field[] { ERROR_ID_FIELD, TRANSFER_ID_FIELD };
-
-	private static final Table FIXING_ERROR_TABLE = new Table("FIXING_ERROR", FIXING_ERROR_FIELDS);
+	private static final Table FIXING_ERROR_TABLE = new Table("FIXING_ERROR");
+	private static final Field ERROR_ID_FIELD = FIXING_ERROR_TABLE.addField(ERROR_ID);
+	private static final Field TRANSFER_ID_FIELD = FIXING_ERROR_TABLE.addField("TRANSFER_ID");
 
 	private static final Join ERROR_AND_FIXING_ERROR_INNER_JOIN = Join.innerEq(ERROR_TABLE, ID_FIELD, ERROR_ID_FIELD);
 

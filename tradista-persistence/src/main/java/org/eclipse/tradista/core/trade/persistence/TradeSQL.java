@@ -79,24 +79,23 @@ public class TradeSQL {
 	private static final String SPECIFIC_REPO = "SpecificRepo";
 	private static final String COMMERCIAL = "Commercial";
 
-	public static final Field ID_FIELD = new Field(ID, ID);
-	private static final Field BUY_SELL_FIELD = new Field("BUY_SELL", "BUY_SELL");
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME, CREATION_TIME);
-	private static final Field LAST_UPDATE_TIME_FIELD = new Field(LAST_UPDATE_TIME, LAST_UPDATE_TIME);
-	public static final Field TRADE_DATE_FIELD = new Field("TRADE_DATE", "TRADE_DATE");
-	private static final Field SETTLEMENT_DATE_FIELD = new Field(SETTLEMENT_DATE, SETTLEMENT_DATE);
-	public static final Field PRODUCT_ID_FIELD = new Field("PRODUCT_ID", "PRODUCT_ID");
-	private static final Field AMOUNT_FIELD = new Field(AMOUNT, AMOUNT);
-	private static final Field COUNTERPARTY_ID_FIELD = new Field("COUNTERPARTY_ID", "COUNTERPARTY_ID");
-	private static final Field CURRENCY_ID_FIELD = new Field(CURRENCY_ID, CURRENCY_ID);
-	public static final Field BOOK_ID_FIELD = new Field(BOOK_ID, BOOK_ID);
-	private static final Field STATUS_ID_FIELD = new Field(STATUS_ID, STATUS_ID);
+	public static final Table TRADE_TABLE = new Table("TRADE");
+	public static final Field ID_FIELD = TRADE_TABLE.addField(ID, ID);
+	private static final Field BUY_SELL_FIELD = TRADE_TABLE.addField("BUY_SELL", "BUY_SELL");
+	private static final Field CREATION_TIME_FIELD = TRADE_TABLE.addField(CREATION_TIME, CREATION_TIME);
+	private static final Field LAST_UPDATE_TIME_FIELD = TRADE_TABLE.addField(LAST_UPDATE_TIME, LAST_UPDATE_TIME);
+	public static final Field TRADE_DATE_FIELD = TRADE_TABLE.addField("TRADE_DATE", "TRADE_DATE");
+	private static final Field SETTLEMENT_DATE_FIELD = TRADE_TABLE.addField(SETTLEMENT_DATE, SETTLEMENT_DATE);
+	public static final Field PRODUCT_ID_FIELD = TRADE_TABLE.addField("PRODUCT_ID", "PRODUCT_ID");
+	private static final Field AMOUNT_FIELD = TRADE_TABLE.addField(AMOUNT, AMOUNT);
+	private static final Field COUNTERPARTY_ID_FIELD = TRADE_TABLE.addField("COUNTERPARTY_ID", "COUNTERPARTY_ID");
+	private static final Field CURRENCY_ID_FIELD = TRADE_TABLE.addField(CURRENCY_ID, CURRENCY_ID);
+	public static final Field BOOK_ID_FIELD = TRADE_TABLE.addField(BOOK_ID, BOOK_ID);
+	private static final Field STATUS_ID_FIELD = TRADE_TABLE.addField(STATUS_ID, STATUS_ID);
 
 	private static final Field[] TRADE_FIELDS = { ID_FIELD, BUY_SELL_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
 			TRADE_DATE_FIELD, SETTLEMENT_DATE_FIELD, PRODUCT_ID_FIELD, AMOUNT_FIELD, COUNTERPARTY_ID_FIELD,
 			CURRENCY_ID_FIELD, BOOK_ID_FIELD, STATUS_ID_FIELD };
-
-	public static final Table TRADE_TABLE = new Table("TRADE", TRADE_FIELDS);
 
 	private static final Field[] FIELDS_FOR_INSERT = { BUY_SELL_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
 			TRADE_DATE_FIELD, SETTLEMENT_DATE_FIELD, PRODUCT_ID_FIELD, AMOUNT_FIELD, COUNTERPARTY_ID_FIELD,

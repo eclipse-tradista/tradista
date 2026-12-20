@@ -35,11 +35,9 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class FolFormulaSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field FORMULA_FIELD = new Field("FORMULA");
-
-	public static final Table FOL_FORMULA_TABLE = new Table("FOL_FORMULA", new Field[] { ID_FIELD, FORMULA_FIELD });
+	public static final Table FOL_FORMULA_TABLE = new Table("FOL_FORMULA");
+	public static final Field ID_FIELD = FOL_FORMULA_TABLE.addField(ID);
+	public static final Field FORMULA_FIELD = FOL_FORMULA_TABLE.addField("FORMULA");
 
 	public static long saveFolFormula(FolFormula formula) {
 		long formulaId = 0;

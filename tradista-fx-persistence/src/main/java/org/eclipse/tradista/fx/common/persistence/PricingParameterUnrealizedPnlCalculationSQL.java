@@ -40,14 +40,14 @@ import org.eclipse.tradista.fx.common.model.PricingParameterUnrealizedPnlCalcula
 
 public class PricingParameterUnrealizedPnlCalculationSQL {
 
-	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
-	private static final Field PRODUCT_TYPE_FIELD = new Field(PRODUCT_TYPE);
-	private static final Field PNL_CALCULATION_FIELD = new Field("PNL_CALCULATION");
+	private static final Table TABLE = new Table("PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION");
+	private static final Field PRICING_PARAMETER_ID_FIELD = TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field BOOK_ID_FIELD = TABLE.addField(BOOK_ID);
+	private static final Field PRODUCT_TYPE_FIELD = TABLE.addField(PRODUCT_TYPE);
+	private static final Field PNL_CALCULATION_FIELD = TABLE.addField("PNL_CALCULATION");
 
 	private static final Field[] FIELDS = { PRICING_PARAMETER_ID_FIELD, BOOK_ID_FIELD, PRODUCT_TYPE_FIELD,
 			PNL_CALCULATION_FIELD };
-	private static final Table TABLE = new Table("PRICING_PARAMETER_UNREALIZED_PNL_CALCULATION", FIELDS);
 
 	public static void savePricingParameterModule(Connection con, PricingParameterUnrealizedPnlCalculationModule module,
 			long pricingParamId) {

@@ -1,7 +1,6 @@
 package org.eclipse.tradista.security.equityoption.persistence;
 
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CODE;
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CREATION_TIME;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.MATURITY_DATE;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
@@ -49,29 +48,26 @@ import org.eclipse.tradista.security.equityoption.model.EquityOption;
 
 public class EquityOptionSQL {
 
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-
-	private static final Field EQUITY_OPTION_PRODUCT_ID_FIELD = new Field(PRODUCT_ID);
-	private static final Field CODE_FIELD = new Field(CODE);
-	private static final Field TYPE_FIELD = new Field(TYPE);
-	private static final Field STRIKE_FIELD = new Field("STRIKE");
-	private static final Field EQUITY_ID_FIELD = new Field("EQUITY_ID");
-	private static final Field MATURITY_DATE_FIELD = new Field(MATURITY_DATE);
-	private static final Field EQUITY_OPTION_CONTRACT_SPECIFICATION_ID_FIELD = new Field(
-			"EQUITY_OPTION_CONTRACT_SPECIFICATION_ID");
+	public static final Table EQUITY_OPTION_TABLE = new Table("EQUITY_OPTION");
+	private static final Field CODE_FIELD = EQUITY_OPTION_TABLE.addField(CODE);
+	private static final Field TYPE_FIELD = EQUITY_OPTION_TABLE.addField(TYPE);
+	private static final Field STRIKE_FIELD = EQUITY_OPTION_TABLE.addField("STRIKE");
+	private static final Field EQUITY_ID_FIELD = EQUITY_OPTION_TABLE.addField("EQUITY_ID");
+	private static final Field MATURITY_DATE_FIELD = EQUITY_OPTION_TABLE.addField(MATURITY_DATE);
+	private static final Field EQUITY_OPTION_CONTRACT_SPECIFICATION_ID_FIELD = EQUITY_OPTION_TABLE
+			.addField("EQUITY_OPTION_CONTRACT_SPECIFICATION_ID");
+	private static final Field EQUITY_OPTION_PRODUCT_ID_FIELD = EQUITY_OPTION_TABLE.addField(PRODUCT_ID);
 
 	private static final Field[] EQUITY_OPTION_FIELDS = { CODE_FIELD, TYPE_FIELD, STRIKE_FIELD, EQUITY_ID_FIELD,
 			MATURITY_DATE_FIELD, EQUITY_OPTION_CONTRACT_SPECIFICATION_ID_FIELD, EQUITY_OPTION_PRODUCT_ID_FIELD };
-	public static final Table EQUITY_OPTION_TABLE = new Table("EQUITY_OPTION", EQUITY_OPTION_FIELDS);
 
 	private static final Field[] EQUITY_OPTION_FIELDS_FOR_UPDATE = { CODE_FIELD, TYPE_FIELD, STRIKE_FIELD,
 			EQUITY_ID_FIELD, MATURITY_DATE_FIELD, EQUITY_OPTION_CONTRACT_SPECIFICATION_ID_FIELD };
 
-	private static final Field CONTRACT_SPEC_ID_FIELD = new Field(ID);
-	private static final Field CONTRACT_SPEC_NAME_FIELD = new Field(NAME);
-	private static final Field[] CONTRACT_SPEC_FIELDS = { CONTRACT_SPEC_ID_FIELD, CONTRACT_SPEC_NAME_FIELD };
 	public static final Table EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE = new Table(
-			"EQUITY_OPTION_CONTRACT_SPECIFICATION", CONTRACT_SPEC_FIELDS);
+			"EQUITY_OPTION_CONTRACT_SPECIFICATION");
+	private static final Field CONTRACT_SPEC_ID_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(ID);
+	private static final Field CONTRACT_SPEC_NAME_FIELD = EQUITY_OPTION_CONTRACT_SPECIFICATION_TABLE.addField(NAME);
 
 	private static final Join EQUITY_OPTION_PRODUCT_JOIN = Join.innerEq(ProductSQL.PRODUCT_TABLE,
 			EQUITY_OPTION_PRODUCT_ID_FIELD, ProductSQL.ID_FIELD);
@@ -134,8 +130,8 @@ public class EquityOptionSQL {
 	public static Set<EquityOption> getEquityOptionsByCreationDate(LocalDate date) {
 		Set<EquityOption> equityOptions = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, true);
-		TradistaDBUtil.addParameterizedFilter(sql, CREATION_TIME_FIELD, false);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, true);
+		TradistaDBUtil.addParameterizedFilter(sql, ProductSQL.CREATION_TIME_FIELD, false);
 
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetEquityOptionsByCreationDate = con.prepareStatement(sql.toString())) {
@@ -159,10 +155,10 @@ public class EquityOptionSQL {
 		Set<EquityOption> equityOptions = null;
 		StringBuilder sql = new StringBuilder(BASE_SELECT_QUERY);
 		if (minDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, minDate.atStartOfDay(), true);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, minDate.atStartOfDay(), true);
 		}
 		if (maxDate != null) {
-			TradistaDBUtil.addFilter(sql, CREATION_TIME_FIELD, maxDate.atTime(23, 59, 59), false);
+			TradistaDBUtil.addFilter(sql, ProductSQL.CREATION_TIME_FIELD, maxDate.atTime(23, 59, 59), false);
 		}
 
 		try (Connection con = TradistaDB.getConnection();
@@ -284,7 +280,7 @@ public class EquityOptionSQL {
 								results.getLong(EQUITY_OPTION_CONTRACT_SPECIFICATION_ID_FIELD.getName())))
 				.id(results.getLong(ProductSQL.ID_FIELD.getName()))
 				.underlying(EquitySQL.getEquityById(results.getLong(EQUITY_ID_FIELD.getName())));
-		Timestamp creationTimestamp = results.getTimestamp(CREATION_TIME_FIELD.getName());
+		Timestamp creationTimestamp = results.getTimestamp(ProductSQL.CREATION_TIME_FIELD.getName());
 		if (creationTimestamp != null) {
 			builder.creationTime(creationTimestamp.toInstant());
 		}

@@ -35,22 +35,13 @@ import org.eclipse.tradista.core.user.model.User;
 
 public class UIConfigurationSQL {
 
-	public static final Field DECIMAL_SEPARATOR_FIELD = new Field("DECIMAL_SEPARATOR");
-
-	public static final Field GROUPING_SEPARATOR_FIELD = new Field("GROUPING_SEPARATOR");
-
-	public static final Field ROUNDING_MODE_FIELD = new Field("ROUNDING_MODE");
-
-	public static final Field DECIMAL_DIGITS_FIELD = new Field("DECIMAL_DIGITS");
-
-	public static final Field STYLE_FIELD = new Field("STYLE");
-
-	public static final Field USER_ID_FIELD = new Field("USER_ID");
-
-	private static final Field[] FIELDS = { DECIMAL_SEPARATOR_FIELD, GROUPING_SEPARATOR_FIELD, ROUNDING_MODE_FIELD,
-			DECIMAL_DIGITS_FIELD, STYLE_FIELD, USER_ID_FIELD };
-
-	public static final Table UI_CONFIGURATION_TABLE = new Table("UI_CONFIGURATION", FIELDS);
+	public static final Table UI_CONFIGURATION_TABLE = new Table("UI_CONFIGURATION");
+	public static final Field DECIMAL_SEPARATOR_FIELD = UI_CONFIGURATION_TABLE.addField("DECIMAL_SEPARATOR");
+	public static final Field GROUPING_SEPARATOR_FIELD = UI_CONFIGURATION_TABLE.addField("GROUPING_SEPARATOR");
+	public static final Field ROUNDING_MODE_FIELD = UI_CONFIGURATION_TABLE.addField("ROUNDING_MODE");
+	public static final Field DECIMAL_DIGITS_FIELD = UI_CONFIGURATION_TABLE.addField("DECIMAL_DIGITS");
+	public static final Field STYLE_FIELD = UI_CONFIGURATION_TABLE.addField("STYLE");
+	public static final Field USER_ID_FIELD = UI_CONFIGURATION_TABLE.addField("USER_ID");
 
 	public static UIConfiguration getUIConfiguration(User user) {
 		UIConfiguration uiConfiguration = null;

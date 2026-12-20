@@ -35,16 +35,13 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class ProbabilityDistributionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Table PROBABILITY_DISTRIBUTION_TABLE = new Table("PROBABILITY_DISTRIBUTION",
-			new Field[] { ID_FIELD });
-
-	public static final Field CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD = new Field(
-			"CONTINUOUS_PROBABILITY_DISTRIBUTION_ID");
+	public static final Table PROBABILITY_DISTRIBUTION_TABLE = new Table("PROBABILITY_DISTRIBUTION");
+	public static final Field ID_FIELD = PROBABILITY_DISTRIBUTION_TABLE.addField(ID);
 
 	public static final Table CONTINUOUS_PROBABILITY_DISTRIBUTION_TABLE = new Table(
-			"CONTINUOUS_PROBABILITY_DISTRIBUTION", new Field[] { CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD });
+			"CONTINUOUS_PROBABILITY_DISTRIBUTION");
+	public static final Field CONTINUOUS_PROBABILITY_DISTRIBUTION_ID_FIELD = CONTINUOUS_PROBABILITY_DISTRIBUTION_TABLE
+			.addField("CONTINUOUS_PROBABILITY_DISTRIBUTION_ID");
 
 	private static final Join PD_COMPLEX_JOIN = Join.leftOuterEq(
 			ComplexProbabilityDistributionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_TABLE, ID_FIELD,

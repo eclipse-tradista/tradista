@@ -42,27 +42,18 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class CalendarSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
+	public static final Table CALENDAR_TABLE = new Table("CALENDAR");
+	public static final Field ID_FIELD = CALENDAR_TABLE.addField(ID);
+	public static final Field CODE_FIELD = CALENDAR_TABLE.addField(CODE);
+	public static final Field NAME_FIELD = CALENDAR_TABLE.addField(NAME);
 
-	public static final Field CODE_FIELD = new Field(CODE);
+	public static final Table HOLIDAY_TABLE = new Table("HOLIDAY");
+	public static final Field HOLIDAY_DATE_FIELD = HOLIDAY_TABLE.addField(DATE);
+	public static final Field HOLIDAY_CALENDAR_ID_FIELD = HOLIDAY_TABLE.addField(CALENDAR_ID);
 
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Table CALENDAR_TABLE = new Table("CALENDAR", new Field[] { ID_FIELD, CODE_FIELD, NAME_FIELD });
-
-	public static final Field HOLIDAY_DATE_FIELD = new Field(DATE);
-
-	public static final Field HOLIDAY_CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
-
-	public static final Table HOLIDAY_TABLE = new Table("HOLIDAY",
-			new Field[] { HOLIDAY_DATE_FIELD, HOLIDAY_CALENDAR_ID_FIELD });
-
-	public static final Field WEEK_END_DAY_FIELD = new Field("DAY");
-
-	public static final Field WEEK_END_CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
-
-	public static final Table WEEK_END_TABLE = new Table("WEEK_END",
-			new Field[] { WEEK_END_DAY_FIELD, WEEK_END_CALENDAR_ID_FIELD });
+	public static final Table WEEK_END_TABLE = new Table("WEEK_END");
+	public static final Field WEEK_END_DAY_FIELD = WEEK_END_TABLE.addField("DAY");
+	public static final Field WEEK_END_CALENDAR_ID_FIELD = WEEK_END_TABLE.addField(CALENDAR_ID);
 
 	private static String buildHolidaysByCalendarIdQuery() {
 		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(HOLIDAY_TABLE));
@@ -153,6 +144,7 @@ public class CalendarSQL {
 
 	public static long saveCalendar(Calendar calendar) {
 		long calendarId = 0;
+		// 1. Check if the calendar already exists
 		boolean exists = calendar.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveWeekEndByCalendarId = (calendar.getWeekEnd() != null)
@@ -164,6 +156,7 @@ public class CalendarSQL {
 								HOLIDAY_CALENDAR_ID_FIELD)
 						: null) {
 			if (!exists) {
+				// The calendar doesn't exist
 				try (PreparedStatement stmtSaveCalendar = TradistaDBUtil.buildInsertPreparedStatement(con,
 						CALENDAR_TABLE, CODE_FIELD, NAME_FIELD)) {
 					stmtSaveCalendar.setString(1, calendar.getCode());
@@ -178,7 +171,9 @@ public class CalendarSQL {
 					}
 				}
 			} else {
+				// The calendar already exists.
 				calendarId = calendar.getId();
+				// 1. Delete holidays and week ends linked to this calendar.
 				try (PreparedStatement stmtDeleteWeekEndByCalendarId = TradistaDBUtil.buildDeletePreparedStatement(con,
 						WEEK_END_TABLE, WEEK_END_CALENDAR_ID_FIELD);
 						PreparedStatement stmtDeleteHolidaysByCalendarId = TradistaDBUtil
@@ -189,11 +184,13 @@ public class CalendarSQL {
 					stmtDeleteWeekEndByCalendarId.executeUpdate();
 					stmtDeleteHolidaysByCalendarId.setLong(1, calendarId);
 					stmtDeleteHolidaysByCalendarId.executeUpdate();
+					// 2. Update the calendar
 					stmtUpdateCalendarByCalendarId.setString(1, calendar.getName());
 					stmtUpdateCalendarByCalendarId.setLong(2, calendarId);
 					stmtUpdateCalendarByCalendarId.executeUpdate();
 				}
 			}
+			// 3. Insert week end and holidays new values
 			saveCalendarDetails(calendar, calendarId, stmtSaveWeekEndByCalendarId, stmtSaveHolidaysByCalendarId);
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
@@ -211,6 +208,10 @@ public class CalendarSQL {
 	}
 
 	private static long[] saveOrUpdateCalendars(Set<Calendar> calendars, boolean mergeHolidays) {
+		// First, we retrieve the existing calendars, because we don't want to
+		// delete their weekend and name
+		// This because Copp Clark data don't contain name and week end, only
+		// holidays.
 		List<Calendar> calToSave = new ArrayList<>(calendars.size());
 		long[] ids = new long[calendars.size()];
 		int i = 0;

@@ -44,46 +44,26 @@ import org.eclipse.tradista.core.marketdata.model.QuoteValue;
 
 public class FeedConfigSQL {
 
-	public static final Field FEED_CONFIG_ID_FIELD = new Field("ID");
+	public static final Table FEED_CONFIG_TABLE = new Table("FEED_CONFIG");
+	public static final Field FEED_CONFIG_ID_FIELD = FEED_CONFIG_TABLE.addField("ID");
+	public static final Field FEED_CONFIG_NAME_FIELD = FEED_CONFIG_TABLE.addField("NAME");
+	public static final Field FEED_CONFIG_FEED_TYPE_FIELD = FEED_CONFIG_TABLE.addField("FEED_TYPE");
+	public static final Field FEED_CONFIG_PROCESSING_ORG_ID_FIELD = FEED_CONFIG_TABLE.addField("PROCESSING_ORG_ID");
 
-	public static final Field FEED_CONFIG_NAME_FIELD = new Field("NAME");
-
-	public static final Field FEED_CONFIG_FEED_TYPE_FIELD = new Field("FEED_TYPE");
-
-	public static final Field FEED_CONFIG_PROCESSING_ORG_ID_FIELD = new Field("PROCESSING_ORG_ID");
-
-	private static final Field[] FEED_CONFIG_FIELDS = { FEED_CONFIG_ID_FIELD, FEED_CONFIG_NAME_FIELD,
-			FEED_CONFIG_FEED_TYPE_FIELD, FEED_CONFIG_PROCESSING_ORG_ID_FIELD };
-
-	public static final Table FEED_CONFIG_TABLE = new Table("FEED_CONFIG", FEED_CONFIG_FIELDS);
-
-	public static final Field FEED_MAPPING_VALUE_FEED_CONFIG_ID_FIELD = new Field("FEED_CONFIG_ID");
-
-	public static final Field FEED_MAPPING_VALUE_QUOTE_ID_FIELD = new Field("QUOTE_ID");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_QUOTE_NAME_FIELD = new Field("FEED_QUOTE_NAME");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_BID_FIELD = new Field("FEED_BID_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_ASK_FIELD = new Field("FEED_ASK_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_OPEN_FIELD = new Field("FEED_OPEN_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_CLOSE_FIELD = new Field("FEED_CLOSE_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_HIGH_FIELD = new Field("FEED_HIGH_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_LOW_FIELD = new Field("FEED_LOW_FIELD");
-
-	public static final Field FEED_MAPPING_VALUE_FEED_LAST_FIELD = new Field("FEED_LAST_FIELD");
-
-	private static final Field[] FEED_MAPPING_VALUE_FIELDS = { FEED_MAPPING_VALUE_FEED_CONFIG_ID_FIELD,
-			FEED_MAPPING_VALUE_QUOTE_ID_FIELD, FEED_MAPPING_VALUE_FEED_QUOTE_NAME_FIELD,
-			FEED_MAPPING_VALUE_FEED_BID_FIELD, FEED_MAPPING_VALUE_FEED_ASK_FIELD, FEED_MAPPING_VALUE_FEED_OPEN_FIELD,
-			FEED_MAPPING_VALUE_FEED_CLOSE_FIELD, FEED_MAPPING_VALUE_FEED_HIGH_FIELD, FEED_MAPPING_VALUE_FEED_LOW_FIELD,
-			FEED_MAPPING_VALUE_FEED_LAST_FIELD };
-
-	public static final Table FEED_MAPPING_VALUE_TABLE = new Table("FEED_MAPPING_VALUE", FEED_MAPPING_VALUE_FIELDS);
+	public static final Table FEED_MAPPING_VALUE_TABLE = new Table("FEED_MAPPING_VALUE");
+	public static final Field FEED_MAPPING_VALUE_FEED_CONFIG_ID_FIELD = FEED_MAPPING_VALUE_TABLE
+			.addField("FEED_CONFIG_ID");
+	public static final Field FEED_MAPPING_VALUE_QUOTE_ID_FIELD = FEED_MAPPING_VALUE_TABLE.addField("QUOTE_ID");
+	public static final Field FEED_MAPPING_VALUE_FEED_QUOTE_NAME_FIELD = FEED_MAPPING_VALUE_TABLE
+			.addField("FEED_QUOTE_NAME");
+	public static final Field FEED_MAPPING_VALUE_FEED_BID_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_BID_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_ASK_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_ASK_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_OPEN_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_OPEN_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_CLOSE_FIELD = FEED_MAPPING_VALUE_TABLE
+			.addField("FEED_CLOSE_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_HIGH_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_HIGH_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_LOW_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_LOW_FIELD");
+	public static final Field FEED_MAPPING_VALUE_FEED_LAST_FIELD = FEED_MAPPING_VALUE_TABLE.addField("FEED_LAST_FIELD");
 
 	public static boolean deleteFeedConfig(long id) {
 		boolean deleted = false;

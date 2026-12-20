@@ -39,12 +39,11 @@ import org.eclipse.tradista.core.product.service.ProductBusinessDelegate;
 
 public class ProductSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-	private static final Field LAST_UPDATE_TIME_FIELD = new Field(LAST_UPDATE_TIME);
-	public static final Field EXCHANGE_ID_FIELD = new Field(EXCHANGE_ID);
-	private static final Field[] FIELDS = { ID_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD, EXCHANGE_ID_FIELD };
-	public static final Table PRODUCT_TABLE = new Table("PRODUCT", FIELDS);
+	public static final Table PRODUCT_TABLE = new Table("PRODUCT");
+	public static final Field ID_FIELD = PRODUCT_TABLE.addField(ID);
+	public static final Field CREATION_TIME_FIELD = PRODUCT_TABLE.addField(CREATION_TIME);
+	private static final Field LAST_UPDATE_TIME_FIELD = PRODUCT_TABLE.addField(LAST_UPDATE_TIME);
+	public static final Field EXCHANGE_ID_FIELD = PRODUCT_TABLE.addField(EXCHANGE_ID);
 
 	public static final Field[] PRODUCT_FIELDS_FOR_INSERT = { CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
 			EXCHANGE_ID_FIELD };

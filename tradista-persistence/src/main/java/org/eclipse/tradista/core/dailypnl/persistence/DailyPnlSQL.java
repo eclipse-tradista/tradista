@@ -49,24 +49,14 @@ import org.eclipse.tradista.core.position.persistence.PositionDefinitionSQL;
 
 public class DailyPnlSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field POSITION_DEFINITION_ID_FIELD = new Field(POSITION_DEFINITION_ID);
-
-	public static final Field CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
-
-	public static final Field PNL_FIELD = new Field(PNL);
-
-	public static final Field REALIZED_PNL_FIELD = new Field(REALIZED_PNL);
-
-	public static final Field UNREALIZED_PNL_FIELD = new Field(UNREALIZED_PNL);
-
-	public static final Field VALUE_DATE_FIELD = new Field("VALUE_DATE");
-
-	private static final Field[] FIELDS = { ID_FIELD, POSITION_DEFINITION_ID_FIELD, CALENDAR_ID_FIELD, PNL_FIELD,
-			REALIZED_PNL_FIELD, UNREALIZED_PNL_FIELD, VALUE_DATE_FIELD };
-
-	public static final Table DAILY_PNL_TABLE = new Table("DAILY_PNL", FIELDS);
+	public static final Table DAILY_PNL_TABLE = new Table("DAILY_PNL");
+	public static final Field ID_FIELD = DAILY_PNL_TABLE.addField(ID);
+	public static final Field POSITION_DEFINITION_ID_FIELD = DAILY_PNL_TABLE.addField(POSITION_DEFINITION_ID);
+	public static final Field CALENDAR_ID_FIELD = DAILY_PNL_TABLE.addField(CALENDAR_ID);
+	public static final Field PNL_FIELD = DAILY_PNL_TABLE.addField(PNL);
+	public static final Field REALIZED_PNL_FIELD = DAILY_PNL_TABLE.addField(REALIZED_PNL);
+	public static final Field UNREALIZED_PNL_FIELD = DAILY_PNL_TABLE.addField(UNREALIZED_PNL);
+	public static final Field VALUE_DATE_FIELD = DAILY_PNL_TABLE.addField("VALUE_DATE");
 
 	public static long saveDailyPnl(DailyPnl dailyPnl) {
 		ConfigurationBusinessDelegate configurationBusinessDelegate = new ConfigurationBusinessDelegate();

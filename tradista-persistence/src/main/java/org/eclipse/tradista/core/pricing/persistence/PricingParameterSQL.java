@@ -70,67 +70,59 @@ public class PricingParameterSQL {
 	private static final Logger logger = LoggerFactory.getLogger(PricingParameterSQL.class);
 
 	// ---- PRICING_PARAMETER table ----
-	private static final Field PP_NAME_FIELD = new Field(NAME);
-	private static final Field PP_QUOTE_SET_ID_FIELD = new Field(QUOTE_SET_ID);
-	private static final Field PP_PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-	private static final Field PP_ID_FIELD = new Field(ID);
+	public static final Table TABLE = new Table("PRICING_PARAMETER");
+	private static final Field PP_NAME_FIELD = TABLE.addField(NAME);
+	private static final Field PP_QUOTE_SET_ID_FIELD = TABLE.addField(QUOTE_SET_ID);
+	private static final Field PP_PROCESSING_ORG_ID_FIELD = TABLE.addField(PROCESSING_ORG_ID);
+	private static final Field PP_ID_FIELD = TABLE.addField(ID);
 
-	private static final Field[] PP_FIELDS = { PP_NAME_FIELD, PP_QUOTE_SET_ID_FIELD, PP_PROCESSING_ORG_ID_FIELD,
-			PP_ID_FIELD };
 	private static final Field[] PP_FIELDS_FOR_INSERT = { PP_NAME_FIELD, PP_QUOTE_SET_ID_FIELD,
 			PP_PROCESSING_ORG_ID_FIELD };
 
-	public static final Table TABLE = new Table("PRICING_PARAMETER", PP_FIELDS);
-
 	// ---- PRICING_PARAMETER_VALUE table ----
-	private static final Field PPV_PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PPV_NAME_FIELD = new Field(NAME);
-	private static final Field PPV_VALUE_FIELD = new Field(VALUE);
+	private static final Table PPV_TABLE = new Table("PRICING_PARAMETER_VALUE");
+	private static final Field PPV_PRICING_PARAMETER_ID_FIELD = PPV_TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PPV_NAME_FIELD = PPV_TABLE.addField(NAME);
+	private static final Field PPV_VALUE_FIELD = PPV_TABLE.addField(VALUE);
 
 	private static final Field[] PPV_FIELDS = { PPV_PRICING_PARAMETER_ID_FIELD, PPV_NAME_FIELD, PPV_VALUE_FIELD };
 
-	private static final Table PPV_TABLE = new Table("PRICING_PARAMETER_VALUE", PPV_FIELDS);
-
 	// ---- PRICING_PARAMETER_INDEX_CURVE table ----
-	private static final Field PPIC_PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PPIC_INDEX_ID_FIELD = new Field(INDEX_ID);
-	private static final Field PPIC_INTEREST_RATE_CURVE_ID_FIELD = new Field(INTEREST_RATE_CURVE_ID);
+	private static final Table PPIC_TABLE = new Table("PRICING_PARAMETER_INDEX_CURVE");
+	private static final Field PPIC_PRICING_PARAMETER_ID_FIELD = PPIC_TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PPIC_INDEX_ID_FIELD = PPIC_TABLE.addField(INDEX_ID);
+	private static final Field PPIC_INTEREST_RATE_CURVE_ID_FIELD = PPIC_TABLE.addField(INTEREST_RATE_CURVE_ID);
 
 	private static final Field[] PPIC_FIELDS = { PPIC_PRICING_PARAMETER_ID_FIELD, PPIC_INDEX_ID_FIELD,
 			PPIC_INTEREST_RATE_CURVE_ID_FIELD };
 
-	private static final Table PPIC_TABLE = new Table("PRICING_PARAMETER_INDEX_CURVE", PPIC_FIELDS);
-
 	// ---- PRICING_PARAMETER_DISCOUNT_CURVE table ----
-	private static final Field PPDC_PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PPDC_CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-	private static final Field PPDC_INTEREST_RATE_CURVE_ID_FIELD = new Field(INTEREST_RATE_CURVE_ID);
+	private static final Table PPDC_TABLE = new Table("PRICING_PARAMETER_DISCOUNT_CURVE");
+	private static final Field PPDC_PRICING_PARAMETER_ID_FIELD = PPDC_TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PPDC_CURRENCY_ID_FIELD = PPDC_TABLE.addField(CURRENCY_ID);
+	private static final Field PPDC_INTEREST_RATE_CURVE_ID_FIELD = PPDC_TABLE.addField(INTEREST_RATE_CURVE_ID);
 
 	private static final Field[] PPDC_FIELDS = { PPDC_PRICING_PARAMETER_ID_FIELD, PPDC_CURRENCY_ID_FIELD,
 			PPDC_INTEREST_RATE_CURVE_ID_FIELD };
 
-	private static final Table PPDC_TABLE = new Table("PRICING_PARAMETER_DISCOUNT_CURVE", PPDC_FIELDS);
-
 	// ---- PRICING_PARAMETER_FX_CURVE table ----
-	private static final Field PPFXC_PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PPFXC_PRIMARY_CURRENCY_ID_FIELD = new Field(PRIMARY_CURRENCY_ID);
-	private static final Field PPFXC_QUOTE_CURRENCY_ID_FIELD = new Field(QUOTE_CURRENCY_ID);
-	private static final Field PPFXC_FX_CURVE_ID_FIELD = new Field(FX_CURVE_ID);
+	private static final Table PPFXC_TABLE = new Table("PRICING_PARAMETER_FX_CURVE");
+	private static final Field PPFXC_PRICING_PARAMETER_ID_FIELD = PPFXC_TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PPFXC_PRIMARY_CURRENCY_ID_FIELD = PPFXC_TABLE.addField(PRIMARY_CURRENCY_ID);
+	private static final Field PPFXC_QUOTE_CURRENCY_ID_FIELD = PPFXC_TABLE.addField(QUOTE_CURRENCY_ID);
+	private static final Field PPFXC_FX_CURVE_ID_FIELD = PPFXC_TABLE.addField(FX_CURVE_ID);
 
 	private static final Field[] PPFXC_FIELDS = { PPFXC_PRICING_PARAMETER_ID_FIELD, PPFXC_PRIMARY_CURRENCY_ID_FIELD,
 			PPFXC_QUOTE_CURRENCY_ID_FIELD, PPFXC_FX_CURVE_ID_FIELD };
 
-	private static final Table PPFXC_TABLE = new Table("PRICING_PARAMETER_FX_CURVE", PPFXC_FIELDS);
-
 	// ---- PRICING_PARAMETER_CUSTOM_PRICER table ----
-	private static final Field PPCP_PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PPCP_PRODUCT_TYPE_FIELD = new Field(PRODUCT_TYPE);
-	private static final Field PPCP_PRICER_NAME_FIELD = new Field(PRICER_NAME);
+	private static final Table PPCP_TABLE = new Table("PRICING_PARAMETER_CUSTOM_PRICER");
+	private static final Field PPCP_PRICING_PARAMETER_ID_FIELD = PPCP_TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PPCP_PRODUCT_TYPE_FIELD = PPCP_TABLE.addField(PRODUCT_TYPE);
+	private static final Field PPCP_PRICER_NAME_FIELD = PPCP_TABLE.addField(PRICER_NAME);
 
 	private static final Field[] PPCP_FIELDS = { PPCP_PRICING_PARAMETER_ID_FIELD, PPCP_PRODUCT_TYPE_FIELD,
 			PPCP_PRICER_NAME_FIELD };
-
-	private static final Table PPCP_TABLE = new Table("PRICING_PARAMETER_CUSTOM_PRICER", PPCP_FIELDS);
 
 	// ---- Module DAO classes ----
 	private static Map<String, Class<?>> daoClasses = new HashMap<>();

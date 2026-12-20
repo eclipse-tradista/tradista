@@ -36,25 +36,16 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class FunctionSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
+	public static final Table FUNCTION_TABLE = new Table("\"FUNCTION\"");
+	public static final Field ID_FIELD = FUNCTION_TABLE.addField(ID);
+	public static final Field NAME_FIELD = FUNCTION_TABLE.addField(NAME);
+	public static final Field RETURN_TYPE_FIELD = FUNCTION_TABLE.addField("RETURN_TYPE");
 
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Field RETURN_TYPE_FIELD = new Field("RETURN_TYPE");
-
-	public static final Table FUNCTION_TABLE = new Table("\"FUNCTION\"",
-			new Field[] { ID_FIELD, NAME_FIELD, RETURN_TYPE_FIELD });
-
-	public static final Field PARAM_ID_FIELD = new Field(ID);
-
-	public static final Field PARAM_POSITION_FIELD = new Field("POSITION");
-
-	public static final Field PARAM_TYPE_FIELD = new Field(TYPE);
-
-	public static final Field PARAM_FUNCTION_ID_FIELD = new Field("FUNCTION_ID");
-
-	public static final Table PARAMETER_TABLE = new Table("PARAMETER",
-			new Field[] { PARAM_ID_FIELD, PARAM_POSITION_FIELD, PARAM_TYPE_FIELD, PARAM_FUNCTION_ID_FIELD });
+	public static final Table PARAMETER_TABLE = new Table("PARAMETER");
+	public static final Field PARAM_ID_FIELD = PARAMETER_TABLE.addField(ID);
+	public static final Field PARAM_POSITION_FIELD = PARAMETER_TABLE.addField("POSITION");
+	public static final Field PARAM_TYPE_FIELD = PARAMETER_TABLE.addField(TYPE);
+	public static final Field PARAM_FUNCTION_ID_FIELD = PARAMETER_TABLE.addField("FUNCTION_ID");
 
 	private static String buildParametersByFunctionIdQuery() {
 		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(PARAMETER_TABLE));

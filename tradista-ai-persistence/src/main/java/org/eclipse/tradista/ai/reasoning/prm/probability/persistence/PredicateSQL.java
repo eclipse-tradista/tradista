@@ -41,20 +41,12 @@ import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 public class PredicateSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-
-	public static final Field FUNCTION_CALL_ID_FIELD = new Field("FUNCTION_CALL_ID");
-
-	public static final Field OPERATOR_FIELD = new Field("OPERATOR");
-
-	public static final Field VALUE_ID_FIELD = new Field("VALUE_ID");
-
-	public static final Field RESULT_FIELD = new Field("RESULT");
-
-	private static final Field[] FIELDS = { ID_FIELD, FUNCTION_CALL_ID_FIELD, OPERATOR_FIELD, VALUE_ID_FIELD,
-			RESULT_FIELD };
-
-	public static final Table PREDICATE_TABLE = new Table("PREDICATE", FIELDS);
+	public static final Table PREDICATE_TABLE = new Table("PREDICATE");
+	public static final Field ID_FIELD = PREDICATE_TABLE.addField(ID);
+	public static final Field FUNCTION_CALL_ID_FIELD = PREDICATE_TABLE.addField("FUNCTION_CALL_ID");
+	public static final Field OPERATOR_FIELD = PREDICATE_TABLE.addField("OPERATOR");
+	public static final Field VALUE_ID_FIELD = PREDICATE_TABLE.addField("VALUE_ID");
+	public static final Field RESULT_FIELD = PREDICATE_TABLE.addField("RESULT");
 
 	private static final Join PREDICATE_VARIABLE_JOIN = Join.leftOuterEq(VariableSQL.VARIABLE_TABLE, VALUE_ID_FIELD,
 			VariableSQL.VARIABLE_ID_FIELD);

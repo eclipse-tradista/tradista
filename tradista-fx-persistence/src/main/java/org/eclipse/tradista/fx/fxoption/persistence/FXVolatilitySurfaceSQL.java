@@ -67,23 +67,20 @@ public class FXVolatilitySurfaceSQL {
 	private static final String OPTION_EXPIRY = "OPTION_EXPIRY";
 	private static final String STRIKE = "STRIKE";
 
-	private static final Field OPTION_EXPIRY_FIELD = new Field(OPTION_EXPIRY);
-	private static final Field STRIKE_FIELD = new Field(STRIKE);
-	private static final Field VOLATILITY_FIELD = new Field(VOLATILITY);
-	private static final Field VOLATILITY_SURFACE_ID_FIELD = new Field(VOLATILITY_SURFACE_ID);
+	private static final Table POINT_TABLE = new Table("FX_VOLATILITY_SURFACE_POINT");
+	private static final Field VOLATILITY_SURFACE_ID_FIELD = POINT_TABLE.addField(VOLATILITY_SURFACE_ID);
+	private static final Field OPTION_EXPIRY_FIELD = POINT_TABLE.addField(OPTION_EXPIRY);
+	private static final Field STRIKE_FIELD = POINT_TABLE.addField(STRIKE);
+	private static final Field VOLATILITY_FIELD = POINT_TABLE.addField(VOLATILITY);
 
 	private static final Field[] POINT_FIELDS = { VOLATILITY_SURFACE_ID_FIELD, OPTION_EXPIRY_FIELD, STRIKE_FIELD,
 			VOLATILITY_FIELD };
 
-	private static final Table POINT_TABLE = new Table("FX_VOLATILITY_SURFACE_POINT", POINT_FIELDS);
-
-	private static final Field DELTA_SURFACE_ID_FIELD = new Field(SURFACE_ID);
-
-	private static final Field DELTA_VALUE_FIELD = new Field(VALUE);
+	private static final Table DELTA_TABLE = new Table("FX_VOLATILITY_SURFACE_DELTA");
+	private static final Field DELTA_SURFACE_ID_FIELD = DELTA_TABLE.addField(SURFACE_ID);
+	private static final Field DELTA_VALUE_FIELD = DELTA_TABLE.addField(VALUE);
 
 	private static final Field[] DELTA_FIELDS = { DELTA_SURFACE_ID_FIELD, DELTA_VALUE_FIELD };
-
-	private static final Table DELTA_TABLE = new Table("FX_VOLATILITY_SURFACE_DELTA", DELTA_FIELDS);
 
 	public static boolean deleteFXVolatilitySurface(long surfaceId) {
 		boolean bSaved = false;

@@ -42,19 +42,15 @@ import org.eclipse.tradista.security.gcrepo.model.GCBasket;
 
 public class GCBasketSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
+	public static final Table GCBASKET_TABLE = new Table("GCBASKET");
+	public static final Field ID_FIELD = GCBASKET_TABLE.addField(ID);
+	public static final Field NAME_FIELD = GCBASKET_TABLE.addField(NAME);
 
-	public static final Field NAME_FIELD = new Field(NAME);
-
-	public static final Table GCBASKET_TABLE = new Table("GCBASKET", new Field[] { ID_FIELD, NAME_FIELD });
-
-	public static final Field GCBASKET_ID_FIELD = new Field("GCBASKET_ID");
-
-	public static final Field SECURITY_ID_FIELD = new Field(SECURITY_ID);
+	public static final Table GCBASKET_SECURITY_TABLE = new Table("GCBASKET_SECURITY");
+	public static final Field GCBASKET_ID_FIELD = GCBASKET_SECURITY_TABLE.addField("GCBASKET_ID");
+	public static final Field SECURITY_ID_FIELD = GCBASKET_SECURITY_TABLE.addField(SECURITY_ID);
 
 	private static final Field[] GCBASKET_SECURITY_FIELDS = { GCBASKET_ID_FIELD, SECURITY_ID_FIELD };
-
-	public static final Table GCBASKET_SECURITY_TABLE = new Table("GCBASKET_SECURITY", GCBASKET_SECURITY_FIELDS);
 
 	private static final Join GCBASKET_JOIN = Join.leftOuterEq(GCBASKET_SECURITY_TABLE, ID_FIELD, GCBASKET_ID_FIELD);
 

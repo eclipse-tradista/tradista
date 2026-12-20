@@ -26,12 +26,31 @@ public final class Field implements Expression {
 
 	private Table table;
 
-	private String alias;
+	private final String alias;
+
+	Field(Table table, String name, String alias) {
+		StringBuilder errMsg = new StringBuilder();
+		if (table == null) {
+			errMsg.append(String.format("table cannot be null.%n"));
+		}
+		if (StringUtils.isBlank(name)) {
+			errMsg.append(String.format("name cannot be blank.%n"));
+		}
+		if (!errMsg.isEmpty()) {
+			throw new IllegalArgumentException(errMsg.toString());
+		}
+		this.table = table;
+		this.name = name;
+		this.alias = StringUtils.isBlank(alias) ? null : alias;
+	}
 
 	/**
+	 * @deprecated use {@link Table#addField(String)} or
+	 *             {@link Table#addField(String, String)} instead
 	 * @param name  the field name
 	 * @param alias optional, the field alias
 	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public Field(String name, String... alias) {
 		StringBuilder errMsg = new StringBuilder();
 		if (StringUtils.isBlank(name)) {
@@ -41,14 +60,12 @@ public final class Field implements Expression {
 			throw new IllegalArgumentException(errMsg.toString());
 		}
 		this.name = name;
-		if (alias.length > 0) {
-			this.alias = alias[0];
-		}
+		this.alias = (alias.length > 0) ? alias[0] : null;
 	}
 
 	/**
-	 * @deprecated use {@link Field(String, String...)} and {@link #setTable(Table)}
-	 *             instead
+	 * @deprecated use {@link Table#addField(String)} or
+	 *             {@link Table#addField(String, String)} instead
 	 * @param name  the field name
 	 * @param table the field table
 	 * @param alias optional, the field alias
@@ -63,9 +80,7 @@ public final class Field implements Expression {
 			throw new IllegalArgumentException(errMsg.toString());
 		}
 		this.name = name;
-		if (alias.length > 0) {
-			this.alias = alias[0];
-		}
+		this.alias = (alias.length > 0) ? alias[0] : null;
 	}
 
 	/**
@@ -126,6 +141,12 @@ public final class Field implements Expression {
 		return table;
 	}
 
+	/**
+	 * @deprecated use {@link Table#addField(String)} or
+	 *             {@link Table#addField(String, String)} instead
+	 * @param table the field table
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	public void setTable(Table table) {
 		if (this.table != null) {
 			throw new IllegalStateException(String.format("The %s field has already a table (%s).", name, this.table));
