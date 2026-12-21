@@ -43,11 +43,30 @@ import javax.sql.DataSource;
 
 public final class TradistaDBTestHelper {
 
+	public static final String DB_TYPE_PROPERTY = "tradista.db.type";
+	private static final String DEFAULT_DB_TYPE = "derby";
+
 	private TradistaDBTestHelper() {
 	}
 
 	public static DataSource createInMemoryDataSource(String dbName) {
-		String jdbcUrl = "jdbc:derby:memory:" + dbName + ";create=true";
+		String dbType = System.getProperty(DB_TYPE_PROPERTY, DEFAULT_DB_TYPE);
+		return createInMemoryDataSource(dbType, dbName);
+	}
+
+	public static DataSource createInMemoryDataSource(String dbType, String dbName) {
+		return createDataSource(buildInMemoryJdbcUrl(dbType, dbName));
+	}
+
+	private static String buildInMemoryJdbcUrl(String dbType, String dbName) {
+		String normalizedType = (dbType == null) ? DEFAULT_DB_TYPE : dbType.toLowerCase(Locale.ROOT);
+		return switch (normalizedType) {
+		case "derby" -> "jdbc:derby:memory:" + dbName + ";create=true";
+		default -> throw new IllegalArgumentException("Unsupported database type: " + dbType);
+		};
+	}
+
+	public static DataSource createDataSource(String jdbcUrl) {
 		return new DataSource() {
 			private PrintWriter logWriter;
 			private int loginTimeout;
@@ -218,9 +237,10 @@ public final class TradistaDBTestHelper {
 				}
 			}
 
+			String quote = metaData.getIdentifierQuoteString();
 			try (Statement stmt = con.createStatement()) {
 				for (String table : deletionOrder) {
-					stmt.execute("DELETE FROM \"" + table + "\"");
+					stmt.execute("DELETE FROM " + quote + table + quote);
 				}
 			}
 		}

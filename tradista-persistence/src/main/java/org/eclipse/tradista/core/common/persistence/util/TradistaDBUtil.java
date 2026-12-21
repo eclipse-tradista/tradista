@@ -305,8 +305,18 @@ public final class TradistaDBUtil {
 	 */
 	public static void addQueryFilter(StringBuilder sqlQuery, Expression expression, String queryFilter,
 			boolean isExclusion) {
+		StringBuilder errMsg = new StringBuilder();
+		if (StringUtils.isBlank(sqlQuery)) {
+			errMsg.append(String.format(THE_SQL_QUERY_IS_MANDATORY));
+		}
+		if (expression == null) {
+			errMsg.append(String.format(THE_EXPRESSION_IS_MANDATORY + "%n"));
+		}
 		if (StringUtils.isBlank(queryFilter)) {
-			throw new TradistaTechnicalException("The query filter is mandatory.");
+			errMsg.append("The query filter is mandatory.");
+		}
+		if (!errMsg.isEmpty()) {
+			throw new TradistaTechnicalException(errMsg.toString());
 		}
 		String filter = (isExclusion ? " NOT " : StringUtils.EMPTY) + IN + "(" + queryFilter + ")";
 		addFreeTextFilter(sqlQuery, expression, filter);
@@ -323,11 +333,21 @@ public final class TradistaDBUtil {
 	 */
 	public static void addQueryFilter(StringBuilder sqlQuery, Expression expression, Operator operator,
 			String queryFilter) {
+		StringBuilder errMsg = new StringBuilder();
+		if (StringUtils.isBlank(sqlQuery)) {
+			errMsg.append(String.format(THE_SQL_QUERY_IS_MANDATORY));
+		}
+		if (expression == null) {
+			errMsg.append(String.format(THE_EXPRESSION_IS_MANDATORY + "%n"));
+		}
 		if (operator == null) {
-			throw new TradistaTechnicalException("The operator is mandatory.");
+			errMsg.append(String.format("The operator is mandatory.%n"));
 		}
 		if (StringUtils.isBlank(queryFilter)) {
-			throw new TradistaTechnicalException("The query filter is mandatory.");
+			errMsg.append("The query filter is mandatory.");
+		}
+		if (!errMsg.isEmpty()) {
+			throw new TradistaTechnicalException(errMsg.toString());
 		}
 		String filter = operator.getSql() + " (" + queryFilter + ")";
 		addFreeTextFilter(sqlQuery, expression, filter);
