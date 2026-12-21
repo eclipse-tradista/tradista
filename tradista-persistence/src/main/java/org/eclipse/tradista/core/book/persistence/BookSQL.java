@@ -39,15 +39,13 @@ import org.eclipse.tradista.core.legalentity.persistence.LegalEntitySQL;
 
 public class BookSQL {
 
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field DESCRIPTION_FIELD = new Field(DESCRIPTION);
-	private static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-	private static final Field ID_FIELD = new Field(ID);
+	public static final Table TABLE = new Table("BOOK");
+	private static final Field NAME_FIELD = TABLE.addField(NAME);
+	private static final Field DESCRIPTION_FIELD = TABLE.addField(DESCRIPTION);
+	private static final Field PROCESSING_ORG_ID_FIELD = TABLE.addField(PROCESSING_ORG_ID);
+	private static final Field ID_FIELD = TABLE.addField(ID);
 
-	private static final Field[] FIELDS = { NAME_FIELD, DESCRIPTION_FIELD, PROCESSING_ORG_ID_FIELD, ID_FIELD };
 	private static final Field[] FIELDS_FOR_INSERT = { NAME_FIELD, DESCRIPTION_FIELD, PROCESSING_ORG_ID_FIELD };
-
-	public static final Table TABLE = new Table("BOOK", FIELDS);
 
 	public static Book getBookById(long id) {
 		Book book = null;

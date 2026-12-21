@@ -52,22 +52,17 @@ import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
 
 public class MandateSQL {
 
-	private static final Field ID_FIELD = new Field(ID);
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field ACCEPTED_RISK_LEVEL_FIELD = new Field("ACCEPTED_RISK_LEVEL");
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
-	private static final Field LAST_UPDATE_TIME_FIELD = new Field(LAST_UPDATE_TIME);
-	private static final Field START_DATE_FIELD = new Field(START_DATE);
-	private static final Field END_DATE_FIELD = new Field(END_DATE);
-	private static final Field INITIAL_CASH_AMOUNT_FIELD = new Field("INITIAL_CASH_AMOUNT");
-	private static final Field INITIAL_CASH_CURRENCY_FIELD = new Field("INITIAL_CASH_CURRENCY");
-	private static final Field BOOK_ID_FIELD = new Field(BOOK_ID);
-
-	private static final Field[] MANDATE_FIELDS = { ID_FIELD, NAME_FIELD, ACCEPTED_RISK_LEVEL_FIELD,
-			CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD, START_DATE_FIELD, END_DATE_FIELD, INITIAL_CASH_AMOUNT_FIELD,
-			INITIAL_CASH_CURRENCY_FIELD, BOOK_ID_FIELD };
-
-	public static final Table MANDATE_TABLE = new Table("MANDATE", MANDATE_FIELDS);
+	public static final Table MANDATE_TABLE = new Table("MANDATE");
+	private static final Field ID_FIELD = MANDATE_TABLE.addField(ID);
+	private static final Field NAME_FIELD = MANDATE_TABLE.addField(NAME);
+	private static final Field ACCEPTED_RISK_LEVEL_FIELD = MANDATE_TABLE.addField("ACCEPTED_RISK_LEVEL");
+	private static final Field CREATION_TIME_FIELD = MANDATE_TABLE.addField(CREATION_TIME);
+	private static final Field LAST_UPDATE_TIME_FIELD = MANDATE_TABLE.addField(LAST_UPDATE_TIME);
+	private static final Field START_DATE_FIELD = MANDATE_TABLE.addField(START_DATE);
+	private static final Field END_DATE_FIELD = MANDATE_TABLE.addField(END_DATE);
+	private static final Field INITIAL_CASH_AMOUNT_FIELD = MANDATE_TABLE.addField("INITIAL_CASH_AMOUNT");
+	private static final Field INITIAL_CASH_CURRENCY_FIELD = MANDATE_TABLE.addField("INITIAL_CASH_CURRENCY");
+	private static final Field BOOK_ID_FIELD = MANDATE_TABLE.addField(BOOK_ID);
 
 	private static final Field[] FIELDS_FOR_INSERT = { NAME_FIELD, ACCEPTED_RISK_LEVEL_FIELD, CREATION_TIME_FIELD,
 			LAST_UPDATE_TIME_FIELD, START_DATE_FIELD, END_DATE_FIELD, INITIAL_CASH_AMOUNT_FIELD,
@@ -76,28 +71,29 @@ public class MandateSQL {
 	private static final Field[] FIELDS_FOR_UPDATE = { NAME_FIELD, ACCEPTED_RISK_LEVEL_FIELD, LAST_UPDATE_TIME_FIELD,
 			START_DATE_FIELD, END_DATE_FIELD, INITIAL_CASH_AMOUNT_FIELD, INITIAL_CASH_CURRENCY_FIELD, BOOK_ID_FIELD };
 
-	private static final Field MANDATE_ID_ALLOCATION_FIELD = new Field("MANDATE_ID");
-	private static final Field PRODUCT_TYPE_FIELD = new Field(PRODUCT_TYPE);
-	private static final Field MIN_ALLOCATION_FIELD = new Field("MIN_ALLOCATION");
-	private static final Field MAX_ALLOCATION_FIELD = new Field("MAX_ALLOCATION");
+	public static final Table MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE = new Table("MANDATE_PRODUCT_TYPE_ALLOCATION");
+	private static final Field MANDATE_ID_ALLOCATION_FIELD = MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE
+			.addField("MANDATE_ID");
+	private static final Field PRODUCT_TYPE_FIELD = MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE.addField(PRODUCT_TYPE);
+	private static final Field MIN_ALLOCATION_FIELD = MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE.addField("MIN_ALLOCATION");
+	private static final Field MAX_ALLOCATION_FIELD = MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE.addField("MAX_ALLOCATION");
 
 	private static final Field[] PRODUCT_TYPE_ALLOCATION_FIELDS = { MANDATE_ID_ALLOCATION_FIELD, PRODUCT_TYPE_FIELD,
 			MIN_ALLOCATION_FIELD, MAX_ALLOCATION_FIELD };
 
-	public static final Table MANDATE_PRODUCT_TYPE_ALLOCATION_TABLE = new Table("MANDATE_PRODUCT_TYPE_ALLOCATION",
-			PRODUCT_TYPE_ALLOCATION_FIELDS);
-
-	private static final Field CURRENCY_ALLOCATION_MANDATE_ID_FIELD = new Field("MANDATE_ID");
-	private static final Field CURRENCY_ALLOCATION_CURRENCY_ID_FIELD = new Field(CURRENCY_ID);
-	private static final Field CURRENCY_ALLOCATION_MIN_ALLOCATION_FIELD = new Field("MIN_ALLOCATION");
-	private static final Field CURRENCY_ALLOCATION_MAX_ALLOCATION_FIELD = new Field("MAX_ALLOCATION");
+	public static final Table MANDATE_CURRENCY_ALLOCATION_TABLE = new Table("MANDATE_CURRENCY_ALLOCATION");
+	private static final Field CURRENCY_ALLOCATION_MANDATE_ID_FIELD = MANDATE_CURRENCY_ALLOCATION_TABLE
+			.addField("MANDATE_ID");
+	private static final Field CURRENCY_ALLOCATION_CURRENCY_ID_FIELD = MANDATE_CURRENCY_ALLOCATION_TABLE
+			.addField(CURRENCY_ID);
+	private static final Field CURRENCY_ALLOCATION_MIN_ALLOCATION_FIELD = MANDATE_CURRENCY_ALLOCATION_TABLE
+			.addField("MIN_ALLOCATION");
+	private static final Field CURRENCY_ALLOCATION_MAX_ALLOCATION_FIELD = MANDATE_CURRENCY_ALLOCATION_TABLE
+			.addField("MAX_ALLOCATION");
 
 	private static final Field[] CURRENCY_ALLOCATION_FIELDS = { CURRENCY_ALLOCATION_MANDATE_ID_FIELD,
 			CURRENCY_ALLOCATION_CURRENCY_ID_FIELD, CURRENCY_ALLOCATION_MIN_ALLOCATION_FIELD,
 			CURRENCY_ALLOCATION_MAX_ALLOCATION_FIELD };
-
-	public static final Table MANDATE_CURRENCY_ALLOCATION_TABLE = new Table("MANDATE_CURRENCY_ALLOCATION",
-			CURRENCY_ALLOCATION_FIELDS);
 
 	public static long saveMandate(Mandate mandate) {
 		long mandateId = 0;

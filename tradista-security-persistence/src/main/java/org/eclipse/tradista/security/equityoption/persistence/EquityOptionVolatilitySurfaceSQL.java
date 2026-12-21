@@ -69,23 +69,20 @@ public class EquityOptionVolatilitySurfaceSQL {
 	private static final String OPTION_EXPIRY = "OPTION_EXPIRY";
 	private static final String STRIKE = "STRIKE";
 
-	private static final Field OPTION_EXPIRY_FIELD = new Field(OPTION_EXPIRY);
-	private static final Field STRIKE_FIELD = new Field(STRIKE);
-	private static final Field VOLATILITY_FIELD = new Field(VOLATILITY);
-	private static final Field VOLATILITY_SURFACE_ID_FIELD = new Field(VOLATILITY_SURFACE_ID);
+	private static final Table POINT_TABLE = new Table("EQUITY_OPTION_VOLATILITY_SURFACE_POINT");
+	private static final Field VOLATILITY_SURFACE_ID_FIELD = POINT_TABLE.addField(VOLATILITY_SURFACE_ID);
+	private static final Field OPTION_EXPIRY_FIELD = POINT_TABLE.addField(OPTION_EXPIRY);
+	private static final Field STRIKE_FIELD = POINT_TABLE.addField(STRIKE);
+	private static final Field VOLATILITY_FIELD = POINT_TABLE.addField(VOLATILITY);
 
 	private static final Field[] POINT_FIELDS = { VOLATILITY_SURFACE_ID_FIELD, OPTION_EXPIRY_FIELD, STRIKE_FIELD,
 			VOLATILITY_FIELD };
 
-	private static final Table POINT_TABLE = new Table("EQUITY_OPTION_VOLATILITY_SURFACE_POINT", POINT_FIELDS);
-
-	private static final Field STRIKE_SURFACE_ID_FIELD = new Field(SURFACE_ID);
-
-	private static final Field STRIKE_VALUE_FIELD = new Field(VALUE);
+	private static final Table STRIKE_TABLE = new Table("EQUITY_OPTION_VOLATILITY_SURFACE_STRIKE");
+	private static final Field STRIKE_SURFACE_ID_FIELD = STRIKE_TABLE.addField(SURFACE_ID);
+	private static final Field STRIKE_VALUE_FIELD = STRIKE_TABLE.addField(VALUE);
 
 	private static final Field[] STRIKE_FIELDS = { STRIKE_SURFACE_ID_FIELD, STRIKE_VALUE_FIELD };
-
-	private static final Table STRIKE_TABLE = new Table("EQUITY_OPTION_VOLATILITY_SURFACE_STRIKE", STRIKE_FIELDS);
 
 	public static boolean saveEquityOptionVolatilitySurface(String surfaceName) {
 		boolean bSaved = false;
@@ -252,7 +249,7 @@ public class EquityOptionVolatilitySurfaceSQL {
 	public static boolean saveEquityOptionVolatilitySurfacePoints(long id,
 			List<SurfacePoint<Long, BigDecimal, BigDecimal>> surfacePoints, Long optionExpiry, BigDecimal strike) {
 		boolean bSaved = false;
-		StringBuilder deleteSql = new StringBuilder("DELETE FROM EQUITY_OPTION_VOLATILITY_SURFACE_POINT");
+		StringBuilder deleteSql = new StringBuilder(TradistaDBUtil.buildDeleteQuery(POINT_TABLE));
 		TradistaDBUtil.addFilter(deleteSql, VOLATILITY_SURFACE_ID_FIELD, id);
 		TradistaDBUtil.addFilter(deleteSql, OPTION_EXPIRY_FIELD, optionExpiry);
 		TradistaDBUtil.addFilter(deleteSql, STRIKE_FIELD, strike);

@@ -39,19 +39,16 @@ import org.eclipse.tradista.core.exchange.model.Exchange;
 
 public class ExchangeSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field CODE_FIELD = new Field(CODE);
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field IS_OTC_FIELD = new Field("IS_OTC");
-	private static final Field CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
+	public static final Table EXCHANGE_TABLE = new Table("EXCHANGE");
+	public static final Field ID_FIELD = EXCHANGE_TABLE.addField(ID);
+	public static final Field CODE_FIELD = EXCHANGE_TABLE.addField(CODE);
+	private static final Field NAME_FIELD = EXCHANGE_TABLE.addField(NAME);
+	private static final Field IS_OTC_FIELD = EXCHANGE_TABLE.addField("IS_OTC");
+	private static final Field CALENDAR_ID_FIELD = EXCHANGE_TABLE.addField(CALENDAR_ID);
 
-	private static final Field[] EXCHANGE_FIELDS = { ID_FIELD, CODE_FIELD, NAME_FIELD, IS_OTC_FIELD,
-			CALENDAR_ID_FIELD };
 	private static final Field[] EXCHANGE_FIELDS_FOR_INSERT = { CODE_FIELD, NAME_FIELD, IS_OTC_FIELD,
 			CALENDAR_ID_FIELD };
 	private static final Field[] EXCHANGE_FIELDS_FOR_UPDATE = { NAME_FIELD, IS_OTC_FIELD, CALENDAR_ID_FIELD };
-
-	public static final Table EXCHANGE_TABLE = new Table("EXCHANGE", EXCHANGE_FIELDS);
 
 	private static final String SELECT_QUERY = TradistaDBUtil.buildSelectQuery(EXCHANGE_TABLE);
 

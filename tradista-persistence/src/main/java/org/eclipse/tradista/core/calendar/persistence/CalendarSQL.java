@@ -1,10 +1,15 @@
 package org.eclipse.tradista.core.calendar.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CALENDAR_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CODE;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.DATE;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,6 +20,9 @@ import java.util.Set;
 import org.eclipse.tradista.core.calendar.model.Calendar;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2015 Olivier Asuncion
@@ -34,134 +42,63 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class CalendarSQL {
 
+	public static final Table CALENDAR_TABLE = new Table("CALENDAR");
+	public static final Field ID_FIELD = CALENDAR_TABLE.addField(ID);
+	public static final Field CODE_FIELD = CALENDAR_TABLE.addField(CODE);
+	public static final Field NAME_FIELD = CALENDAR_TABLE.addField(NAME);
+
+	public static final Table HOLIDAY_TABLE = new Table("HOLIDAY");
+	public static final Field HOLIDAY_DATE_FIELD = HOLIDAY_TABLE.addField(DATE);
+	public static final Field HOLIDAY_CALENDAR_ID_FIELD = HOLIDAY_TABLE.addField(CALENDAR_ID);
+
+	public static final Table WEEK_END_TABLE = new Table("WEEK_END");
+	public static final Field WEEK_END_DAY_FIELD = WEEK_END_TABLE.addField("DAY");
+	public static final Field WEEK_END_CALENDAR_ID_FIELD = WEEK_END_TABLE.addField(CALENDAR_ID);
+
+	private static String buildHolidaysByCalendarIdQuery() {
+		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(HOLIDAY_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sql, HOLIDAY_CALENDAR_ID_FIELD);
+		return sql.toString();
+	}
+
+	private static String buildWeekEndByCalendarIdQuery() {
+		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(WEEK_END_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sql, WEEK_END_CALENDAR_ID_FIELD);
+		return sql.toString();
+	}
+
 	public static Calendar getCalendarById(long id) {
-		Calendar calendar = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetCalendarById = con.prepareStatement("SELECT * FROM CALENDAR WHERE ID = ? ");
-				PreparedStatement stmtGetHolidaysByCalendarId = con
-						.prepareStatement("SELECT * FROM HOLIDAY WHERE HOLIDAY.CALENDAR_ID = ? ");
-				PreparedStatement stmtGetWeekEndByCalendarId = con
-						.prepareStatement("SELECT * FROM WEEK_END WHERE WEEK_END.CALENDAR_ID = ? ")) {
-			stmtGetCalendarById.setLong(1, id);
-			stmtGetHolidaysByCalendarId.setLong(1, id);
-			stmtGetWeekEndByCalendarId.setLong(1, id);
-			try (ResultSet results = stmtGetCalendarById.executeQuery()) {
-				while (results.next()) {
-					calendar = new Calendar(results.getString("code"));
-					calendar.setId(id);
-					calendar.setName(results.getString("name"));
-					try (ResultSet holidaysResults = stmtGetHolidaysByCalendarId.executeQuery();
-							ResultSet weekEndResults = stmtGetWeekEndByCalendarId.executeQuery()) {
-						Set<DayOfWeek> weekEnd = new HashSet<DayOfWeek>();
-						Set<LocalDate> nonBusinessDays = new HashSet<LocalDate>();
-						while (holidaysResults.next()) {
-							nonBusinessDays.add(holidaysResults.getDate("date").toLocalDate());
-						}
-						while (weekEndResults.next()) {
-							weekEnd.add(DayOfWeek.valueOf(weekEndResults.getString("day")));
-						}
-						if (!weekEnd.isEmpty()) {
-							calendar.setWeekEnd(weekEnd);
-						}
-						if (!nonBusinessDays.isEmpty()) {
-							calendar.setHolidays(nonBusinessDays);
-						}
-					}
-				}
-			}
-		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return calendar;
+		return getCalendarByField(ID_FIELD, stmt -> stmt.setLong(1, id));
 	}
 
 	public static Calendar getCalendarByCode(String code) {
-		Calendar calendar = null;
-		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetCalendarByCode = con
-						.prepareStatement("SELECT * FROM APP.CALENDAR WHERE APP.CALENDAR.CODE = ? ");
-				PreparedStatement stmtGetHolidaysByCalendarId = con
-						.prepareStatement("SELECT * FROM HOLIDAY WHERE HOLIDAY.CALENDAR_ID =  ? ");
-				PreparedStatement stmtGetWeekEndByCalendarId = con
-						.prepareStatement("SELECT * FROM WEEK_END WHERE WEEK_END.CALENDAR_ID = ? ")) {
-			stmtGetCalendarByCode.setString(1, code);
-			try (ResultSet results = stmtGetCalendarByCode.executeQuery()) {
-				while (results.next()) {
-					calendar = new Calendar(results.getString("code"));
-					calendar.setName(results.getString("name"));
-					long id = results.getLong("id");
-					calendar.setId(id);
-					stmtGetHolidaysByCalendarId.setLong(1, id);
-					stmtGetWeekEndByCalendarId.setLong(1, id);
-					try (ResultSet holidaysResults = stmtGetHolidaysByCalendarId.executeQuery();
-							ResultSet weekEndResults = stmtGetWeekEndByCalendarId.executeQuery()) {
-						Set<DayOfWeek> weekEnd = new HashSet<DayOfWeek>();
-						Set<LocalDate> nonBusinessDays = new HashSet<LocalDate>();
-						while (holidaysResults.next()) {
-							nonBusinessDays.add(holidaysResults.getDate("date").toLocalDate());
-						}
-						while (weekEndResults.next()) {
-							weekEnd.add(DayOfWeek.valueOf(weekEndResults.getString("day")));
-						}
-						if (!weekEnd.isEmpty()) {
-							calendar.setWeekEnd(weekEnd);
-						}
-						if (!nonBusinessDays.isEmpty()) {
-							calendar.setHolidays(nonBusinessDays);
-						}
-					}
-				}
-			}
-		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
-			throw new TradistaTechnicalException(sqle);
-		}
-		return calendar;
+		return getCalendarByField(CODE_FIELD, stmt -> stmt.setString(1, code));
 	}
 
 	public static Calendar getCalendarByName(String name) {
+		return getCalendarByField(NAME_FIELD, stmt -> stmt.setString(1, name));
+	}
+
+	@FunctionalInterface
+	private interface StatementBinder {
+		void bind(PreparedStatement stmt) throws SQLException;
+	}
+
+	private static Calendar getCalendarByField(Field filterField, StatementBinder binder) {
 		Calendar calendar = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(CALENDAR_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, filterField);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetCalendarByName = con
-						.prepareStatement("SELECT * FROM CALENDAR WHERE NAME = ? ");
-				PreparedStatement stmtGetHolidaysByCalendarId = con
-						.prepareStatement("SELECT * FROM HOLIDAY WHERE HOLIDAY.CALENDAR_ID =  ? ");
-				PreparedStatement stmtGetWeekEndByCalendarId = con
-						.prepareStatement("SELECT * FROM WEEK_END WHERE WEEK_END.CALENDAR_ID = ? ")) {
-			stmtGetCalendarByName.setString(1, name);
-			try (ResultSet results = stmtGetCalendarByName.executeQuery()) {
+				PreparedStatement stmtGetCalendar = con.prepareStatement(sqlQuery.toString());
+				PreparedStatement stmtGetHolidaysByCalendarId = con.prepareStatement(buildHolidaysByCalendarIdQuery());
+				PreparedStatement stmtGetWeekEndByCalendarId = con.prepareStatement(buildWeekEndByCalendarIdQuery())) {
+			binder.bind(stmtGetCalendar);
+			try (ResultSet results = stmtGetCalendar.executeQuery()) {
 				while (results.next()) {
-					calendar = new Calendar(results.getString("code"));
-					calendar.setName(results.getString("name"));
-					long id = results.getLong("id");
-					calendar.setId(id);
-					stmtGetHolidaysByCalendarId.setLong(1, id);
-					stmtGetWeekEndByCalendarId.setLong(1, id);
-					try (ResultSet holidaysResults = stmtGetHolidaysByCalendarId.executeQuery();
-							ResultSet weekEndResults = stmtGetWeekEndByCalendarId.executeQuery()) {
-						Set<DayOfWeek> weekEnd = new HashSet<DayOfWeek>();
-						Set<LocalDate> nonBusinessDays = new HashSet<LocalDate>();
-						while (holidaysResults.next()) {
-							nonBusinessDays.add(holidaysResults.getDate("date").toLocalDate());
-						}
-						while (weekEndResults.next()) {
-							weekEnd.add(DayOfWeek.valueOf(weekEndResults.getString("day")));
-						}
-						if (!weekEnd.isEmpty()) {
-							calendar.setWeekEnd(weekEnd);
-						}
-						if (!nonBusinessDays.isEmpty()) {
-							calendar.setHolidays(nonBusinessDays);
-						}
-					}
+					calendar = buildCalendar(results, stmtGetHolidaysByCalendarId, stmtGetWeekEndByCalendarId);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return calendar;
@@ -170,45 +107,18 @@ public class CalendarSQL {
 	public static Set<Calendar> getAllCalendars() {
 		Set<Calendar> calendars = null;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetCalendars = con.prepareStatement("SELECT * FROM CALENDAR");
-				PreparedStatement stmtGetHolidaysByCalendarId = con
-						.prepareStatement("SELECT * FROM HOLIDAY WHERE HOLIDAY.CALENDAR_ID =  ? ");
-				PreparedStatement stmtGetWeekEndByCalendarId = con
-						.prepareStatement("SELECT * FROM WEEK_END WHERE WEEK_END.CALENDAR_ID = ? ")) {
-			try (ResultSet results = stmtGetCalendars.executeQuery()) {
-				while (results.next()) {
-					if (calendars == null) {
-						calendars = new HashSet<Calendar>();
-					}
-					Calendar calendar = new Calendar(results.getString("code"));
-					long id = results.getLong("id");
-					calendar.setId(id);
-					stmtGetWeekEndByCalendarId.setLong(1, id);
-					stmtGetHolidaysByCalendarId.setLong(1, id);
-					calendar.setName(results.getString("name"));
-					try (ResultSet holidaysResults = stmtGetHolidaysByCalendarId.executeQuery();
-							ResultSet weekEndResults = stmtGetWeekEndByCalendarId.executeQuery()) {
-						Set<DayOfWeek> weekEnd = new HashSet<DayOfWeek>();
-						Set<LocalDate> nonBusinessDays = new HashSet<LocalDate>();
-						while (holidaysResults.next()) {
-							nonBusinessDays.add(holidaysResults.getDate("date").toLocalDate());
-						}
-						while (weekEndResults.next()) {
-							weekEnd.add(DayOfWeek.valueOf(weekEndResults.getString("day")));
-						}
-						if (!weekEnd.isEmpty()) {
-							calendar.setWeekEnd(weekEnd);
-						}
-						if (!nonBusinessDays.isEmpty()) {
-							calendar.setHolidays(nonBusinessDays);
-						}
-					}
-					calendars.add(calendar);
+				PreparedStatement stmtGetCalendars = con
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(CALENDAR_TABLE));
+				PreparedStatement stmtGetHolidaysByCalendarId = con.prepareStatement(buildHolidaysByCalendarIdQuery());
+				PreparedStatement stmtGetWeekEndByCalendarId = con.prepareStatement(buildWeekEndByCalendarIdQuery());
+				ResultSet results = stmtGetCalendars.executeQuery()) {
+			while (results.next()) {
+				if (calendars == null) {
+					calendars = new HashSet<>();
 				}
+				calendars.add(buildCalendar(results, stmtGetHolidaysByCalendarId, stmtGetWeekEndByCalendarId));
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return calendars;
@@ -217,18 +127,16 @@ public class CalendarSQL {
 	public static Set<String> getAllCalendarCodes() {
 		Set<String> codes = null;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetCalendarCodes = con.prepareStatement("SELECT CODE FROM CALENDAR");
+				PreparedStatement stmtGetCalendarCodes = con
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(CODE_FIELD, CALENDAR_TABLE));
 				ResultSet results = stmtGetCalendarCodes.executeQuery()) {
 			while (results.next()) {
 				if (codes == null) {
-					codes = new HashSet<String>();
+					codes = new HashSet<>();
 				}
-				String code = results.getString("code");
-				codes.add(code);
+				codes.add(results.getString(CODE_FIELD.getName()));
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return codes;
@@ -240,15 +148,17 @@ public class CalendarSQL {
 		boolean exists = calendar.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveWeekEndByCalendarId = (calendar.getWeekEnd() != null)
-						? con.prepareStatement("INSERT INTO WEEK_END(DAY, CALENDAR_ID) VALUES (?, ?) ")
+						? TradistaDBUtil.buildInsertPreparedStatement(con, WEEK_END_TABLE, WEEK_END_DAY_FIELD,
+								WEEK_END_CALENDAR_ID_FIELD)
 						: null;
 				PreparedStatement stmtSaveHolidaysByCalendarId = (calendar.getHolidays() != null)
-						? con.prepareStatement("INSERT INTO HOLIDAY(DATE, CALENDAR_ID) VALUES (?, ?) ")
-						: null;) {
-			// The calendar doesn't exist
+						? TradistaDBUtil.buildInsertPreparedStatement(con, HOLIDAY_TABLE, HOLIDAY_DATE_FIELD,
+								HOLIDAY_CALENDAR_ID_FIELD)
+						: null) {
 			if (!exists) {
-				try (PreparedStatement stmtSaveCalendar = con.prepareStatement(
-						"INSERT INTO CALENDAR(CODE, NAME) VALUES (?, ?) ", Statement.RETURN_GENERATED_KEYS)) {
+				// The calendar doesn't exist
+				try (PreparedStatement stmtSaveCalendar = TradistaDBUtil.buildInsertPreparedStatement(con,
+						CALENDAR_TABLE, CODE_FIELD, NAME_FIELD)) {
 					stmtSaveCalendar.setString(1, calendar.getCode());
 					stmtSaveCalendar.setString(2, calendar.getName());
 					stmtSaveCalendar.executeUpdate();
@@ -259,36 +169,17 @@ public class CalendarSQL {
 							throw new SQLException("Creating calendar failed, no generated key obtained.");
 						}
 					}
-					if (calendar.getWeekEnd() != null) {
-						for (DayOfWeek day : calendar.getWeekEnd()) {
-							stmtSaveWeekEndByCalendarId.clearParameters();
-							stmtSaveWeekEndByCalendarId.setString(1, day.name());
-							stmtSaveWeekEndByCalendarId.setLong(2, calendarId);
-							stmtSaveWeekEndByCalendarId.addBatch();
-						}
-						stmtSaveWeekEndByCalendarId.executeBatch();
-					}
-					if (calendar.getHolidays() != null) {
-						for (LocalDate date : calendar.getHolidays()) {
-							stmtSaveHolidaysByCalendarId.clearParameters();
-							stmtSaveHolidaysByCalendarId.setDate(1, java.sql.Date.valueOf(date));
-							stmtSaveHolidaysByCalendarId.setLong(2, calendarId);
-							stmtSaveHolidaysByCalendarId.addBatch();
-						}
-						stmtSaveHolidaysByCalendarId.executeBatch();
-					}
 				}
 			} else {
 				// The calendar already exists.
 				calendarId = calendar.getId();
 				// 1. Delete holidays and week ends linked to this calendar.
-
-				try (PreparedStatement stmtDeleteWeekEndByCalendarId = con
-						.prepareStatement("DELETE FROM WEEK_END WHERE CALENDAR_ID = ?");
-						PreparedStatement stmtDeleteHolidaysByCalendarId = con
-								.prepareStatement("DELETE FROM HOLIDAY WHERE CALENDAR_ID = ?");
-						PreparedStatement stmtUpdateCalendarByCalendarId = con
-								.prepareStatement("UPDATE CALENDAR SET NAME = ? WHERE ID = ? ")) {
+				try (PreparedStatement stmtDeleteWeekEndByCalendarId = TradistaDBUtil.buildDeletePreparedStatement(con,
+						WEEK_END_TABLE, WEEK_END_CALENDAR_ID_FIELD);
+						PreparedStatement stmtDeleteHolidaysByCalendarId = TradistaDBUtil
+								.buildDeletePreparedStatement(con, HOLIDAY_TABLE, HOLIDAY_CALENDAR_ID_FIELD);
+						PreparedStatement stmtUpdateCalendarByCalendarId = TradistaDBUtil
+								.buildUpdatePreparedStatement(con, ID_FIELD, CALENDAR_TABLE, NAME_FIELD)) {
 					stmtDeleteWeekEndByCalendarId.setLong(1, calendarId);
 					stmtDeleteWeekEndByCalendarId.executeUpdate();
 					stmtDeleteHolidaysByCalendarId.setLong(1, calendarId);
@@ -298,31 +189,10 @@ public class CalendarSQL {
 					stmtUpdateCalendarByCalendarId.setLong(2, calendarId);
 					stmtUpdateCalendarByCalendarId.executeUpdate();
 				}
-
-				// 3. Insert week end and holidays new values
-				if (calendar.getWeekEnd() != null) {
-					for (DayOfWeek day : calendar.getWeekEnd()) {
-						stmtSaveWeekEndByCalendarId.clearParameters();
-						stmtSaveWeekEndByCalendarId.setString(1, day.name());
-						stmtSaveWeekEndByCalendarId.setLong(2, calendarId);
-						stmtSaveWeekEndByCalendarId.addBatch();
-					}
-					stmtSaveWeekEndByCalendarId.executeBatch();
-				}
-
-				if (calendar.getHolidays() != null) {
-					for (LocalDate date : calendar.getHolidays()) {
-						stmtSaveHolidaysByCalendarId.clearParameters();
-						stmtSaveHolidaysByCalendarId.setDate(1, java.sql.Date.valueOf(date));
-						stmtSaveHolidaysByCalendarId.setLong(2, calendarId);
-						stmtSaveHolidaysByCalendarId.addBatch();
-					}
-					stmtSaveHolidaysByCalendarId.executeBatch();
-				}
 			}
+			// 3. Insert week end and holidays new values
+			saveCalendarDetails(calendar, calendarId, stmtSaveWeekEndByCalendarId, stmtSaveHolidaysByCalendarId);
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		calendar.setId(calendarId);
@@ -330,38 +200,19 @@ public class CalendarSQL {
 	}
 
 	public static long[] saveCalendars(Set<Calendar> calendars) {
-		// First, we retrieve the existing calendars, because we don't want to
-		// delete their weekend and name
-		// This because Copp Clark data don't contain name and week end, only
-		// holidays.
-		List<Calendar> calToSave = new ArrayList<Calendar>(calendars.size());
-		long[] ids = new long[calendars.size()];
-		int i = 0;
-		for (Calendar cal : calendars) {
-			Calendar existingCalendar = getCalendarByCode(cal.getCode());
-			if (existingCalendar != null) {
-				if (existingCalendar.getName() != null) {
-					cal.setName(existingCalendar.getName());
-				}
-				if (existingCalendar.getWeekEnd() != null) {
-					cal.setWeekEnd(existingCalendar.getWeekEnd());
-				}
-			}
-			calToSave.add(cal);
-		}
-		for (Calendar cal : calToSave) {
-			ids[i] = saveCalendar(cal);
-			i++;
-		}
-		return ids;
+		return saveOrUpdateCalendars(calendars, false);
 	}
 
 	public static long[] addHolidays(Set<Calendar> calendars) {
+		return saveOrUpdateCalendars(calendars, true);
+	}
+
+	private static long[] saveOrUpdateCalendars(Set<Calendar> calendars, boolean mergeHolidays) {
 		// First, we retrieve the existing calendars, because we don't want to
 		// delete their weekend and name
 		// This because Copp Clark data don't contain name and week end, only
 		// holidays.
-		List<Calendar> calToSave = new ArrayList<Calendar>(calendars.size());
+		List<Calendar> calToSave = new ArrayList<>(calendars.size());
 		long[] ids = new long[calendars.size()];
 		int i = 0;
 		for (Calendar cal : calendars) {
@@ -373,17 +224,67 @@ public class CalendarSQL {
 				if (existingCalendar.getWeekEnd() != null) {
 					cal.setWeekEnd(existingCalendar.getWeekEnd());
 				}
-				if (existingCalendar.getHolidays() != null) {
+				if (mergeHolidays && existingCalendar.getHolidays() != null) {
 					cal.addHolidays(existingCalendar.getHolidays());
 				}
 			}
 			calToSave.add(cal);
 		}
 		for (Calendar cal : calToSave) {
-			ids[i] = saveCalendar(cal);
-			i++;
+			ids[i++] = saveCalendar(cal);
 		}
 		return ids;
+	}
+
+	private static Calendar buildCalendar(ResultSet results, PreparedStatement stmtGetHolidaysByCalendarId,
+			PreparedStatement stmtGetWeekEndByCalendarId) throws SQLException {
+		Calendar calendar = new Calendar(results.getString(CODE_FIELD.getName()));
+		long id = results.getLong(ID_FIELD.getName());
+		calendar.setId(id);
+		calendar.setName(results.getString(NAME_FIELD.getName()));
+		stmtGetHolidaysByCalendarId.setLong(1, id);
+		stmtGetWeekEndByCalendarId.setLong(1, id);
+		try (ResultSet holidaysResults = stmtGetHolidaysByCalendarId.executeQuery();
+				ResultSet weekEndResults = stmtGetWeekEndByCalendarId.executeQuery()) {
+			Set<DayOfWeek> weekEnd = new HashSet<>();
+			Set<LocalDate> nonBusinessDays = new HashSet<>();
+			while (holidaysResults.next()) {
+				nonBusinessDays.add(holidaysResults.getDate(HOLIDAY_DATE_FIELD.getName()).toLocalDate());
+			}
+			while (weekEndResults.next()) {
+				weekEnd.add(DayOfWeek.valueOf(weekEndResults.getString(WEEK_END_DAY_FIELD.getName())));
+			}
+			if (!weekEnd.isEmpty()) {
+				calendar.setWeekEnd(weekEnd);
+			}
+			if (!nonBusinessDays.isEmpty()) {
+				calendar.setHolidays(nonBusinessDays);
+			}
+		}
+		return calendar;
+	}
+
+	private static void saveCalendarDetails(Calendar calendar, long calendarId,
+			PreparedStatement stmtSaveWeekEndByCalendarId, PreparedStatement stmtSaveHolidaysByCalendarId)
+			throws SQLException {
+		if (calendar.getWeekEnd() != null) {
+			for (DayOfWeek day : calendar.getWeekEnd()) {
+				stmtSaveWeekEndByCalendarId.clearParameters();
+				stmtSaveWeekEndByCalendarId.setString(1, day.name());
+				stmtSaveWeekEndByCalendarId.setLong(2, calendarId);
+				stmtSaveWeekEndByCalendarId.addBatch();
+			}
+			stmtSaveWeekEndByCalendarId.executeBatch();
+		}
+		if (calendar.getHolidays() != null) {
+			for (LocalDate date : calendar.getHolidays()) {
+				stmtSaveHolidaysByCalendarId.clearParameters();
+				stmtSaveHolidaysByCalendarId.setDate(1, java.sql.Date.valueOf(date));
+				stmtSaveHolidaysByCalendarId.setLong(2, calendarId);
+				stmtSaveHolidaysByCalendarId.addBatch();
+			}
+			stmtSaveHolidaysByCalendarId.executeBatch();
+		}
 	}
 
 }

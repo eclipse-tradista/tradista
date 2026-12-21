@@ -42,16 +42,13 @@ import org.eclipse.tradista.security.bond.model.BondTrade;
 
 public class BondTradeSQL {
 
-	private static final Field BOND_TRADE_ID_FIELD = new Field("BOND_TRADE_ID");
-	private static final Field QUANTITY_FIELD = new Field(TradistaDBConstants.QUANTITY);
-
-	private static final Field[] BOND_TRADE_FIELDS = { BOND_TRADE_ID_FIELD, QUANTITY_FIELD };
+	private static final Table BOND_TRADE_TABLE = new Table("BOND_TRADE");
+	private static final Field BOND_TRADE_ID_FIELD = BOND_TRADE_TABLE.addField("BOND_TRADE_ID");
+	private static final Field QUANTITY_FIELD = BOND_TRADE_TABLE.addField(TradistaDBConstants.QUANTITY);
 
 	private static final Field[] BOND_TRADE_FIELDS_FOR_INSERT = { QUANTITY_FIELD, BOND_TRADE_ID_FIELD };
 
 	private static final Field[] BOND_TRADE_FIELDS_FOR_UPDATE = { QUANTITY_FIELD };
-
-	private static final Table BOND_TRADE_TABLE = new Table("BOND_TRADE", BOND_TRADE_FIELDS);
 
 	private static final Join TRADE_AND_BOND_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD,
 			BOND_TRADE_ID_FIELD);

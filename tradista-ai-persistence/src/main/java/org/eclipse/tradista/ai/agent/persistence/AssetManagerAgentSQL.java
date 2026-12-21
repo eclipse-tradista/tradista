@@ -39,19 +39,16 @@ import org.eclipse.tradista.core.pricing.service.PricerBusinessDelegate;
 
 public class AssetManagerAgentSQL {
 
-	private static final Field ID_FIELD = new Field(ID);
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field ONLY_INFORMATIVE_FIELD = new Field("ONLY_INFORMATIVE");
-	private static final Field STARTED_FIELD = new Field("STARTED");
-	private static final Field[] AGENT_FIELDS = { ID_FIELD, NAME_FIELD, ONLY_INFORMATIVE_FIELD, STARTED_FIELD };
-	private static final Table AGENT_TABLE = new Table("AGENT", AGENT_FIELDS);
+	private static final Table AGENT_TABLE = new Table("AGENT");
+	private static final Field ID_FIELD = AGENT_TABLE.addField(ID);
+	private static final Field NAME_FIELD = AGENT_TABLE.addField(NAME);
+	private static final Field ONLY_INFORMATIVE_FIELD = AGENT_TABLE.addField("ONLY_INFORMATIVE");
+	private static final Field STARTED_FIELD = AGENT_TABLE.addField("STARTED");
 
-	private static final Field AGENT_ID_FIELD = new Field("AGENT_ID");
-	private static final Field MANDATE_ID_FIELD = new Field("MANDATE_ID");
-	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field[] ASSET_MANAGER_AGENT_FIELDS = { AGENT_ID_FIELD, MANDATE_ID_FIELD,
-			PRICING_PARAMETER_ID_FIELD };
-	private static final Table ASSET_MANAGER_AGENT_TABLE = new Table("ASSET_MANAGER_AGENT", ASSET_MANAGER_AGENT_FIELDS);
+	private static final Table ASSET_MANAGER_AGENT_TABLE = new Table("ASSET_MANAGER_AGENT");
+	private static final Field AGENT_ID_FIELD = ASSET_MANAGER_AGENT_TABLE.addField("AGENT_ID");
+	private static final Field MANDATE_ID_FIELD = ASSET_MANAGER_AGENT_TABLE.addField("MANDATE_ID");
+	private static final Field PRICING_PARAMETER_ID_FIELD = ASSET_MANAGER_AGENT_TABLE.addField(PRICING_PARAMETER_ID);
 
 	public static long saveAssetManagerAgent(AssetManagerAgent agent) {
 		long agentId = 0;

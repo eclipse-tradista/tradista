@@ -12,6 +12,9 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.ComplexProbabilit
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.IfExpression;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -31,25 +34,25 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class ComplexProbabilityDistributionSQL {
 
+	public static final Table COMPLEX_PROBABILITY_DISTRIBUTION_TABLE = new Table("COMPLEX_PROBABILITY_DISTRIBUTION");
+	public static final Field COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD = COMPLEX_PROBABILITY_DISTRIBUTION_TABLE
+			.addField("COMPLEX_PROBABILITY_DISTRIBUTION_ID");
+
 	public static long saveComplexProbabilityDistribution(ComplexProbabilityDistribution probabilityDistribution) {
 		long probabilityDistributionId = 0;
+		boolean exists = probabilityDistribution.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveComplexProbabilityDistribution = (probabilityDistribution.getId() == 0)
-						? con.prepareStatement("INSERT INTO COMPLEX_PROBABILITY_DISTRIBUTION",
+				PreparedStatement stmtSaveProbabilityDistribution = (!exists)
+						? con.prepareStatement("INSERT INTO PROBABILITY_DISTRIBUTION VALUES (DEFAULT)",
 								Statement.RETURN_GENERATED_KEYS)
+						: null;
+				PreparedStatement stmtSaveComplexProbabilityDistribution = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, COMPLEX_PROBABILITY_DISTRIBUTION_TABLE,
+								COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD)
 						: null) {
-			if (probabilityDistribution.getId() == 0) {
-				stmtSaveComplexProbabilityDistribution.executeUpdate();
-			} else {
-				// Load the existing probability distribution, so we remove all its if
-				// expressions.
-				ComplexProbabilityDistribution existingComplexProbabilityDistribution = ComplexProbabilityDistributionSQL
-						.getComplexProbabilityDistributionById(probabilityDistribution.getId());
-				IfExpressionSQL.deleteIfExpressions(existingComplexProbabilityDistribution.getIfExpressions());
-			}
-
-			if (probabilityDistribution.getId() == 0) {
-				try (ResultSet generatedKeys = stmtSaveComplexProbabilityDistribution.getGeneratedKeys()) {
+			if (!exists) {
+				stmtSaveProbabilityDistribution.executeUpdate();
+				try (ResultSet generatedKeys = stmtSaveProbabilityDistribution.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						probabilityDistributionId = generatedKeys.getLong(1);
 						probabilityDistribution.setId(probabilityDistributionId);
@@ -58,7 +61,14 @@ public class ComplexProbabilityDistributionSQL {
 								"Creating complex probability distribution failed, no generated key obtained.");
 					}
 				}
+				stmtSaveComplexProbabilityDistribution.setLong(1, probabilityDistributionId);
+				stmtSaveComplexProbabilityDistribution.executeUpdate();
 			} else {
+				// Load the existing probability distribution, so we remove all its if
+				// expressions.
+				ComplexProbabilityDistribution existingComplexProbabilityDistribution = ComplexProbabilityDistributionSQL
+						.getComplexProbabilityDistributionById(probabilityDistribution.getId());
+				IfExpressionSQL.deleteIfExpressions(existingComplexProbabilityDistribution.getIfExpressions());
 				probabilityDistributionId = probabilityDistribution.getId();
 			}
 
@@ -69,8 +79,6 @@ public class ComplexProbabilityDistributionSQL {
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 
@@ -81,21 +89,25 @@ public class ComplexProbabilityDistributionSQL {
 			long complexProbabilityDistributionId) {
 		ComplexProbabilityDistribution probabilityDistribution = new ComplexProbabilityDistribution();
 		probabilityDistribution.setId(complexProbabilityDistributionId);
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(IfExpressionSQL.ID_FIELD, IfExpressionSQL.IF_EXPRESSION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, IfExpressionSQL.COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD);
+		TradistaDBUtil.addOrderBy(sqlQuery, IfExpressionSQL.POSITION_FIELD);
+
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetIfExpressionsByProbabilityDistributionId = con.prepareStatement(
-						"SELECT ID FROM IF_EXPRESSION WHERE COMPLEX_PROBABILITY_DISTRIBUTION_ID = ? ORDER BY POSITION")) {
-			Set<IfExpression> ifExpressions = new LinkedHashSet<IfExpression>();
+				PreparedStatement stmtGetIfExpressionsByProbabilityDistributionId = con
+						.prepareStatement(sqlQuery.toString())) {
+			Set<IfExpression> ifExpressions = new LinkedHashSet<>();
 			stmtGetIfExpressionsByProbabilityDistributionId.setLong(1, complexProbabilityDistributionId);
 			try (ResultSet results = stmtGetIfExpressionsByProbabilityDistributionId.executeQuery()) {
 				while (results.next()) {
-					IfExpression ifExpression = IfExpressionSQL.getIfExpression(results.getLong("id"));
+					IfExpression ifExpression = IfExpressionSQL
+							.getIfExpression(results.getLong(IfExpressionSQL.ID_FIELD.getName()));
 					ifExpressions.add(ifExpression);
 				}
 			}
 			probabilityDistribution.setIfExpressions(ifExpressions);
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return probabilityDistribution;
@@ -106,14 +118,13 @@ public class ComplexProbabilityDistributionSQL {
 		boolean bDeleted = IfExpressionSQL.deleteIfExpressions(complexProbabilityDistribution.getIfExpressions());
 		if (bDeleted) {
 			try (Connection con = TradistaDB.getConnection();
-					PreparedStatement stmtDeleteComplexProbabilityDistribution = con
-							.prepareStatement("DELETE FROM COMPLEX_PROBABILITY_DISTRIBUTION WHERE ID = ?) ")) {
+					PreparedStatement stmtDeleteComplexProbabilityDistribution = TradistaDBUtil
+							.buildDeletePreparedStatement(con, COMPLEX_PROBABILITY_DISTRIBUTION_TABLE,
+									COMPLEX_PROBABILITY_DISTRIBUTION_ID_FIELD)) {
 				stmtDeleteComplexProbabilityDistribution.setLong(1, complexProbabilityDistribution.getId());
 				stmtDeleteComplexProbabilityDistribution.executeUpdate();
 				bDeleted = true;
 			} catch (SQLException sqle) {
-				// TODO Manage logs
-				sqle.printStackTrace();
 				throw new TradistaTechnicalException(sqle);
 			}
 		}

@@ -43,30 +43,25 @@ public class SurfaceSQL {
 	public static final String INSTANCE = "INSTANCE";
 	public static final String QUOTE_DATE = "QUOTE_DATE";
 
-	public static final Field NAME_FIELD = new Field(NAME);
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field TYPE_FIELD = new Field(TYPE);
-	public static final Field ALGORITHM_FIELD = new Field(ALGORITHM);
-	public static final Field INTERPOLATOR_FIELD = new Field(INTERPOLATOR);
-	public static final Field INSTANCE_FIELD = new Field(INSTANCE);
-	public static final Field QUOTE_DATE_FIELD = new Field(QUOTE_DATE);
-	public static final Field QUOTE_SET_ID_FIELD = new Field(QUOTE_SET_ID);
-	public static final Field PROCESSING_ORG_ID_FIELD = new Field(PROCESSING_ORG_ID);
-
-	private static final Field[] ALL_FIELDS = { NAME_FIELD, ALGORITHM_FIELD, INTERPOLATOR_FIELD, INSTANCE_FIELD,
-			QUOTE_DATE_FIELD, TYPE_FIELD, QUOTE_SET_ID_FIELD, PROCESSING_ORG_ID_FIELD, ID_FIELD };
+	public static final Table VOLATILITY_SURFACE_TABLE = new Table("VOLATILITY_SURFACE");
+	public static final Field NAME_FIELD = VOLATILITY_SURFACE_TABLE.addField(NAME);
+	public static final Field ALGORITHM_FIELD = VOLATILITY_SURFACE_TABLE.addField(ALGORITHM);
+	public static final Field INTERPOLATOR_FIELD = VOLATILITY_SURFACE_TABLE.addField(INTERPOLATOR);
+	public static final Field INSTANCE_FIELD = VOLATILITY_SURFACE_TABLE.addField(INSTANCE);
+	public static final Field QUOTE_DATE_FIELD = VOLATILITY_SURFACE_TABLE.addField(QUOTE_DATE);
+	public static final Field TYPE_FIELD = VOLATILITY_SURFACE_TABLE.addField(TYPE);
+	public static final Field QUOTE_SET_ID_FIELD = VOLATILITY_SURFACE_TABLE.addField(QUOTE_SET_ID);
+	public static final Field PROCESSING_ORG_ID_FIELD = VOLATILITY_SURFACE_TABLE.addField(PROCESSING_ORG_ID);
+	public static final Field ID_FIELD = VOLATILITY_SURFACE_TABLE.addField(ID);
 
 	private static final Field[] FIELDS_FOR_INSERT_OR_UPDATE = { NAME_FIELD, ALGORITHM_FIELD, INTERPOLATOR_FIELD,
 			INSTANCE_FIELD, QUOTE_DATE_FIELD, TYPE_FIELD, QUOTE_SET_ID_FIELD, PROCESSING_ORG_ID_FIELD };
 
-	public static final Table VOLATILITY_SURFACE_TABLE = new Table("VOLATILITY_SURFACE", ALL_FIELDS);
-
-	public static final Field SURFACE_ID_FIELD = new Field(SURFACE_ID);
-	public static final Field QUOTE_ID_FIELD = new Field(QUOTE_ID);
+	public static final Table VOLATILITY_SURFACE_QUOTE_TABLE = new Table("VOLATILITY_SURFACE_QUOTE");
+	public static final Field SURFACE_ID_FIELD = VOLATILITY_SURFACE_QUOTE_TABLE.addField(SURFACE_ID);
+	public static final Field QUOTE_ID_FIELD = VOLATILITY_SURFACE_QUOTE_TABLE.addField(QUOTE_ID);
 
 	private static final Field[] QUOTE_FIELDS = { SURFACE_ID_FIELD, QUOTE_ID_FIELD };
-
-	public static final Table VOLATILITY_SURFACE_QUOTE_TABLE = new Table("VOLATILITY_SURFACE_QUOTE", QUOTE_FIELDS);
 
 	public static boolean surfaceExists(VolatilitySurface<?, ?, ?> surface, String type) {
 		boolean exists = false;

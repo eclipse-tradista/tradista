@@ -1,6 +1,13 @@
 package org.eclipse.tradista.core.position.persistence;
 
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.YYYY_MM_DD_HH_MM_SS;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.AVERAGE_PRICE;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.PNL;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.POSITION_DEFINITION_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.QUANTITY;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.REALIZED_PNL;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.UNREALIZED_PNL;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.VALUE_DATETIME;
 
 import java.sql.Connection;
 import java.sql.Date;
@@ -13,12 +20,16 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Operator;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
+import org.eclipse.tradista.core.common.persistence.util.UnaryFunctionExpression;
 import org.eclipse.tradista.core.configuration.service.ConfigurationBusinessDelegate;
 import org.eclipse.tradista.core.position.model.Position;
 
@@ -40,39 +51,31 @@ import org.eclipse.tradista.core.position.model.Position;
 
 public class PositionSQL {
 
+	public static final Table POSITION_TABLE = new Table("POSITION");
+	public static final Field ID_FIELD = POSITION_TABLE.addField(ID);
+	public static final Field POSITION_DEFINITION_ID_FIELD = POSITION_TABLE.addField(POSITION_DEFINITION_ID);
+	public static final Field PNL_FIELD = POSITION_TABLE.addField(PNL);
+	public static final Field REALIZED_PNL_FIELD = POSITION_TABLE.addField(REALIZED_PNL);
+	public static final Field UNREALIZED_PNL_FIELD = POSITION_TABLE.addField(UNREALIZED_PNL);
+	public static final Field QUANTITY_FIELD = POSITION_TABLE.addField(QUANTITY);
+	public static final Field AVERAGE_PRICE_FIELD = POSITION_TABLE.addField(AVERAGE_PRICE);
+	public static final Field VALUE_DATETIME_FIELD = POSITION_TABLE.addField(VALUE_DATETIME);
+
 	public static long savePosition(Position position) {
 		ConfigurationBusinessDelegate cbs = new ConfigurationBusinessDelegate();
-		// 1. Check if the position already exists
 		boolean exists = position.getId() != 0;
 		long positionId = 0;
 
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSavePosition = (!exists) ? con.prepareStatement(
-						"INSERT INTO POSITION(POSITION_DEFINITION_ID, PNL, REALIZED_PNL, UNREALIZED_PNL, QUANTITY, AVERAGE_PRICE, VALUE_DATETIME) VALUES(?, ?, ?, ?, ?, ?, ?)",
-						Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE POSITION SET POSITION_DEFINITION_ID=?, PNL=?, REALIZED_PNL=?, UNREALIZED_PNL=?, QUANTITY=?, AVERAGE_PRICE=?, VALUE_DATETIME=? WHERE ID=?")) {
-			stmtSavePosition.setLong(1, position.getPositionDefinition().getId());
-			stmtSavePosition.setBigDecimal(2, position.getPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-			stmtSavePosition.setBigDecimal(3,
-					position.getRealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-			stmtSavePosition.setBigDecimal(4,
-					position.getUnrealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-			if (position.getQuantity() != null) {
-				stmtSavePosition.setBigDecimal(5,
-						position.getQuantity().setScale(cbs.getScale(), cbs.getRoundingMode()));
-			} else {
-				stmtSavePosition.setNull(5, Types.DECIMAL);
-			}
-			if (position.getAveragePrice() != null) {
-				stmtSavePosition.setBigDecimal(6,
-						position.getAveragePrice().setScale(cbs.getScale(), cbs.getRoundingMode()));
-			} else {
-				stmtSavePosition.setNull(6, Types.DECIMAL);
-			}
-			stmtSavePosition.setTimestamp(7, Timestamp.valueOf(position.getValueDateTime()));
+				PreparedStatement stmtSavePosition = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, POSITION_TABLE, POSITION_DEFINITION_ID_FIELD,
+								PNL_FIELD, REALIZED_PNL_FIELD, UNREALIZED_PNL_FIELD, QUANTITY_FIELD,
+								AVERAGE_PRICE_FIELD, VALUE_DATETIME_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, POSITION_TABLE,
+								POSITION_DEFINITION_ID_FIELD, PNL_FIELD, REALIZED_PNL_FIELD, UNREALIZED_PNL_FIELD,
+								QUANTITY_FIELD, AVERAGE_PRICE_FIELD, VALUE_DATETIME_FIELD)) {
+			bindPositionParameters(stmtSavePosition, position, cbs);
 			if (!exists) {
-				// 2. If the position doesn't exist, save it
 				stmtSavePosition.executeUpdate();
 				try (ResultSet generatedKeys = stmtSavePosition.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
@@ -82,13 +85,11 @@ public class PositionSQL {
 					}
 				}
 			} else {
-				// The position exists, so we update it
 				stmtSavePosition.setLong(8, position.getId());
 				stmtSavePosition.executeUpdate();
 				positionId = position.getId();
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return positionId;
@@ -97,58 +98,19 @@ public class PositionSQL {
 	public static void savePositions(List<Position> positions) {
 		ConfigurationBusinessDelegate cbs = new ConfigurationBusinessDelegate();
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSavePosition = con.prepareStatement(
-						"INSERT INTO POSITION(POSITION_DEFINITION_ID, PNL, REALIZED_PNL, UNREALIZED_PNL, QUANTITY, AVERAGE_PRICE, VALUE_DATETIME) VALUES(?, ?, ?, ?, ?, ?, ?)");
-				PreparedStatement stmtUpdatePosition = con.prepareStatement(
-						"UPDATE POSITION SET POSITION_DEFINITION_ID=?, PNL=?, REALIZED_PNL=?, UNREALIZED_PNL=?, QUANTITY=?, AVERAGE_PRICE=?, VALUE_DATETIME=? WHERE ID=?")) {
+				PreparedStatement stmtSavePosition = TradistaDBUtil.buildInsertPreparedStatement(con, POSITION_TABLE,
+						POSITION_DEFINITION_ID_FIELD, PNL_FIELD, REALIZED_PNL_FIELD, UNREALIZED_PNL_FIELD,
+						QUANTITY_FIELD, AVERAGE_PRICE_FIELD, VALUE_DATETIME_FIELD);
+				PreparedStatement stmtUpdatePosition = TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+						POSITION_TABLE, POSITION_DEFINITION_ID_FIELD, PNL_FIELD, REALIZED_PNL_FIELD,
+						UNREALIZED_PNL_FIELD, QUANTITY_FIELD, AVERAGE_PRICE_FIELD, VALUE_DATETIME_FIELD)) {
 			for (Position position : positions) {
-				// 1. Check if the position already exists
 				boolean exists = position.getId() != 0;
 				if (!exists) {
-					// 2. If the position doesn't exist, save it
-					stmtSavePosition.setLong(1, position.getPositionDefinition().getId());
-					stmtSavePosition.setBigDecimal(2,
-							position.getPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					stmtSavePosition.setBigDecimal(3,
-							position.getRealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					stmtSavePosition.setBigDecimal(4,
-							position.getUnrealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					if (position.getQuantity() != null) {
-						stmtSavePosition.setBigDecimal(5,
-								position.getQuantity().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					} else {
-						stmtSavePosition.setNull(5, Types.DECIMAL);
-					}
-					if (position.getAveragePrice() != null) {
-						stmtSavePosition.setBigDecimal(6,
-								position.getAveragePrice().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					} else {
-						stmtSavePosition.setNull(6, Types.DECIMAL);
-					}
-					stmtSavePosition.setTimestamp(7, Timestamp.valueOf(position.getValueDateTime()));
+					bindPositionParameters(stmtSavePosition, position, cbs);
 					stmtSavePosition.addBatch();
 				} else {
-					// The position exists, so we update it
-					stmtUpdatePosition.setLong(1, position.getPositionDefinition().getId());
-					stmtUpdatePosition.setBigDecimal(2,
-							position.getPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					stmtUpdatePosition.setBigDecimal(3,
-							position.getRealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					stmtUpdatePosition.setBigDecimal(4,
-							position.getUnrealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					if (position.getQuantity() != null) {
-						stmtUpdatePosition.setBigDecimal(5,
-								position.getQuantity().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					} else {
-						stmtUpdatePosition.setNull(5, Types.DECIMAL);
-					}
-					if (position.getAveragePrice() != null) {
-						stmtUpdatePosition.setBigDecimal(6,
-								position.getAveragePrice().setScale(cbs.getScale(), cbs.getRoundingMode()));
-					} else {
-						stmtUpdatePosition.setNull(6, Types.DECIMAL);
-					}
-					stmtUpdatePosition.setTimestamp(7, Timestamp.valueOf(position.getValueDateTime()));
+					bindPositionParameters(stmtUpdatePosition, position, cbs);
 					stmtUpdatePosition.setLong(8, position.getId());
 					stmtUpdatePosition.addBatch();
 				}
@@ -156,7 +118,6 @@ public class PositionSQL {
 			stmtSavePosition.executeBatch();
 			stmtUpdatePosition.executeBatch();
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 	}
@@ -164,61 +125,27 @@ public class PositionSQL {
 	public static List<Position> getPositionsByDefinitionAndValueDates(long positionDefinitionId,
 			LocalDate valueDateFrom, LocalDate valueDateTo) {
 		List<Position> positions = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(POSITION_TABLE));
+		if (valueDateFrom != null) {
+			TradistaDBUtil.addFilter(sqlQuery, VALUE_DATETIME_FIELD, LocalDateTime.of(valueDateFrom, LocalTime.MIN),
+					true);
+		}
+		if (valueDateTo != null) {
+			TradistaDBUtil.addFilter(sqlQuery, VALUE_DATETIME_FIELD, LocalDateTime.of(valueDateTo, LocalTime.MAX),
+					false);
+		}
+		TradistaDBUtil.addFilter(sqlQuery, POSITION_DEFINITION_ID_FIELD, positionDefinitionId);
 
 		try (Connection con = TradistaDB.getConnection();
-				Statement stmtGetPositionsByDefinitionAndValueDates = con.createStatement()) {
-			String sqlQuery = "SELECT * FROM POSITION ";
-			String dateSqlQuery = "";
-			if (valueDateFrom != null && valueDateTo != null) {
-				dateSqlQuery = " WHERE VALUE_DATETIME >=" + "'"
-						+ DateTimeFormatter.ofPattern(YYYY_MM_DD_HH_MM_SS)
-								.format(LocalDateTime.of(valueDateFrom, LocalTime.MIN))
-						+ "'" + " AND VALUE_DATETIME <= " + "'" + DateTimeFormatter.ofPattern(YYYY_MM_DD_HH_MM_SS)
-								.format(LocalDateTime.of(valueDateTo, LocalTime.MAX))
-						+ "'";
-			} else {
-				if (valueDateFrom == null && valueDateTo != null) {
-					dateSqlQuery = " WHERE VALUE_DATETIME <= " + "'" + DateTimeFormatter.ofPattern(YYYY_MM_DD_HH_MM_SS)
-							.format(LocalDateTime.of(valueDateTo, LocalTime.MAX)) + "'";
+				Statement stmtGetPositionsByDefinitionAndValueDates = con.createStatement();
+				ResultSet results = stmtGetPositionsByDefinitionAndValueDates.executeQuery(sqlQuery.toString())) {
+			while (results.next()) {
+				if (positions == null) {
+					positions = new ArrayList<>();
 				}
-				if (valueDateFrom != null && valueDateTo == null) {
-					dateSqlQuery = " WHERE VALUE_DATETIME >= " + "'" + DateTimeFormatter.ofPattern(YYYY_MM_DD_HH_MM_SS)
-							.format(LocalDateTime.of(valueDateFrom, LocalTime.MIN)) + "'";
-				}
-				if (valueDateFrom == null && valueDateTo == null) {
-					dateSqlQuery = "";
-				}
-			}
-			String posDefSqlQuery = "";
-			if (positionDefinitionId != 0) {
-				if (!dateSqlQuery.isEmpty()) {
-					posDefSqlQuery = " AND";
-				} else {
-					posDefSqlQuery = " WHERE";
-				}
-				posDefSqlQuery += " POSITION_DEFINITION_ID = " + positionDefinitionId;
-			}
-			sqlQuery = sqlQuery + dateSqlQuery + posDefSqlQuery;
-			try (ResultSet results = stmtGetPositionsByDefinitionAndValueDates.executeQuery(sqlQuery)) {
-				while (results.next()) {
-					if (positions == null) {
-						positions = new ArrayList<Position>();
-					}
-					Position position = new Position();
-					position.setId(results.getLong("id"));
-					position.setPnl(results.getBigDecimal("pnl"));
-					position.setRealizedPnl(results.getBigDecimal("realized_pnl"));
-					position.setUnrealizedPnl(results.getBigDecimal("unrealized_pnl"));
-					position.setQuantity(results.getBigDecimal("quantity"));
-					position.setAveragePrice(results.getBigDecimal("average_price"));
-					position.setPositionDefinition(
-							PositionDefinitionSQL.getPositionDefinitionById(results.getLong("position_definition_id")));
-					position.setValueDateTime(results.getTimestamp("value_datetime").toLocalDateTime());
-					positions.add(position);
-				}
+				positions.add(buildPosition(results));
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return positions;
@@ -227,36 +154,70 @@ public class PositionSQL {
 	public static Position getLastPositionByDefinitionNameAndValueDate(String positionDefinitionName,
 			LocalDate valueDate) {
 		Position position = null;
+		StringBuilder posDefSubQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(PositionDefinitionSQL.ID_FIELD, PositionDefinitionSQL.TABLE));
+		TradistaDBUtil.addParameterizedFilter(posDefSubQuery, PositionDefinitionSQL.NAME_FIELD);
+
+		StringBuilder maxDateSubQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(UnaryFunctionExpression.max(VALUE_DATETIME_FIELD), POSITION_TABLE));
+		TradistaDBUtil.addQueryFilter(maxDateSubQuery, POSITION_DEFINITION_ID_FIELD, posDefSubQuery.toString(), false);
+		TradistaDBUtil.addParameterizedFilter(maxDateSubQuery, VALUE_DATETIME_FIELD, true);
+		TradistaDBUtil.addParameterizedFilter(maxDateSubQuery, VALUE_DATETIME_FIELD, false, false);
+
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(POSITION_TABLE));
+		TradistaDBUtil.addQueryFilter(sqlQuery, VALUE_DATETIME_FIELD, Operator.EQUALS, maxDateSubQuery.toString());
+		TradistaDBUtil.addOrderBy(sqlQuery, ID_FIELD);
+		sqlQuery.append(" DESC");
 
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetLastPositionByDefinitionNameAndValueDate = con.prepareStatement(
-						"SELECT * FROM POSITION WHERE VALUE_DATETIME = (SELECT MAX(VALUE_DATETIME) FROM POSITION WHERE POSITION_DEFINITION_ID IN (SELECT ID FROM POSITION_DEFINITION WHERE NAME = ?)"
-								+ " AND VALUE_DATETIME >= ? AND VALUE_DATETIME < ?) ORDER BY ID DESC")) {
+				PreparedStatement stmtGetLastPositionByDefinitionNameAndValueDate = con
+						.prepareStatement(sqlQuery.toString())) {
 			stmtGetLastPositionByDefinitionNameAndValueDate.setString(1, positionDefinitionName);
 			stmtGetLastPositionByDefinitionNameAndValueDate.setDate(2, Date.valueOf(valueDate));
 			stmtGetLastPositionByDefinitionNameAndValueDate.setDate(3, Date.valueOf(valueDate.plusDays(1)));
 			try (ResultSet results = stmtGetLastPositionByDefinitionNameAndValueDate.executeQuery()) {
-				while (results.next()) {
-					position = new Position();
-					position.setId(results.getLong("id"));
-					position.setPnl(results.getBigDecimal("pnl"));
-					position.setRealizedPnl(results.getBigDecimal("realized_pnl"));
-					position.setUnrealizedPnl(results.getBigDecimal("unrealized_pnl"));
-					position.setQuantity(results.getBigDecimal("quantity"));
-					position.setAveragePrice(results.getBigDecimal("average_price"));
-					position.setPositionDefinition(
-							PositionDefinitionSQL.getPositionDefinitionById(results.getLong("position_definition_id")));
-					position.setValueDateTime(results.getTimestamp("value_datetime").toLocalDateTime());
-					break;
+				if (results.next()) {
+					position = buildPosition(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 
 		return position;
+	}
 
+	private static void bindPositionParameters(PreparedStatement stmt, Position position,
+			ConfigurationBusinessDelegate cbs) throws SQLException {
+		stmt.setLong(1, position.getPositionDefinition().getId());
+		stmt.setBigDecimal(2, position.getPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
+		stmt.setBigDecimal(3, position.getRealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
+		stmt.setBigDecimal(4, position.getUnrealizedPnl().setScale(cbs.getScale(), cbs.getRoundingMode()));
+		if (position.getQuantity() != null) {
+			stmt.setBigDecimal(5, position.getQuantity().setScale(cbs.getScale(), cbs.getRoundingMode()));
+		} else {
+			stmt.setNull(5, Types.DECIMAL);
+		}
+		if (position.getAveragePrice() != null) {
+			stmt.setBigDecimal(6, position.getAveragePrice().setScale(cbs.getScale(), cbs.getRoundingMode()));
+		} else {
+			stmt.setNull(6, Types.DECIMAL);
+		}
+		stmt.setTimestamp(7, Timestamp.valueOf(position.getValueDateTime()));
+	}
+
+	private static Position buildPosition(ResultSet results) throws SQLException {
+		Position position = new Position();
+		position.setId(results.getLong(ID_FIELD.getName()));
+		position.setPnl(results.getBigDecimal(PNL_FIELD.getName()));
+		position.setRealizedPnl(results.getBigDecimal(REALIZED_PNL_FIELD.getName()));
+		position.setUnrealizedPnl(results.getBigDecimal(UNREALIZED_PNL_FIELD.getName()));
+		position.setQuantity(results.getBigDecimal(QUANTITY_FIELD.getName()));
+		position.setAveragePrice(results.getBigDecimal(AVERAGE_PRICE_FIELD.getName()));
+		position.setPositionDefinition(PositionDefinitionSQL
+				.getPositionDefinitionById(results.getLong(POSITION_DEFINITION_ID_FIELD.getName())));
+		position.setValueDateTime(results.getTimestamp(VALUE_DATETIME_FIELD.getName()).toLocalDateTime());
+		return position;
 	}
 
 }

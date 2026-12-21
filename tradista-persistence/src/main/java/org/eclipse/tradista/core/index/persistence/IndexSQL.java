@@ -1,15 +1,21 @@
 package org.eclipse.tradista.core.index.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.DESCRIPTION;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.index.model.Index;
 
 /********************************************************************************
@@ -30,24 +36,25 @@ import org.eclipse.tradista.core.index.model.Index;
 
 public class IndexSQL {
 
+	public static final Table INDEX_TABLE = new Table("INDEX");
+	public static final Field ID_FIELD = INDEX_TABLE.addField(ID);
+	public static final Field NAME_FIELD = INDEX_TABLE.addField(NAME);
+	public static final Field DESCRIPTION_FIELD = INDEX_TABLE.addField(DESCRIPTION);
+	public static final Field IS_PREFIXED_FIELD = INDEX_TABLE.addField("IS_PREFIXED");
+
 	public static Set<Index> getAllIndexes() {
 		Set<Index> indexes = null;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetAllIndexes = con.prepareStatement("SELECT * FROM INDEX");
+				PreparedStatement stmtGetAllIndexes = con
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(INDEX_TABLE));
 				ResultSet results = stmtGetAllIndexes.executeQuery()) {
 			while (results.next()) {
 				if (indexes == null) {
-					indexes = new HashSet<Index>();
+					indexes = new HashSet<>();
 				}
-				Index index = new Index(results.getString("name"));
-				index.setId(results.getLong("id"));
-				index.setDescription(results.getString("description"));
-				index.setPrefixed(results.getBoolean("is_prefixed"));
-				indexes.add(index);
+				indexes.add(buildIndex(results));
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return indexes;
@@ -57,9 +64,10 @@ public class IndexSQL {
 		long indexId = 0;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveIndex = (index.getId() != 0)
-						? con.prepareStatement("UPDATE INDEX SET NAME=?, DESCRIPTION=?, IS_PREFIXED=? WHERE ID = ?")
-						: con.prepareStatement("INSERT INTO INDEX(NAME, DESCRIPTION, IS_PREFIXED) VALUES (?,?,?)",
-								Statement.RETURN_GENERATED_KEYS)) {
+						? TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, INDEX_TABLE, NAME_FIELD,
+								DESCRIPTION_FIELD, IS_PREFIXED_FIELD)
+						: TradistaDBUtil.buildInsertPreparedStatement(con, INDEX_TABLE, NAME_FIELD, DESCRIPTION_FIELD,
+								IS_PREFIXED_FIELD)) {
 			if (index.getId() != 0) {
 				stmtSaveIndex.setLong(4, index.getId());
 			}
@@ -80,8 +88,6 @@ public class IndexSQL {
 				indexId = index.getId();
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		index.setId(indexId);
@@ -90,20 +96,17 @@ public class IndexSQL {
 
 	public static Index getIndexByName(String indexName) {
 		Index index = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(INDEX_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, NAME_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetIndexByName = con.prepareStatement("SELECT * FROM INDEX WHERE NAME = ?")) {
+				PreparedStatement stmtGetIndexByName = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetIndexByName.setString(1, indexName);
 			try (ResultSet results = stmtGetIndexByName.executeQuery()) {
 				while (results.next()) {
-					index = new Index(results.getString("name"));
-					index.setId(results.getLong("id"));
-					index.setDescription(results.getString("description"));
-					index.setPrefixed(results.getBoolean("is_prefixed"));
+					index = buildIndex(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return index;
@@ -111,22 +114,27 @@ public class IndexSQL {
 
 	public static Index getIndexById(long indexId) {
 		Index index = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(INDEX_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetIndexById = con.prepareStatement("SELECT * FROM INDEX WHERE ID = ?")) {
+				PreparedStatement stmtGetIndexById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetIndexById.setLong(1, indexId);
 			try (ResultSet results = stmtGetIndexById.executeQuery()) {
 				while (results.next()) {
-					index = new Index(results.getString("name"));
-					index.setId(results.getLong("id"));
-					index.setDescription(results.getString("description"));
-					index.setPrefixed(results.getBoolean("is_prefixed"));
+					index = buildIndex(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
+		return index;
+	}
+
+	private static Index buildIndex(ResultSet results) throws SQLException {
+		Index index = new Index(results.getString(NAME_FIELD.getName()));
+		index.setId(results.getLong(ID_FIELD.getName()));
+		index.setDescription(results.getString(DESCRIPTION_FIELD.getName()));
+		index.setPrefixed(results.getBoolean(IS_PREFIXED_FIELD.getName()));
 		return index;
 	}
 

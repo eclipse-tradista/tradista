@@ -49,26 +49,24 @@ import org.eclipse.tradista.security.repo.model.RepoTrade;
 
 public final class RepoTradeSQL {
 
-	public static final Field REPO_TRADE_ID_FIELD = new Field("REPO_TRADE_ID");
-	public static final Field REPO_RATE_FIELD = new Field("REPO_RATE");
-	public static final Field MARGIN_RATE_FIELD = new Field("MARGIN_RATE");
-	public static final Field INDEX_ID_FIELD = new Field(INDEX_ID);
-	public static final Field INDEX_TENOR_FIELD = new Field(INDEX_TENOR);
-	public static final Field INDEX_OFFSET_FIELD = new Field(INDEX_OFFSET);
-	public static final Field END_DATE_FIELD = new Field(END_DATE, "REPO_END_DATE");
-	public static final Field RIGHT_OF_SUBSTITUTION_FIELD = new Field("RIGHT_OF_SUBSTITUTION");
-	public static final Field RIGHT_OF_REUSE_FIELD = new Field("RIGHT_OF_REUSE");
-	public static final Field CROSS_CURRENCY_COLLATERAL_FIELD = new Field("CROSS_CURRENCY_COLLATERAL");
-	public static final Field TERMINABLE_ON_DEMAND_FIELD = new Field("TERMINABLE_ON_DEMAND");
-	public static final Field NOTICE_PERIOD_FIELD = new Field(NOTICE_PERIOD);
+	public static final Table REPO_TRADE_TABLE = new Table("REPO_TRADE");
+	public static final Field REPO_TRADE_ID_FIELD = REPO_TRADE_TABLE.addField("REPO_TRADE_ID");
+	public static final Field REPO_RATE_FIELD = REPO_TRADE_TABLE.addField("REPO_RATE");
+	public static final Field MARGIN_RATE_FIELD = REPO_TRADE_TABLE.addField("MARGIN_RATE");
+	public static final Field INDEX_ID_FIELD = REPO_TRADE_TABLE.addField(INDEX_ID);
+	public static final Field INDEX_TENOR_FIELD = REPO_TRADE_TABLE.addField(INDEX_TENOR);
+	public static final Field INDEX_OFFSET_FIELD = REPO_TRADE_TABLE.addField(INDEX_OFFSET);
+	public static final Field END_DATE_FIELD = REPO_TRADE_TABLE.addField(END_DATE, "REPO_END_DATE");
+	public static final Field RIGHT_OF_SUBSTITUTION_FIELD = REPO_TRADE_TABLE.addField("RIGHT_OF_SUBSTITUTION");
+	public static final Field RIGHT_OF_REUSE_FIELD = REPO_TRADE_TABLE.addField("RIGHT_OF_REUSE");
+	public static final Field CROSS_CURRENCY_COLLATERAL_FIELD = REPO_TRADE_TABLE.addField("CROSS_CURRENCY_COLLATERAL");
+	public static final Field TERMINABLE_ON_DEMAND_FIELD = REPO_TRADE_TABLE.addField("TERMINABLE_ON_DEMAND");
+	public static final Field NOTICE_PERIOD_FIELD = REPO_TRADE_TABLE.addField(NOTICE_PERIOD);
 
-	public static final Field TRADE_ID_FIELD = new Field("TRADE_ID");
-	public static final Field DATE_FIELD = new Field(DATE);
-	public static final Field REDUCTION_FIELD = new Field("REDUCTION");
-
-	private static final Field[] REPO_TRADE_FIELDS = { REPO_TRADE_ID_FIELD, REPO_RATE_FIELD, MARGIN_RATE_FIELD,
-			INDEX_ID_FIELD, INDEX_TENOR_FIELD, INDEX_OFFSET_FIELD, END_DATE_FIELD, RIGHT_OF_SUBSTITUTION_FIELD,
-			RIGHT_OF_REUSE_FIELD, CROSS_CURRENCY_COLLATERAL_FIELD, TERMINABLE_ON_DEMAND_FIELD, NOTICE_PERIOD_FIELD };
+	private static final Table PARTIAL_TERMINATION_TABLE = new Table("PARTIAL_TERMINATION");
+	public static final Field TRADE_ID_FIELD = PARTIAL_TERMINATION_TABLE.addField("TRADE_ID");
+	public static final Field DATE_FIELD = PARTIAL_TERMINATION_TABLE.addField(DATE);
+	public static final Field REDUCTION_FIELD = PARTIAL_TERMINATION_TABLE.addField("REDUCTION");
 
 	private static final Field[] REPO_TRADE_FIELDS_FOR_INSERT = { REPO_RATE_FIELD, MARGIN_RATE_FIELD, INDEX_ID_FIELD,
 			INDEX_TENOR_FIELD, INDEX_OFFSET_FIELD, END_DATE_FIELD, RIGHT_OF_SUBSTITUTION_FIELD, RIGHT_OF_REUSE_FIELD,
@@ -78,11 +76,7 @@ public final class RepoTradeSQL {
 			INDEX_TENOR_FIELD, INDEX_OFFSET_FIELD, END_DATE_FIELD, RIGHT_OF_SUBSTITUTION_FIELD, RIGHT_OF_REUSE_FIELD,
 			CROSS_CURRENCY_COLLATERAL_FIELD, TERMINABLE_ON_DEMAND_FIELD, NOTICE_PERIOD_FIELD };
 
-	public static final Table REPO_TRADE_TABLE = new Table("REPO_TRADE", REPO_TRADE_FIELDS);
-
 	private static final Field[] PARTIAL_TERMINATION_FIELDS = { TRADE_ID_FIELD, DATE_FIELD, REDUCTION_FIELD };
-
-	private static final Table PARTIAL_TERMINATION_TABLE = new Table("PARTIAL_TERMINATION", PARTIAL_TERMINATION_FIELDS);
 
 	public static final Join TRADE_AND_REPO_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD, REPO_TRADE_ID_FIELD);
 

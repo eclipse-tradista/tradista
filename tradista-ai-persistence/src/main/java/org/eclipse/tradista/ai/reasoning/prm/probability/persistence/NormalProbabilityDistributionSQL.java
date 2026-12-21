@@ -12,6 +12,9 @@ import org.eclipse.tradista.ai.reasoning.prm.probability.model.NormalProbability
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.ProbabilityDistribution;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -31,19 +34,26 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class NormalProbabilityDistributionSQL {
 
+	public static final Table NORMAL_PROBABILITY_DISTRIBUTION_TABLE = new Table("NORMAL_PROBABILITY_DISTRIBUTION");
+	public static final Field PROBABILITY_DISTRIBUTION_ID_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE
+			.addField("PROBABILITY_DISTRIBUTION_ID");
+	public static final Field MEAN_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE.addField("MEAN");
+	public static final Field VARIANCE_FIELD = NORMAL_PROBABILITY_DISTRIBUTION_TABLE.addField("VARIANCE");
+
 	public static long saveNormalProbabilityDistribution(ContinuousProbabilityDistribution probabilityDistribution) {
 		long normalProbabilityDistributionId = 0;
+		boolean exists = probabilityDistribution.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveProbabilityDistribution = (probabilityDistribution.getId() == 0)
-						? con.prepareStatement("INSERT INTO PROBABILITY_DISTRIBUTION() VALUES () ",
+				PreparedStatement stmtSaveProbabilityDistribution = (!exists)
+						? con.prepareStatement("INSERT INTO PROBABILITY_DISTRIBUTION VALUES (DEFAULT)",
 								Statement.RETURN_GENERATED_KEYS)
 						: null;
-				PreparedStatement stmtSaveNormalProbabilityDistribution = (probabilityDistribution.getId() == 0)
-						? con.prepareStatement(
-								"INSERT INTO NORMAL_PROBABILITY_DISTRIBUTION (MEAN,VARIANCE) VALUES (?,?)")
-						: con.prepareStatement(
-								"UPDATE NORMAL_PROBABILITY_DISTRIBUTION SET MEAN = ?, VARIANCE = ? WHERE PROBABILITY_DISTRIBUTION = ?")) {
-			if (probabilityDistribution.getId() == 0) {
+				PreparedStatement stmtSaveNormalProbabilityDistribution = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, NORMAL_PROBABILITY_DISTRIBUTION_TABLE,
+								MEAN_FIELD, VARIANCE_FIELD, PROBABILITY_DISTRIBUTION_ID_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, PROBABILITY_DISTRIBUTION_ID_FIELD,
+								NORMAL_PROBABILITY_DISTRIBUTION_TABLE, MEAN_FIELD, VARIANCE_FIELD)) {
+			if (!exists) {
 				stmtSaveProbabilityDistribution.executeUpdate();
 				try (ResultSet generatedKeys = stmtSaveProbabilityDistribution.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
@@ -54,6 +64,7 @@ public class NormalProbabilityDistributionSQL {
 								"Creating normal probability distribution failed, no generated key obtained.");
 					}
 				}
+				stmtSaveNormalProbabilityDistribution.setLong(3, normalProbabilityDistributionId);
 			} else {
 				normalProbabilityDistributionId = probabilityDistribution.getId();
 				stmtSaveNormalProbabilityDistribution.setLong(3, probabilityDistribution.getId());
@@ -65,8 +76,6 @@ public class NormalProbabilityDistributionSQL {
 			stmtSaveNormalProbabilityDistribution.executeUpdate();
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return normalProbabilityDistributionId;
@@ -75,10 +84,11 @@ public class NormalProbabilityDistributionSQL {
 	public static boolean deleteNormalProbabilityDistribution(long probabilityDistributionId) {
 		boolean bDeleted = false;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtDeleteNormalProbabilityDistribution = con
-						.prepareStatement("DELETE FROM NORMAL_PROBABILITY_DISTRIBUTION WHERE ID = ?) ");
-				PreparedStatement stmtDeleteProbabilityDistribution = con
-						.prepareStatement("DELETE FROM PROBABILITY_DISTRIBUTION WHERE ID = ?) ")) {
+				PreparedStatement stmtDeleteNormalProbabilityDistribution = TradistaDBUtil.buildDeletePreparedStatement(
+						con, NORMAL_PROBABILITY_DISTRIBUTION_TABLE, PROBABILITY_DISTRIBUTION_ID_FIELD);
+				PreparedStatement stmtDeleteProbabilityDistribution = TradistaDBUtil.buildDeletePreparedStatement(con,
+						ProbabilityDistributionSQL.PROBABILITY_DISTRIBUTION_TABLE,
+						ProbabilityDistributionSQL.ID_FIELD)) {
 			stmtDeleteNormalProbabilityDistribution.setLong(1, probabilityDistributionId);
 			stmtDeleteNormalProbabilityDistribution.executeUpdate();
 
@@ -87,8 +97,6 @@ public class NormalProbabilityDistributionSQL {
 
 			bDeleted = true;
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 
@@ -97,21 +105,22 @@ public class NormalProbabilityDistributionSQL {
 
 	public static ProbabilityDistribution getNormalProbabilityDistributionById(long id) {
 		NormalProbabilityDistribution normalProbabilityDistribution = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(NORMAL_PROBABILITY_DISTRIBUTION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, PROBABILITY_DISTRIBUTION_ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetNormalProbabilityDistributionById = con.prepareStatement(
-						"SELECT * FROM NORMAL_PROBABILITY_DISTRIBUTION WHERE PROBABILITY_DISTRIBUTION_ID = ?")) {
+				PreparedStatement stmtGetNormalProbabilityDistributionById = con
+						.prepareStatement(sqlQuery.toString())) {
 			stmtGetNormalProbabilityDistributionById.setLong(1, id);
 			try (ResultSet results = stmtGetNormalProbabilityDistributionById.executeQuery()) {
 				while (results.next()) {
-					double sd = Math.sqrt(results.getBigDecimal("variance").doubleValue());
-					double mean = results.getBigDecimal("mean").doubleValue();
+					double sd = Math.sqrt(results.getBigDecimal(VARIANCE_FIELD.getName()).doubleValue());
+					double mean = results.getBigDecimal(MEAN_FIELD.getName()).doubleValue();
 					normalProbabilityDistribution = new NormalProbabilityDistribution((short) mean, (short) sd);
-					normalProbabilityDistribution.setId(results.getLong("probability_distribution_id"));
+					normalProbabilityDistribution.setId(results.getLong(PROBABILITY_DISTRIBUTION_ID_FIELD.getName()));
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return normalProbabilityDistribution;

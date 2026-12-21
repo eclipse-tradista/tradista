@@ -37,19 +37,16 @@ import org.eclipse.tradista.fx.fxndf.model.FXNDFTrade;
 
 public class FXNDFTradeSQL {
 
-	public static final Field FXNDF_TRADE_ID_FIELD = new Field("FXNDF_TRADE_ID");
-	public static final Field NON_DELIVERABLE_CURRENCY_ID_FIELD = new Field("NON_DELIVERABLE_CURRENCY_ID");
-	public static final Field NDF_RATE_FIELD = new Field("NDF_RATE");
-
-	private static final Field[] FXNDF_TRADE_FIELDS = { FXNDF_TRADE_ID_FIELD, NON_DELIVERABLE_CURRENCY_ID_FIELD,
-			NDF_RATE_FIELD };
+	public static final Table FXNDF_TRADE_TABLE = new Table("FXNDF_TRADE");
+	public static final Field FXNDF_TRADE_ID_FIELD = FXNDF_TRADE_TABLE.addField("FXNDF_TRADE_ID");
+	public static final Field NON_DELIVERABLE_CURRENCY_ID_FIELD = FXNDF_TRADE_TABLE
+			.addField("NON_DELIVERABLE_CURRENCY_ID");
+	public static final Field NDF_RATE_FIELD = FXNDF_TRADE_TABLE.addField("NDF_RATE");
 
 	private static final Field[] FXNDF_TRADE_FIELDS_FOR_INSERT = { NON_DELIVERABLE_CURRENCY_ID_FIELD, NDF_RATE_FIELD,
 			FXNDF_TRADE_ID_FIELD };
 
 	private static final Field[] FXNDF_TRADE_FIELDS_FOR_UPDATE = { NON_DELIVERABLE_CURRENCY_ID_FIELD, NDF_RATE_FIELD };
-
-	public static final Table FXNDF_TRADE_TABLE = new Table("FXNDF_TRADE", FXNDF_TRADE_FIELDS);
 
 	public static final Join TRADE_AND_FXNDF_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD,
 			FXNDF_TRADE_ID_FIELD);

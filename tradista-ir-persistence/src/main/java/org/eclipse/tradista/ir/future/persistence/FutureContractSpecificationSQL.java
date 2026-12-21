@@ -1,15 +1,24 @@
 package org.eclipse.tradista.ir.future.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CURRENCY_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.EXCHANGE_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.REFERENCE_RATE_INDEX_ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.REFERENCE_RATE_INDEX_TENOR;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.Set;
 import java.util.TreeSet;
 
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 import org.eclipse.tradista.core.currency.persistence.CurrencySQL;
 import org.eclipse.tradista.core.daterule.service.DateRuleSQL;
 import org.eclipse.tradista.core.daycountconvention.persistence.DayCountConventionSQL;
@@ -36,99 +45,70 @@ import org.eclipse.tradista.ir.future.model.FutureContractSpecification;
 
 public class FutureContractSpecificationSQL {
 
-	public static FutureContractSpecification getFutureContractSpecificationById(long id) {
+	public static final Table FUTURE_CONTRACT_SPECIFICATION_TABLE = new Table("FUTURE_CONTRACT_SPECIFICATION");
+	public static final Field ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(ID);
+	public static final Field REFERENCE_RATE_INDEX_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField(REFERENCE_RATE_INDEX_ID);
+	public static final Field REFERENCE_RATE_INDEX_TENOR_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField(REFERENCE_RATE_INDEX_TENOR);
+	public static final Field DAY_COUNT_CONVENTION_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField("DAY_COUNT_CONVENTION_ID");
+	public static final Field NOTIONAL_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField("NOTIONAL");
+	public static final Field CURRENCY_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(CURRENCY_ID);
+	public static final Field NAME_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(NAME);
+	public static final Field EXCHANGE_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(EXCHANGE_ID);
+	public static final Field MATURITY_DATES_DATE_RULE_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE
+			.addField("MATURITY_DATES_DATE_RULE_ID");
 
+	public static FutureContractSpecification getFutureContractSpecificationById(long id) {
 		FutureContractSpecification spec = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(FUTURE_CONTRACT_SPECIFICATION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetFutureContractSpecificationById = con
-						.prepareStatement("SELECT * FROM FUTURE_CONTRACT_SPECIFICATION WHERE ID = ?")) {
+				PreparedStatement stmtGetFutureContractSpecificationById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetFutureContractSpecificationById.setLong(1, id);
 			try (ResultSet results = stmtGetFutureContractSpecificationById.executeQuery()) {
 				while (results.next()) {
-					if (spec == null) {
-						spec = new FutureContractSpecification(results.getString("name"));
-					}
-
-					spec.setCurrency(CurrencySQL.getCurrencyById(results.getLong("currency_id")));
-					spec.setId(results.getLong("id"));
-					spec.setNotional(results.getBigDecimal("notional"));
-					spec.setReferenceRateIndex(IndexSQL.getIndexById(results.getLong("reference_rate_index_id")));
-					spec.setReferenceRateIndexTenor(Tenor.valueOf(results.getString("reference_rate_index_tenor")));
-					spec.setDayCountConvention(DayCountConventionSQL
-							.getDayCountConventionById(results.getLong("day_count_convention_id")));
-					spec.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-					spec.setMaturityDatesDateRule(
-							DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
+					spec = buildFutureContractSpecification(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return spec;
 	}
 
 	public static FutureContractSpecification getFutureContractSpecificationByName(String name) {
-
 		FutureContractSpecification spec = null;
+		StringBuilder sqlQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(FUTURE_CONTRACT_SPECIFICATION_TABLE));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, NAME_FIELD);
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetFutureContractSpecificationByName = con
-						.prepareStatement("SELECT * FROM FUTURE_CONTRACT_SPECIFICATION WHERE NAME = ?")) {
+						.prepareStatement(sqlQuery.toString())) {
 			stmtGetFutureContractSpecificationByName.setString(1, name);
 			try (ResultSet results = stmtGetFutureContractSpecificationByName.executeQuery()) {
 				while (results.next()) {
-					if (spec == null) {
-						spec = new FutureContractSpecification(results.getString("name"));
-					}
-
-					spec.setCurrency(CurrencySQL.getCurrencyById(results.getLong("currency_id")));
-					spec.setId(results.getLong("id"));
-					spec.setNotional(results.getBigDecimal("notional"));
-					spec.setReferenceRateIndex(IndexSQL.getIndexById(results.getLong("reference_rate_index_id")));
-					spec.setReferenceRateIndexTenor(Tenor.valueOf(results.getString("reference_rate_index_tenor")));
-					spec.setDayCountConvention(DayCountConventionSQL
-							.getDayCountConventionById(results.getLong("day_count_convention_id")));
-					spec.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-					spec.setMaturityDatesDateRule(
-							DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
+					spec = buildFutureContractSpecification(results);
 				}
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return spec;
 	}
 
 	public static Set<FutureContractSpecification> getAllFutureContractSpecifications() {
-
-		Set<FutureContractSpecification> specs = new TreeSet<FutureContractSpecification>();
+		Set<FutureContractSpecification> specs = new TreeSet<>();
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetAllFutureContractSpecifications = con
-						.prepareStatement("SELECT * FROM FUTURE_CONTRACT_SPECIFICATION");
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(FUTURE_CONTRACT_SPECIFICATION_TABLE));
 				ResultSet results = stmtGetAllFutureContractSpecifications.executeQuery()) {
 			while (results.next()) {
-
-				FutureContractSpecification spec = new FutureContractSpecification(results.getString("name"));
-
-				spec.setCurrency(CurrencySQL.getCurrencyById(results.getLong("currency_id")));
-				spec.setId(results.getLong("id"));
-				spec.setNotional(results.getBigDecimal("notional"));
-				spec.setReferenceRateIndex(IndexSQL.getIndexById(results.getLong("reference_rate_index_id")));
-				spec.setReferenceRateIndexTenor(Tenor.valueOf(results.getString("reference_rate_index_tenor")));
-				spec.setDayCountConvention(
-						DayCountConventionSQL.getDayCountConventionById(results.getLong("day_count_convention_id")));
-				spec.setExchange(ExchangeSQL.getExchangeById(results.getLong("exchange_id")));
-				spec.setMaturityDatesDateRule(
-						DateRuleSQL.getDateRuleById(results.getLong("maturity_dates_date_rule_id")));
-				specs.add(spec);
-
+				specs.add(buildFutureContractSpecification(results));
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return specs;
@@ -137,11 +117,15 @@ public class FutureContractSpecificationSQL {
 	public static long saveFutureContractSpecification(FutureContractSpecification fcs) {
 		long fcsId = 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveFutureContractSpecification = (fcs.getId() == 0) ? con.prepareStatement(
-						"INSERT INTO FUTURE_CONTRACT_SPECIFICATION(REFERENCE_RATE_INDEX_ID, REFERENCE_RATE_INDEX_TENOR, DAY_COUNT_CONVENTION_ID, NOTIONAL, CURRENCY_ID, NAME, EXCHANGE_ID, MATURITY_DATES_DATE_RULE_ID) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ",
-						Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE FUTURE_CONTRACT_SPECIFICATION SET REFERENCE_RATE_INDEX_ID=?,  REFERENCE_RATE_INDEX_TENOR=?, DAY_COUNT_CONVENTION_ID=?, NOTIONAL=?, CURRENCY_ID=?, NAME=?, EXCHANGE_ID=?, MATURITY_DATES_DATE_RULE_ID=? WHERE ID=?")) {
+				PreparedStatement stmtSaveFutureContractSpecification = (fcs.getId() == 0)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, FUTURE_CONTRACT_SPECIFICATION_TABLE,
+								REFERENCE_RATE_INDEX_ID_FIELD, REFERENCE_RATE_INDEX_TENOR_FIELD,
+								DAY_COUNT_CONVENTION_ID_FIELD, NOTIONAL_FIELD, CURRENCY_ID_FIELD, NAME_FIELD,
+								EXCHANGE_ID_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+								FUTURE_CONTRACT_SPECIFICATION_TABLE, REFERENCE_RATE_INDEX_ID_FIELD,
+								REFERENCE_RATE_INDEX_TENOR_FIELD, DAY_COUNT_CONVENTION_ID_FIELD, NOTIONAL_FIELD,
+								CURRENCY_ID_FIELD, NAME_FIELD, EXCHANGE_ID_FIELD, MATURITY_DATES_DATE_RULE_ID_FIELD)) {
 			if (fcs.getId() != 0) {
 				stmtSaveFutureContractSpecification.setLong(9, fcs.getId());
 			}
@@ -160,19 +144,33 @@ public class FutureContractSpecificationSQL {
 					if (generatedKeys.next()) {
 						fcsId = generatedKeys.getLong(1);
 					} else {
-						throw new SQLException("Creating currency failed, no generated key obtained.");
+						throw new SQLException(
+								"Creating future contract specification failed, no generated key obtained.");
 					}
 				}
 			} else {
 				fcsId = fcs.getId();
 			}
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		fcs.setId(fcsId);
 		return fcsId;
+	}
+
+	private static FutureContractSpecification buildFutureContractSpecification(ResultSet results) throws SQLException {
+		FutureContractSpecification spec = new FutureContractSpecification(results.getString(NAME_FIELD.getName()));
+		spec.setCurrency(CurrencySQL.getCurrencyById(results.getLong(CURRENCY_ID_FIELD.getName())));
+		spec.setId(results.getLong(ID_FIELD.getName()));
+		spec.setNotional(results.getBigDecimal(NOTIONAL_FIELD.getName()));
+		spec.setReferenceRateIndex(IndexSQL.getIndexById(results.getLong(REFERENCE_RATE_INDEX_ID_FIELD.getName())));
+		spec.setReferenceRateIndexTenor(Tenor.valueOf(results.getString(REFERENCE_RATE_INDEX_TENOR_FIELD.getName())));
+		spec.setDayCountConvention(DayCountConventionSQL
+				.getDayCountConventionById(results.getLong(DAY_COUNT_CONVENTION_ID_FIELD.getName())));
+		spec.setExchange(ExchangeSQL.getExchangeById(results.getLong(EXCHANGE_ID_FIELD.getName())));
+		spec.setMaturityDatesDateRule(
+				DateRuleSQL.getDateRuleById(results.getLong(MATURITY_DATES_DATE_RULE_ID_FIELD.getName())));
+		return spec;
 	}
 
 }

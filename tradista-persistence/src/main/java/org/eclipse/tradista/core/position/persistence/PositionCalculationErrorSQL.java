@@ -1,8 +1,6 @@
 package org.eclipse.tradista.core.position.persistence;
 
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ERROR_ID;
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.IN;
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.WHERE;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ERROR_DATE_FIELD;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ERROR_TABLE;
 import static org.eclipse.tradista.core.error.persistence.ErrorSQL.ID_FIELD;
@@ -54,21 +52,13 @@ import org.eclipse.tradista.core.trade.persistence.TradeSQL;
 
 public class PositionCalculationErrorSQL {
 
-	private static final Field ERROR_ID_FIELD = new Field(ERROR_ID);
-
-	private static final Field VALUE_DATE_FIELD = new Field("VALUE_DATE");
-
-	private static final Field POSITION_DEFINITION_ID_FIELD = new Field("POSITION_DEFINITION_ID");
-
-	private static final Field TRADE_ID_FIELD = new Field("TRADE_ID");
-
-	private static final Field PRODUCT_ID_FIELD = new Field("PRODUCT_ID");
-
-	private static final Field[] POSITION_CALCULATION_ERROR_FIELDS = new Field[] { ERROR_ID_FIELD, VALUE_DATE_FIELD,
-			POSITION_DEFINITION_ID_FIELD, TRADE_ID_FIELD, PRODUCT_ID_FIELD };
-
-	private static final Table POSITION_CALCULATION_ERROR_TABLE = new Table("POSITION_CALCULATION_ERROR",
-			POSITION_CALCULATION_ERROR_FIELDS);
+	private static final Table POSITION_CALCULATION_ERROR_TABLE = new Table("POSITION_CALCULATION_ERROR");
+	private static final Field ERROR_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField(ERROR_ID);
+	private static final Field VALUE_DATE_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("VALUE_DATE");
+	private static final Field POSITION_DEFINITION_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE
+			.addField("POSITION_DEFINITION_ID");
+	private static final Field TRADE_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("TRADE_ID");
+	private static final Field PRODUCT_ID_FIELD = POSITION_CALCULATION_ERROR_TABLE.addField("PRODUCT_ID");
 
 	private static final Join ERROR_AND_POSITION_CALCULATION_ERROR_INNER_JOIN = Join.innerEq(ERROR_TABLE, ID_FIELD,
 			ERROR_ID_FIELD);
@@ -160,10 +150,12 @@ public class PositionCalculationErrorSQL {
 	}
 
 	public static void solvePositionCalculationError(Set<Long> solved, LocalDate date) {
+		StringBuilder subQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(ERROR_ID_FIELD, POSITION_CALCULATION_ERROR_TABLE));
+		TradistaDBUtil.addParameterizedFilter(subQuery, POSITION_DEFINITION_ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSolvePositionCalculationErrors = con.prepareStatement("UPDATE " + ERROR_TABLE
-						+ " SET " + STATUS_FIELD + " = ?, " + SOLVING_DATE_FIELD + " = ? " + WHERE + ID_FIELD + IN
-						+ "(SELECT ERROR_ID FROM POSITION_CALCULATION_ERROR WHERE POSITION_DEFINITION_ID = ?)")) {
+				PreparedStatement stmtSolvePositionCalculationErrors = TradistaDBUtil.buildUpdatePreparedStatement(con,
+						ID_FIELD, subQuery.toString(), ERROR_TABLE, STATUS_FIELD, SOLVING_DATE_FIELD)) {
 			for (long id : solved) {
 				stmtSolvePositionCalculationErrors.setString(1,
 						org.eclipse.tradista.core.error.model.Error.Status.SOLVED.name());
@@ -179,10 +171,12 @@ public class PositionCalculationErrorSQL {
 	}
 
 	public static void solvePositionCalculationError(long positionDefinitionId, LocalDate date) {
+		StringBuilder subQuery = new StringBuilder(
+				TradistaDBUtil.buildSelectQuery(ERROR_ID_FIELD, POSITION_CALCULATION_ERROR_TABLE));
+		TradistaDBUtil.addParameterizedFilter(subQuery, POSITION_DEFINITION_ID_FIELD);
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSolvePositionCalculationError = con.prepareStatement("UPDATE " + ERROR_TABLE
-						+ " SET " + STATUS_FIELD + " = ?, " + SOLVING_DATE_FIELD + " = ? " + WHERE + ID_FIELD + IN
-						+ "(SELECT ERROR_ID FROM POSITION_CALCULATION_ERROR WHERE POSITION_DEFINITION_ID = ?)")) {
+				PreparedStatement stmtSolvePositionCalculationError = TradistaDBUtil.buildUpdatePreparedStatement(con,
+						ID_FIELD, subQuery.toString(), ERROR_TABLE, STATUS_FIELD, SOLVING_DATE_FIELD)) {
 			stmtSolvePositionCalculationError.setString(1,
 					org.eclipse.tradista.core.error.model.Error.Status.SOLVED.name());
 			stmtSolvePositionCalculationError.setDate(2, java.sql.Date.valueOf(date));

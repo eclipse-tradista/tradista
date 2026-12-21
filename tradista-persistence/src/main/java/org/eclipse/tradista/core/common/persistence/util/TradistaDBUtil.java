@@ -3,6 +3,7 @@ package org.eclipse.tradista.core.common.persistence.util;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.AND;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.FROM;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.IN;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.OR;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.SELECT;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.WHERE;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.YYYY_MM_DD;
@@ -152,7 +153,7 @@ public final class TradistaDBUtil {
 			}
 		}
 		select.append(String.join(",", Arrays.stream(queriedExpressions).map(Object::toString).toList()));
-		select.append(FROM).append(table).append(StringUtils.SPACE);
+		select.append(FROM).append(table.getDeclaration()).append(StringUtils.SPACE);
 		if (joins != null) {
 			for (Join j : joins) {
 				select.append(j);
@@ -228,6 +229,20 @@ public final class TradistaDBUtil {
 	}
 
 	/**
+	 * Build a delete SQL query, given a table.
+	 *
+	 * @param table The table concerned by the deletions
+	 * @throws TradistaTechnicalException if no table is specified.
+	 * @return A DELETE SQL query.
+	 */
+	public static String buildDeleteQuery(Table table) {
+		if (table == null) {
+			throw new TradistaTechnicalException("The table cannot be null.");
+		}
+		return "DELETE " + FROM + table;
+	}
+
+	/**
 	 * Build a delete prepared statement, given a table and optional filters.
 	 * 
 	 * @param table   The table concerned by the deletions
@@ -290,10 +305,51 @@ public final class TradistaDBUtil {
 	 */
 	public static void addQueryFilter(StringBuilder sqlQuery, Expression expression, String queryFilter,
 			boolean isExclusion) {
+		StringBuilder errMsg = new StringBuilder();
+		if (StringUtils.isBlank(sqlQuery)) {
+			errMsg.append(String.format(THE_SQL_QUERY_IS_MANDATORY));
+		}
+		if (expression == null) {
+			errMsg.append(String.format(THE_EXPRESSION_IS_MANDATORY + "%n"));
+		}
 		if (StringUtils.isBlank(queryFilter)) {
-			throw new TradistaTechnicalException("The query filter is mandatory.");
+			errMsg.append("The query filter is mandatory.");
+		}
+		if (!errMsg.isEmpty()) {
+			throw new TradistaTechnicalException(errMsg.toString());
 		}
 		String filter = (isExclusion ? " NOT " : StringUtils.EMPTY) + IN + "(" + queryFilter + ")";
+		addFreeTextFilter(sqlQuery, expression, filter);
+	}
+
+	/**
+	 * Add a subquery filter with a comparison operator (e.g.
+	 * {@code = (SELECT ...)}) to a SQL query.
+	 *
+	 * @param sqlQuery    the sql query to enrich
+	 * @param expression  the expression concerned by the filter
+	 * @param operator    the comparison operator
+	 * @param queryFilter the subquery SQL
+	 */
+	public static void addQueryFilter(StringBuilder sqlQuery, Expression expression, Operator operator,
+			String queryFilter) {
+		StringBuilder errMsg = new StringBuilder();
+		if (StringUtils.isBlank(sqlQuery)) {
+			errMsg.append(String.format(THE_SQL_QUERY_IS_MANDATORY));
+		}
+		if (expression == null) {
+			errMsg.append(String.format(THE_EXPRESSION_IS_MANDATORY + "%n"));
+		}
+		if (operator == null) {
+			errMsg.append(String.format("The operator is mandatory.%n"));
+		}
+		if (StringUtils.isBlank(queryFilter)) {
+			errMsg.append("The query filter is mandatory.");
+		}
+		if (!errMsg.isEmpty()) {
+			throw new TradistaTechnicalException(errMsg.toString());
+		}
+		String filter = operator.getSql() + " (" + queryFilter + ")";
 		addFreeTextFilter(sqlQuery, expression, filter);
 	}
 
@@ -449,6 +505,28 @@ public final class TradistaDBUtil {
 		addFreeTextFilter(sqlQuery, expression, operator + "?");
 	}
 
+	public static void addParameterizedFilter(StringBuilder sqlQuery, Expression expression, Operator operator) {
+		if (operator == null) {
+			throw new TradistaTechnicalException("The operator is mandatory.");
+		}
+		addFreeTextFilter(sqlQuery, expression, " " + operator.getSql() + " ?");
+	}
+
+	public static void addParameterizedLikeFilter(StringBuilder sqlQuery, Expression expression) {
+		addParameterizedFilter(sqlQuery, expression, Operator.LIKE);
+	}
+
+	public static void addOrFilter(StringBuilder sqlQuery, String... conditions) {
+		if (StringUtils.isBlank(sqlQuery)) {
+			throw new TradistaTechnicalException(THE_SQL_QUERY_IS_MANDATORY);
+		}
+		if (ArrayUtils.isEmpty(conditions)) {
+			return;
+		}
+		String keyword = (sqlQuery.indexOf(WHERE) != -1) ? AND : WHERE;
+		sqlQuery.append(keyword).append("(").append(String.join(OR, conditions)).append(")");
+	}
+
 	public static void addParameterizedInFilter(StringBuilder sqlQuery, Expression expression, Object[] values) {
 		if (values == null || values.length == 0) {
 			return;
@@ -517,27 +595,7 @@ public final class TradistaDBUtil {
 
 	public static PreparedStatement buildUpdatePreparedStatement(Connection con, Field[] filters, Table table,
 			Field... fields) {
-		StringBuilder errorMessage = new StringBuilder();
-		if (con == null) {
-			errorMessage.append(String.format("The connection is mandatory.%n"));
-		}
-
-		if (table == null) {
-			errorMessage.append(String.format("The table is mandatory.%n"));
-		}
-
-		if (ArrayUtils.isEmpty(fields)) {
-			errorMessage.append("The fields are mandatory.");
-		} else {
-			if (table != null) {
-				for (Field field : fields) {
-					if (!field.getTable().equals(table)) {
-						errorMessage.append(String.format(THE_FIELD_DOESNT_HAVE_THE_EXPECTED_TABLE, field,
-								field.getTable(), table));
-					}
-				}
-			}
-		}
+		StringBuilder errorMessage = validateUpdateInputs(con, table, fields);
 		if (!ArrayUtils.isEmpty(filters)) {
 			for (Field filter : filters) {
 				if (!filter.getTable().equals(table)) {
@@ -549,11 +607,7 @@ public final class TradistaDBUtil {
 		if (!errorMessage.isEmpty()) {
 			throw new TradistaTechnicalException(errorMessage.toString());
 		}
-		StringBuilder updateSQL = new StringBuilder();
-		updateSQL.append("UPDATE ");
-		updateSQL.append(table);
-		updateSQL.append(" SET ");
-		updateSQL.append(String.join(",", Arrays.stream(fields).map(f -> f.getName() + "=?").toArray(String[]::new)));
+		StringBuilder updateSQL = buildUpdateSetClause(table, fields);
 
 		if (!ArrayUtils.isEmpty(filters)) {
 			updateSQL.append(WHERE);
@@ -561,6 +615,65 @@ public final class TradistaDBUtil {
 					String.join(AND, Arrays.stream(filters).map(f -> f.getName() + "=?").toArray(String[]::new)));
 		}
 
+		return prepareUpdateStatement(con, updateSQL);
+	}
+
+	/**
+	 * Builds an {@code UPDATE} prepared statement filtered by
+	 * {@code field IN (subquery)}.
+	 */
+	public static PreparedStatement buildUpdatePreparedStatement(Connection con, Field inFilterField, String inSubquery,
+			Table table, Field... fields) {
+		StringBuilder errorMessage = validateUpdateInputs(con, table, fields);
+		if (inFilterField == null) {
+			errorMessage.append(String.format("The filter field is mandatory.%n"));
+		} else if (table != null && !inFilterField.getTable().equals(table)) {
+			errorMessage.append(String.format(THE_FIELD_DOESNT_HAVE_THE_EXPECTED_TABLE, inFilterField,
+					inFilterField.getTable(), table));
+		}
+		if (StringUtils.isBlank(inSubquery)) {
+			errorMessage.append("The IN subquery is mandatory.");
+		}
+		if (!errorMessage.isEmpty()) {
+			throw new TradistaTechnicalException(errorMessage.toString());
+		}
+		StringBuilder updateSQL = buildUpdateSetClause(table, fields);
+		updateSQL.append(WHERE).append(inFilterField.getName()).append(IN).append("(").append(inSubquery).append(")");
+
+		return prepareUpdateStatement(con, updateSQL);
+	}
+
+	private static StringBuilder validateUpdateInputs(Connection con, Table table, Field... fields) {
+		StringBuilder errorMessage = new StringBuilder();
+		if (con == null) {
+			errorMessage.append(String.format("The connection is mandatory.%n"));
+		}
+		if (table == null) {
+			errorMessage.append(String.format("The table is mandatory.%n"));
+		}
+		if (ArrayUtils.isEmpty(fields)) {
+			errorMessage.append("The fields are mandatory.");
+		} else if (table != null) {
+			for (Field field : fields) {
+				if (!field.getTable().equals(table)) {
+					errorMessage.append(
+							String.format(THE_FIELD_DOESNT_HAVE_THE_EXPECTED_TABLE, field, field.getTable(), table));
+				}
+			}
+		}
+		return errorMessage;
+	}
+
+	private static StringBuilder buildUpdateSetClause(Table table, Field... fields) {
+		StringBuilder updateSQL = new StringBuilder();
+		updateSQL.append("UPDATE ");
+		updateSQL.append(table);
+		updateSQL.append(" SET ");
+		updateSQL.append(String.join(",", Arrays.stream(fields).map(f -> f.getName() + "=?").toArray(String[]::new)));
+		return updateSQL;
+	}
+
+	private static PreparedStatement prepareUpdateStatement(Connection con, StringBuilder updateSQL) {
 		logger.debug("Generated update statement: {}", updateSQL);
 
 		try {

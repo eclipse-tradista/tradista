@@ -39,14 +39,14 @@ import org.eclipse.tradista.fx.fxoption.model.PricingParameterVolatilitySurfaceM
 
 public class PricingParameterVolatilitySurfaceSQL {
 
-	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field PRIMARY_CURRENCY_ID_FIELD = new Field(PRIMARY_CURRENCY_ID);
-	private static final Field QUOTE_CURRENCY_ID_FIELD = new Field(QUOTE_CURRENCY_ID);
-	private static final Field VOLATILITY_SURFACE_ID_FIELD = new Field(VOLATILITY_SURFACE_ID);
+	private static final Table TABLE = new Table("PRICING_PARAMETER_FX_VOLATILITY_SURFACE");
+	private static final Field PRICING_PARAMETER_ID_FIELD = TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field PRIMARY_CURRENCY_ID_FIELD = TABLE.addField(PRIMARY_CURRENCY_ID);
+	private static final Field QUOTE_CURRENCY_ID_FIELD = TABLE.addField(QUOTE_CURRENCY_ID);
+	private static final Field VOLATILITY_SURFACE_ID_FIELD = TABLE.addField(VOLATILITY_SURFACE_ID);
 
 	private static final Field[] FIELDS = { PRICING_PARAMETER_ID_FIELD, PRIMARY_CURRENCY_ID_FIELD,
 			QUOTE_CURRENCY_ID_FIELD, VOLATILITY_SURFACE_ID_FIELD };
-	private static final Table TABLE = new Table("PRICING_PARAMETER_FX_VOLATILITY_SURFACE", FIELDS);
 
 	public static void savePricingParameterModule(Connection con, PricingParameterVolatilitySurfaceModule module,
 			long pricingParamId) {

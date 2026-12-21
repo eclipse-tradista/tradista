@@ -49,16 +49,14 @@ public class DateRuleSQL {
 
 	private static final String DATE_RULE_ID = "DATE_RULE_ID";
 	// ---- DATE_RULE table ----
-	public static final Field ID_FIELD = new Field(ID);
-	public static final Field NAME_FIELD = new Field(NAME);
-	public static final Field DATE_ROLLING_CONVENTION_FIELD = new Field("DATE_ROLLING_CONVENTION");
-	public static final Field POSITION_FIELD = new Field("POSITION");
-	public static final Field IS_SEQUENCE_FIELD = new Field("IS_SEQUENCE");
-	public static final Field WEEK_DAY_FIELD = new Field("WEEK_DAY");
-	public static final Field DATE_OFFSET_FIELD = new Field("DATE_OFFSET");
-
-	private static final Field[] DATE_RULE_FIELDS = { ID_FIELD, NAME_FIELD, DATE_ROLLING_CONVENTION_FIELD,
-			POSITION_FIELD, IS_SEQUENCE_FIELD, WEEK_DAY_FIELD, DATE_OFFSET_FIELD };
+	public static final Table DATE_RULE_TABLE = new Table("DATE_RULE");
+	public static final Field ID_FIELD = DATE_RULE_TABLE.addField(ID);
+	public static final Field NAME_FIELD = DATE_RULE_TABLE.addField(NAME);
+	public static final Field DATE_ROLLING_CONVENTION_FIELD = DATE_RULE_TABLE.addField("DATE_ROLLING_CONVENTION");
+	public static final Field POSITION_FIELD = DATE_RULE_TABLE.addField("POSITION");
+	public static final Field IS_SEQUENCE_FIELD = DATE_RULE_TABLE.addField("IS_SEQUENCE");
+	public static final Field WEEK_DAY_FIELD = DATE_RULE_TABLE.addField("WEEK_DAY");
+	public static final Field DATE_OFFSET_FIELD = DATE_RULE_TABLE.addField("DATE_OFFSET");
 
 	private static final Field[] DATE_RULE_FIELDS_FOR_INSERT = { NAME_FIELD, DATE_ROLLING_CONVENTION_FIELD,
 			POSITION_FIELD, IS_SEQUENCE_FIELD, WEEK_DAY_FIELD, DATE_OFFSET_FIELD };
@@ -66,40 +64,32 @@ public class DateRuleSQL {
 	private static final Field[] DATE_RULE_FIELDS_FOR_UPDATE = { DATE_ROLLING_CONVENTION_FIELD, POSITION_FIELD,
 			IS_SEQUENCE_FIELD, WEEK_DAY_FIELD, DATE_OFFSET_FIELD };
 
-	public static final Table DATE_RULE_TABLE = new Table("DATE_RULE", DATE_RULE_FIELDS);
-
 	// ---- DATE_RULE_CALENDAR table ----
-	private static final Field DRC_DATE_RULE_ID_FIELD = new Field(DATE_RULE_ID);
-	private static final Field DRC_CALENDAR_ID_FIELD = new Field(CALENDAR_ID);
+	public static final Table DATE_RULE_CALENDAR_TABLE = new Table("DATE_RULE_CALENDAR");
+	private static final Field DRC_DATE_RULE_ID_FIELD = DATE_RULE_CALENDAR_TABLE.addField(DATE_RULE_ID);
+	private static final Field DRC_CALENDAR_ID_FIELD = DATE_RULE_CALENDAR_TABLE.addField(CALENDAR_ID);
 
 	private static final Field[] DATE_RULE_CALENDAR_FIELDS = { DRC_DATE_RULE_ID_FIELD, DRC_CALENDAR_ID_FIELD };
 
-	public static final Table DATE_RULE_CALENDAR_TABLE = new Table("DATE_RULE_CALENDAR", DATE_RULE_CALENDAR_FIELDS);
-
 	// ---- DATE_RULE_SUB_DATE_RULE table ----
-	private static final Field SDR_DATE_RULE_ID_FIELD = new Field(DATE_RULE_ID);
-	private static final Field SDR_SUB_DATE_RULE_ID_FIELD = new Field("SUB_DATE_RULE_ID");
-	private static final Field SDR_POSITION_FIELD = new Field("POSITION");
-	private static final Field SDR_DURATION_DAY_FIELD = new Field("DURATION_DAY");
-	private static final Field SDR_DURATION_MONTH_FIELD = new Field("DURATION_MONTH");
-	private static final Field SDR_DURATION_YEAR_FIELD = new Field("DURATION_YEAR");
+	public static final Table DATE_RULE_SUB_DATE_RULE_TABLE = new Table("DATE_RULE_SUB_DATE_RULE");
+	private static final Field SDR_DURATION_YEAR_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField("DURATION_YEAR");
+	private static final Field SDR_DURATION_MONTH_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField("DURATION_MONTH");
+	private static final Field SDR_DURATION_DAY_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField("DURATION_DAY");
+	private static final Field SDR_POSITION_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField("POSITION");
+	private static final Field SDR_DATE_RULE_ID_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField(DATE_RULE_ID);
+	private static final Field SDR_SUB_DATE_RULE_ID_FIELD = DATE_RULE_SUB_DATE_RULE_TABLE.addField("SUB_DATE_RULE_ID");
 
 	private static final Field[] DATE_RULE_SUB_DATE_RULE_FIELDS = { SDR_DURATION_YEAR_FIELD, SDR_DURATION_MONTH_FIELD,
 			SDR_DURATION_DAY_FIELD, SDR_POSITION_FIELD, SDR_DATE_RULE_ID_FIELD, SDR_SUB_DATE_RULE_ID_FIELD };
 
-	public static final Table DATE_RULE_SUB_DATE_RULE_TABLE = new Table("DATE_RULE_SUB_DATE_RULE",
-			DATE_RULE_SUB_DATE_RULE_FIELDS);
-
 	// ---- MONTH table ----
-	private static final Field MONTH_ID_FIELD = new Field(ID);
-	private static final Field MONTH_MONTH_FIELD = new Field("MONTH");
-	private static final Field MONTH_DATE_RULE_ID_FIELD = new Field(DATE_RULE_ID);
-
-	private static final Field[] MONTH_FIELDS = { MONTH_ID_FIELD, MONTH_MONTH_FIELD, MONTH_DATE_RULE_ID_FIELD };
+	public static final Table MONTH_TABLE = new Table("MONTH");
+	private static final Field MONTH_ID_FIELD = MONTH_TABLE.addField(ID);
+	private static final Field MONTH_MONTH_FIELD = MONTH_TABLE.addField("MONTH");
+	private static final Field MONTH_DATE_RULE_ID_FIELD = MONTH_TABLE.addField(DATE_RULE_ID);
 
 	private static final Field[] MONTH_FIELDS_FOR_INSERT = { MONTH_MONTH_FIELD, MONTH_DATE_RULE_ID_FIELD };
-
-	public static final Table MONTH_TABLE = new Table("MONTH", MONTH_FIELDS);
 
 	public static DateRule getDateRuleById(long id) {
 		DateRule dateRule = null;
@@ -145,7 +135,7 @@ public class DateRuleSQL {
 		List<DateRule.Step> steps = null;
 		StringBuilder sql = new StringBuilder(TradistaDBUtil.buildSelectQuery(DATE_RULE_SUB_DATE_RULE_TABLE));
 		TradistaDBUtil.addParameterizedFilter(sql, SDR_DATE_RULE_ID_FIELD);
-		sql.append(" ORDER BY ").append(SDR_POSITION_FIELD);
+		TradistaDBUtil.addOrderBy(sql, SDR_POSITION_FIELD);
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtGetDateRulesPeriodsByDateRuleId = con.prepareStatement(sql.toString())) {
 			stmtGetDateRulesPeriodsByDateRuleId.setLong(1, id);

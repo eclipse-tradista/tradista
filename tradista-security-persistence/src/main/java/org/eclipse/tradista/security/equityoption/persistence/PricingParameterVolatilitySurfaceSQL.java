@@ -37,12 +37,12 @@ import org.eclipse.tradista.security.equityoption.model.PricingParameterVolatili
 
 public class PricingParameterVolatilitySurfaceSQL {
 
-	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field EQUITY_ID_FIELD = new Field("EQUITY_ID");
-	private static final Field VOLATILITY_SURFACE_ID_FIELD = new Field(VOLATILITY_SURFACE_ID);
+	private static final Table TABLE = new Table("PRICING_PARAMETER_EQUITY_OPTION_VOLATILITY_SURFACE");
+	private static final Field PRICING_PARAMETER_ID_FIELD = TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field EQUITY_ID_FIELD = TABLE.addField("EQUITY_ID");
+	private static final Field VOLATILITY_SURFACE_ID_FIELD = TABLE.addField(VOLATILITY_SURFACE_ID);
 
 	private static final Field[] FIELDS = { PRICING_PARAMETER_ID_FIELD, EQUITY_ID_FIELD, VOLATILITY_SURFACE_ID_FIELD };
-	private static final Table TABLE = new Table("PRICING_PARAMETER_EQUITY_OPTION_VOLATILITY_SURFACE", FIELDS);
 
 	public static void savePricingParameterModule(Connection con, PricingParameterVolatilitySurfaceModule module,
 			long pricingParamId) {

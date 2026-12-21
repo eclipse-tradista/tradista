@@ -1,14 +1,20 @@
 package org.eclipse.tradista.ai.reasoning.prm.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.TYPE;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import org.eclipse.tradista.ai.reasoning.prm.model.Variable;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -28,24 +34,34 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class VariableSQL {
 
+	public static final Table VALUE_TABLE = new Table("VALUE");
+	public static final Field VALUE_ID_FIELD = VALUE_TABLE.addField(ID);
+	public static final Field VALUE_TYPE_FIELD = VALUE_TABLE.addField(TYPE);
+	public static final Field VALUE_NAME_FIELD = VALUE_TABLE.addField(NAME);
+
+	public static final Table VARIABLE_TABLE = new Table("VARIABLE");
+	public static final Field VARIABLE_ID_FIELD = VARIABLE_TABLE.addField("VARIABLE_ID");
+
 	public static long saveVariable(Variable variable) {
 		long variableId = 0;
+		boolean exists = variable.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveValue = (variable.getId() == 0)
-						? con.prepareStatement("INSERT INTO VALUE(TYPE, NAME) VALUES (?, ?) ",
-								Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement("UPDATE VALUE SET TYPE = ?,  NAME = ? WHERE ID = ? ");
-				PreparedStatement stmtSaveVariable = (variable.getId() == 0)
-						? con.prepareStatement("INSERT INTO VARIABLE(VARIABLE_ID) VALUES (?) ")
+				PreparedStatement stmtSaveValue = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, VALUE_TABLE, VALUE_TYPE_FIELD,
+								VALUE_NAME_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, VALUE_ID_FIELD, VALUE_TABLE,
+								VALUE_TYPE_FIELD, VALUE_NAME_FIELD);
+				PreparedStatement stmtSaveVariable = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, VARIABLE_TABLE, VARIABLE_ID_FIELD)
 						: null) {
-			if (variable.getId() != 0) {
+			if (exists) {
 				stmtSaveValue.setLong(3, variable.getId());
 			}
 			stmtSaveValue.setString(1, variable.getType().getName());
 			stmtSaveValue.setString(2, variable.getName());
 			stmtSaveValue.executeUpdate();
 
-			if (variable.getId() == 0) {
+			if (!exists) {
 				try (ResultSet generatedKeys = stmtSaveValue.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						variableId = generatedKeys.getLong(1);
@@ -54,18 +70,13 @@ public class VariableSQL {
 						throw new SQLException("Creating variable failed, no generated key obtained.");
 					}
 				}
+				stmtSaveVariable.setLong(1, variableId);
+				stmtSaveVariable.executeUpdate();
 			} else {
 				variableId = variable.getId();
 			}
 
-			if (variable.getId() == 0) {
-				stmtSaveVariable.setLong(1, variable.getId());
-				stmtSaveVariable.executeUpdate();
-			}
-
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return variableId;

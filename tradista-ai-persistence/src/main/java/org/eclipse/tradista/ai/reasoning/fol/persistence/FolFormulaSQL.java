@@ -1,10 +1,11 @@
 package org.eclipse.tradista.ai.reasoning.fol.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +13,9 @@ import org.eclipse.tradista.ai.reasoning.fol.model.FolFormula;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -31,15 +35,19 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class FolFormulaSQL {
 
+	public static final Table FOL_FORMULA_TABLE = new Table("FOL_FORMULA");
+	public static final Field ID_FIELD = FOL_FORMULA_TABLE.addField(ID);
+	public static final Field FORMULA_FIELD = FOL_FORMULA_TABLE.addField("FORMULA");
+
 	public static long saveFolFormula(FolFormula formula) {
 		long formulaId = 0;
 		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmtSaveFolFormula = (formula.getId() == 0)
-						? con.prepareStatement("INSERT INTO FOL_FORMULA(FORMULA) VALUES (?) ",
-								Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement("UPDATE FOL_FORMULA SET FORMULA=? WHERE ID = ? ")) {
+						? TradistaDBUtil.buildInsertPreparedStatement(con, FOL_FORMULA_TABLE, FORMULA_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, FOL_FORMULA_TABLE,
+								FORMULA_FIELD)) {
 			if (formula.getId() != 0) {
-				stmtSaveFolFormula.setLong(3, formula.getId());
+				stmtSaveFolFormula.setLong(2, formula.getId());
 			}
 			stmtSaveFolFormula.setString(1, formula.getFormula());
 			stmtSaveFolFormula.executeUpdate();
@@ -58,8 +66,6 @@ public class FolFormulaSQL {
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return formulaId;
@@ -68,21 +74,20 @@ public class FolFormulaSQL {
 	public static List<FolFormula> getAllFolFormulas() {
 		List<FolFormula> folFormulas = null;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetFolFormulas = con.prepareStatement("SELECT * FROM FOL_FORMULA");
+				PreparedStatement stmtGetFolFormulas = con
+						.prepareStatement(TradistaDBUtil.buildSelectQuery(FOL_FORMULA_TABLE));
 				ResultSet results = stmtGetFolFormulas.executeQuery()) {
 			while (results.next()) {
 				if (folFormulas == null) {
-					folFormulas = new ArrayList<FolFormula>();
+					folFormulas = new ArrayList<>();
 				}
-				long id = results.getLong("id");
-				String formula = results.getString("formula");
+				long id = results.getLong(ID_FIELD.getName());
+				String formula = results.getString(FORMULA_FIELD.getName());
 				FolFormula folFormula = new FolFormula(formula, id);
 				folFormulas.add(folFormula);
 			}
 
 		} catch (SQLException | TradistaBusinessException e) {
-			// TODO Manage logs
-			e.printStackTrace();
 			throw new TradistaTechnicalException(e);
 		}
 		return folFormulas;
@@ -91,10 +96,10 @@ public class FolFormulaSQL {
 	public static boolean saveFolFormulas(FolFormula... formulas) {
 		boolean saved = true;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSaveFolFormula = con.prepareStatement(
-						"INSERT INTO FOL_FORMULA(FORMULA) VALUES (?) ", Statement.RETURN_GENERATED_KEYS);
-				PreparedStatement stmtUpdateFolFormula = con
-						.prepareStatement("UPDATE FOL_FORMULA SET FORMULA=? WHERE ID = ? ")) {
+				PreparedStatement stmtSaveFolFormula = TradistaDBUtil.buildInsertPreparedStatement(con,
+						FOL_FORMULA_TABLE, FORMULA_FIELD);
+				PreparedStatement stmtUpdateFolFormula = TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD,
+						FOL_FORMULA_TABLE, FORMULA_FIELD)) {
 			for (FolFormula formula : formulas) {
 				if (formula.getId() == 0) {
 					stmtSaveFolFormula.setString(1, formula.getFormula());
@@ -110,13 +115,10 @@ public class FolFormulaSQL {
 			stmtUpdateFolFormula.executeBatch();
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			saved = false;
 			throw new TradistaTechnicalException(sqle);
 		}
 		return saved;
-
 	}
 
 }

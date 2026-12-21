@@ -38,16 +38,19 @@ import org.eclipse.tradista.core.trade.model.VanillaOptionTrade;
 
 public final class VanillaOptionTradeSQL {
 
-	public static final Field VANILLA_OPTION_TRADE_ID_FIELD = new Field("VANILLA_OPTION_TRADE_ID");
-	public static final Field STYLE_FIELD = new Field("STYLE");
-	public static final Field TYPE_FIELD = new Field(TYPE);
-	public static final Field STRIKE_FIELD = new Field("STRIKE");
-	public static final Field MATURITY_DATE_FIELD = new Field(MATURITY_DATE);
-	public static final Field EXERCISE_DATE_FIELD = new Field("EXERCISE_DATE");
-	public static final Field UNDERLYING_TRADE_ID_FIELD = new Field("UNDERLYING_TRADE_ID");
-	public static final Field SETTLEMENT_TYPE_FIELD = new Field("SETTLEMENT_TYPE");
-	public static final Field SETTLEMENT_DATE_OFFSET_FIELD = new Field("SETTLEMENT_DATE_OFFSET");
-	public static final Field QUANTITY_FIELD = new Field(QUANTITY);
+	public static final Table VANILLA_OPTION_TRADE_TABLE = new Table("VANILLA_OPTION_TRADE");
+	public static final Field VANILLA_OPTION_TRADE_ID_FIELD = VANILLA_OPTION_TRADE_TABLE
+			.addField("VANILLA_OPTION_TRADE_ID");
+	public static final Field STYLE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField("STYLE");
+	public static final Field TYPE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField(TYPE);
+	public static final Field STRIKE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField("STRIKE");
+	public static final Field MATURITY_DATE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField(MATURITY_DATE);
+	public static final Field EXERCISE_DATE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField("EXERCISE_DATE");
+	public static final Field UNDERLYING_TRADE_ID_FIELD = VANILLA_OPTION_TRADE_TABLE.addField("UNDERLYING_TRADE_ID");
+	public static final Field SETTLEMENT_TYPE_FIELD = VANILLA_OPTION_TRADE_TABLE.addField("SETTLEMENT_TYPE");
+	public static final Field SETTLEMENT_DATE_OFFSET_FIELD = VANILLA_OPTION_TRADE_TABLE
+			.addField("SETTLEMENT_DATE_OFFSET");
+	public static final Field QUANTITY_FIELD = VANILLA_OPTION_TRADE_TABLE.addField(QUANTITY);
 
 	public static final Field[] VANILLA_OPTION_TRADE_FIELDS = { VANILLA_OPTION_TRADE_ID_FIELD, STYLE_FIELD, TYPE_FIELD,
 			STRIKE_FIELD, MATURITY_DATE_FIELD, EXERCISE_DATE_FIELD, UNDERLYING_TRADE_ID_FIELD, SETTLEMENT_TYPE_FIELD,
@@ -60,9 +63,6 @@ public final class VanillaOptionTradeSQL {
 	public static final Field[] VANILLA_OPTION_TRADE_FIELDS_FOR_UPDATE = { STYLE_FIELD, TYPE_FIELD, STRIKE_FIELD,
 			MATURITY_DATE_FIELD, EXERCISE_DATE_FIELD, UNDERLYING_TRADE_ID_FIELD, SETTLEMENT_TYPE_FIELD,
 			SETTLEMENT_DATE_OFFSET_FIELD, QUANTITY_FIELD };
-
-	public static final Table VANILLA_OPTION_TRADE_TABLE = new Table("VANILLA_OPTION_TRADE",
-			VANILLA_OPTION_TRADE_FIELDS);
 
 	public static final Join TRADE_AND_VANILLA_OPTION_TRADE_INNER_JOIN = Join.innerEq(TradeSQL.TRADE_TABLE,
 			TradeSQL.ID_FIELD, VANILLA_OPTION_TRADE_ID_FIELD);

@@ -1,20 +1,27 @@
 package org.eclipse.tradista.ai.reasoning.prm.probability.persistence;
 
+import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import org.eclipse.tradista.ai.reasoning.prm.model.Constant;
 import org.eclipse.tradista.ai.reasoning.prm.model.Type;
 import org.eclipse.tradista.ai.reasoning.prm.model.Value;
 import org.eclipse.tradista.ai.reasoning.prm.model.Variable;
+import org.eclipse.tradista.ai.reasoning.prm.persistence.ConstantSQL;
 import org.eclipse.tradista.ai.reasoning.prm.persistence.FunctionCallSQL;
+import org.eclipse.tradista.ai.reasoning.prm.persistence.VariableSQL;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.Operator;
 import org.eclipse.tradista.ai.reasoning.prm.probability.model.Predicate;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
+import org.eclipse.tradista.core.common.persistence.util.Field;
+import org.eclipse.tradista.core.common.persistence.util.Join;
+import org.eclipse.tradista.core.common.persistence.util.Table;
+import org.eclipse.tradista.core.common.persistence.util.TradistaDBUtil;
 
 /********************************************************************************
  * Copyright (c) 2017 Olivier Asuncion
@@ -34,25 +41,46 @@ import org.eclipse.tradista.core.common.persistence.db.TradistaDB;
 
 public class PredicateSQL {
 
+	public static final Table PREDICATE_TABLE = new Table("PREDICATE");
+	public static final Field ID_FIELD = PREDICATE_TABLE.addField(ID);
+	public static final Field FUNCTION_CALL_ID_FIELD = PREDICATE_TABLE.addField("FUNCTION_CALL_ID");
+	public static final Field OPERATOR_FIELD = PREDICATE_TABLE.addField("OPERATOR");
+	public static final Field VALUE_ID_FIELD = PREDICATE_TABLE.addField("VALUE_ID");
+	public static final Field RESULT_FIELD = PREDICATE_TABLE.addField("RESULT");
+
+	private static final Join PREDICATE_VARIABLE_JOIN = Join.leftOuterEq(VariableSQL.VARIABLE_TABLE, VALUE_ID_FIELD,
+			VariableSQL.VARIABLE_ID_FIELD);
+
+	private static final Join PREDICATE_CONSTANT_JOIN = Join.leftOuterEq(ConstantSQL.CONSTANT_TABLE, VALUE_ID_FIELD,
+			ConstantSQL.CONSTANT_ID_FIELD);
+
+	private static final Join PREDICATE_VALUE_JOIN = Join.leftOuterEq(VariableSQL.VALUE_TABLE, VALUE_ID_FIELD,
+			VariableSQL.VALUE_ID_FIELD);
+
+	private static final Field[] SELECT_FIELDS = { ID_FIELD, FUNCTION_CALL_ID_FIELD, OPERATOR_FIELD, VALUE_ID_FIELD,
+			RESULT_FIELD, VariableSQL.VARIABLE_ID_FIELD, ConstantSQL.CONSTANT_ID_FIELD, VariableSQL.VALUE_TYPE_FIELD,
+			VariableSQL.VALUE_NAME_FIELD };
+
 	public static long savePredicate(Predicate predicate) {
 		long predicateId = 0;
+		boolean exists = predicate.getId() != 0;
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtSavePredicate = (predicate.getId() == 0) ? con.prepareStatement(
-						"INSERT INTO PREDICATE(FUNCTION_CALL_ID, OPERATOR, VALUE_ID, RESULT) VALUES (?, ?, ?, ?) ",
-						Statement.RETURN_GENERATED_KEYS)
-						: con.prepareStatement(
-								"UPDATE PREDICATE SET FUNCTION_CALL_ID = ?,  OPERATOR = ?, VALUE_ID = ?, RESULT = ? WHERE ID = ? ")) {
-			if (predicate.getId() != 0) {
+				PreparedStatement stmtSavePredicate = (!exists)
+						? TradistaDBUtil.buildInsertPreparedStatement(con, PREDICATE_TABLE, FUNCTION_CALL_ID_FIELD,
+								OPERATOR_FIELD, VALUE_ID_FIELD, RESULT_FIELD)
+						: TradistaDBUtil.buildUpdatePreparedStatement(con, ID_FIELD, PREDICATE_TABLE,
+								FUNCTION_CALL_ID_FIELD, OPERATOR_FIELD, VALUE_ID_FIELD, RESULT_FIELD)) {
+			if (exists) {
 				stmtSavePredicate.setLong(5, predicate.getId());
 			}
-			FunctionCallSQL.saveFunctionCall(predicate.getFunctionCall());
-			stmtSavePredicate.setLong(1, predicate.getFunctionCall().getId());
+			long functionCallId = FunctionCallSQL.saveFunctionCall(predicate.getFunctionCall());
+			stmtSavePredicate.setLong(1, functionCallId);
 			stmtSavePredicate.setString(2, predicate.getOperator().name());
 			stmtSavePredicate.setLong(3, predicate.getValue().getId());
 			stmtSavePredicate.setBoolean(4, predicate.isResult());
 			stmtSavePredicate.executeUpdate();
 
-			if (predicate.getId() == 0) {
+			if (!exists) {
 				try (ResultSet generatedKeys = stmtSavePredicate.getGeneratedKeys()) {
 					if (generatedKeys.next()) {
 						predicateId = generatedKeys.getLong(1);
@@ -66,65 +94,60 @@ public class PredicateSQL {
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return predicateId;
 	}
 
 	public static boolean deletePredicate(Predicate predicate) {
-		boolean bDeleted = FunctionCallSQL.deleteFunctionCall(predicate.getFunctionCall().getId());
-
-		if (bDeleted) {
-			try (Connection con = TradistaDB.getConnection();
-					PreparedStatement stmtDeletePredicate = con
-							.prepareStatement("DELETE FROM PREDICATE WHERE PREDICATE_ID = ?) ")) {
-
-				stmtDeletePredicate.setLong(1, predicate.getId());
-				stmtDeletePredicate.executeUpdate();
-
-				bDeleted = true;
-			} catch (SQLException sqle) {
-				// TODO Manage logs
-				sqle.printStackTrace();
-				throw new TradistaTechnicalException(sqle);
-			}
+		boolean bDeleted = false;
+		try (Connection con = TradistaDB.getConnection();
+				PreparedStatement stmtDeletePredicate = TradistaDBUtil.buildDeletePreparedStatement(con,
+						PREDICATE_TABLE, ID_FIELD)) {
+			stmtDeletePredicate.setLong(1, predicate.getId());
+			stmtDeletePredicate.executeUpdate();
+			bDeleted = FunctionCallSQL.deleteFunctionCall(predicate.getFunctionCall().getId());
+		} catch (SQLException sqle) {
+			throw new TradistaTechnicalException(sqle);
 		}
 		return bDeleted;
 	}
 
 	public static Predicate getPredicateById(long id) {
 		Predicate predicate = null;
+		StringBuilder sqlQuery = new StringBuilder(TradistaDBUtil.buildSelectQuery(SELECT_FIELDS, PREDICATE_TABLE,
+				PREDICATE_VARIABLE_JOIN, PREDICATE_CONSTANT_JOIN, PREDICATE_VALUE_JOIN));
+		TradistaDBUtil.addParameterizedFilter(sqlQuery, ID_FIELD);
+
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmtGetPredicateById = con.prepareStatement(
-						"SELECT * FROM PREDICATE WHERE ID = ? LEFT OUTER JOIN VARIABLE ON VALUE_ID = VARIABLE_ID LEFT OUTER JOIN CONSTANT ON VALUE_ID = CONSTANT_ID")) {
+				PreparedStatement stmtGetPredicateById = con.prepareStatement(sqlQuery.toString())) {
 			stmtGetPredicateById.setLong(1, id);
 			try (ResultSet results = stmtGetPredicateById.executeQuery()) {
-
 				while (results.next()) {
 					predicate = new Predicate();
-					predicate.setId(results.getLong("id"));
-					predicate.setFunctionCall(FunctionCallSQL.getFunctionCallById(results.getLong("function_call_id")));
-					predicate.setOperator(Operator.valueOf(results.getString("operator")));
-					predicate.setResult(results.getBoolean("result"));
-					Value value = null;
-					if (results.getLong("variable_id") != 0) {
-						value = new Variable(new Type(results.getString("type")), results.getString("name"));
-						value.setId(results.getLong("variable_id"));
+					predicate.setId(results.getLong(ID_FIELD.getName()));
+					predicate.setFunctionCall(
+							FunctionCallSQL.getFunctionCallById(results.getLong(FUNCTION_CALL_ID_FIELD.getName())));
+					predicate.setOperator(Operator.valueOf(results.getString(OPERATOR_FIELD.getName())));
+					predicate.setResult(results.getBoolean(RESULT_FIELD.getName()));
+					Value value;
+					if (results.getLong(VariableSQL.VARIABLE_ID_FIELD.getName()) != 0) {
+						value = new Variable(new Type(results.getString(VariableSQL.VALUE_TYPE_FIELD.getName())),
+								results.getString(VariableSQL.VALUE_NAME_FIELD.getName()));
+						value.setId(results.getLong(VariableSQL.VARIABLE_ID_FIELD.getName()));
 					} else {
-						value = new Constant(new Type(results.getString("type")), results.getString("name"));
-						value.setId(results.getLong("constant_id"));
+						value = new Constant(new Type(results.getString(VariableSQL.VALUE_TYPE_FIELD.getName())),
+								results.getString(VariableSQL.VALUE_NAME_FIELD.getName()));
+						value.setId(results.getLong(ConstantSQL.CONSTANT_ID_FIELD.getName()));
 					}
 					predicate.setValue(value);
 				}
 			}
 
 		} catch (SQLException sqle) {
-			// TODO Manage logs
-			sqle.printStackTrace();
 			throw new TradistaTechnicalException(sqle);
 		}
 		return predicate;
 	}
+
 }

@@ -40,25 +40,21 @@ import org.quartz.impl.triggers.SimpleTriggerImpl;
 
 public class BatchSQL {
 
-	private static final Field ID_FIELD = new Field("ID");
-	private static final Field TRIGGER_FIRE_INSTANCE_ID_FIELD = new Field("TRIGGER_FIRE_INSTANCE_ID");
-	private static final Field STATUS_FIELD = new Field("STATUS");
-	private static final Field START_TIME_FIELD = new Field("START_TIME");
-	private static final Field END_TIME_FIELD = new Field("END_TIME");
-	private static final Field ERROR_CAUSE_FIELD = new Field("ERROR_CAUSE");
-	private static final Field JOB_INSTANCE_NAME_FIELD = new Field("JOB_INSTANCE_NAME");
-	private static final Field JOB_TYPE_FIELD = new Field("JOB_TYPE");
-	private static final Field PROCESSING_ORG_FIELD = new Field("PROCESSING_ORG");
-
-	private static final Field[] FIELDS = { ID_FIELD, TRIGGER_FIRE_INSTANCE_ID_FIELD, STATUS_FIELD, START_TIME_FIELD,
-			END_TIME_FIELD, ERROR_CAUSE_FIELD, JOB_INSTANCE_NAME_FIELD, JOB_TYPE_FIELD, PROCESSING_ORG_FIELD };
+	public static final Table TABLE = new Table("JOB_EXECUTION");
+	private static final Field ID_FIELD = TABLE.addField("ID");
+	private static final Field TRIGGER_FIRE_INSTANCE_ID_FIELD = TABLE.addField("TRIGGER_FIRE_INSTANCE_ID");
+	private static final Field STATUS_FIELD = TABLE.addField("STATUS");
+	private static final Field START_TIME_FIELD = TABLE.addField("START_TIME");
+	private static final Field END_TIME_FIELD = TABLE.addField("END_TIME");
+	private static final Field ERROR_CAUSE_FIELD = TABLE.addField("ERROR_CAUSE");
+	private static final Field JOB_INSTANCE_NAME_FIELD = TABLE.addField("JOB_INSTANCE_NAME");
+	private static final Field JOB_TYPE_FIELD = TABLE.addField("JOB_TYPE");
+	private static final Field PROCESSING_ORG_FIELD = TABLE.addField("PROCESSING_ORG");
 
 	private static final Field[] FIELDS_FOR_INSERT = { TRIGGER_FIRE_INSTANCE_ID_FIELD, STATUS_FIELD, START_TIME_FIELD,
 			JOB_INSTANCE_NAME_FIELD, JOB_TYPE_FIELD, PROCESSING_ORG_FIELD };
 
 	private static final Field[] FIELDS_FOR_UPDATE = { STATUS_FIELD, END_TIME_FIELD, ERROR_CAUSE_FIELD };
-
-	public static final Table TABLE = new Table("JOB_EXECUTION", FIELDS);
 
 	public static long saveJobExecution(String name, String po, String status, LocalDateTime startTime,
 			LocalDateTime endTime, String errorCause, String jobInstanceName, String jobType) {

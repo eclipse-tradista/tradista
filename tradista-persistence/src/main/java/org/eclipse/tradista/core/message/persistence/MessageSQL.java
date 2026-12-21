@@ -46,22 +46,17 @@ import org.springframework.util.CollectionUtils;
 
 public class MessageSQL {
 
-	public static final Field ID_FIELD = new Field(ID);
-	private static final Field INCOMING_FIELD = new Field("INCOMING");
-	private static final Field OBJECT_ID_FIELD = new Field("OBJECT_ID");
-	private static final Field OBJECT_TYPE_FIELD = new Field("OBJECT_TYPE");
-	private static final Field CONTENT_FIELD = new Field("CONTENT");
-	public static final Field TYPE_FIELD = new Field(TYPE);
-	public static final Field INTERFACE_NAME_FIELD = new Field("INTERFACE_NAME");
-	private static final Field CREATION_TIME_FIELD = new Field("CREATION_TIME");
-	private static final Field LAST_UPDATE_TIME_FIELD = new Field(LAST_UPDATE_TIME);
-	private static final Field STATUS_ID_FIELD = new Field(STATUS_ID);
-
-	private static final Field[] MESSAGE_FIELDS = { ID_FIELD, INCOMING_FIELD, OBJECT_ID_FIELD, OBJECT_TYPE_FIELD,
-			CONTENT_FIELD, TYPE_FIELD, INTERFACE_NAME_FIELD, CREATION_TIME_FIELD, LAST_UPDATE_TIME_FIELD,
-			STATUS_ID_FIELD };
-
-	public static final Table MESSAGE_TABLE = new Table("MESSAGE", MESSAGE_FIELDS);
+	public static final Table MESSAGE_TABLE = new Table("MESSAGE");
+	public static final Field ID_FIELD = MESSAGE_TABLE.addField(ID);
+	private static final Field INCOMING_FIELD = MESSAGE_TABLE.addField("INCOMING");
+	private static final Field OBJECT_ID_FIELD = MESSAGE_TABLE.addField("OBJECT_ID");
+	private static final Field OBJECT_TYPE_FIELD = MESSAGE_TABLE.addField("OBJECT_TYPE");
+	private static final Field CONTENT_FIELD = MESSAGE_TABLE.addField("CONTENT");
+	public static final Field TYPE_FIELD = MESSAGE_TABLE.addField(TYPE);
+	public static final Field INTERFACE_NAME_FIELD = MESSAGE_TABLE.addField("INTERFACE_NAME");
+	private static final Field CREATION_TIME_FIELD = MESSAGE_TABLE.addField("CREATION_TIME");
+	private static final Field LAST_UPDATE_TIME_FIELD = MESSAGE_TABLE.addField(LAST_UPDATE_TIME);
+	private static final Field STATUS_ID_FIELD = MESSAGE_TABLE.addField(STATUS_ID);
 
 	private static final String SELECT_QUERY = TradistaDBUtil.buildSelectQuery(MESSAGE_TABLE);
 

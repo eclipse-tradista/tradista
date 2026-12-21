@@ -52,19 +52,19 @@ public class FXCurveSQL {
 	public static final String PRIMARY_CURRENCY_CURVE_ID = "PRIMARY_CURRENCY_CURVE_ID";
 	public static final String QUOTE_CURRENCY_CURVE_ID = "QUOTE_CURRENCY_CURVE_ID";
 
-	private static final Field PRIMARY_CURRENCY_ID_FIELD = new Field(TradistaDBConstants.PRIMARY_CURRENCY_ID);
-	private static final Field QUOTE_CURRENCY_ID_FIELD = new Field(TradistaDBConstants.QUOTE_CURRENCY_ID);
-	private static final Field PRIMARY_CURRENCY_CURVE_ID_FIELD = new Field(PRIMARY_CURRENCY_CURVE_ID);
-	private static final Field QUOTE_CURRENCY_CURVE_ID_FIELD = new Field(QUOTE_CURRENCY_CURVE_ID);
-	private static final Field ID_FIELD = new Field(ID);
+	public static final Table FX_CURVE_TABLE = new Table("FX_CURVE");
+	private static final Field PRIMARY_CURRENCY_ID_FIELD = FX_CURVE_TABLE
+			.addField(TradistaDBConstants.PRIMARY_CURRENCY_ID);
+	private static final Field QUOTE_CURRENCY_ID_FIELD = FX_CURVE_TABLE.addField(TradistaDBConstants.QUOTE_CURRENCY_ID);
+	private static final Field PRIMARY_CURRENCY_CURVE_ID_FIELD = FX_CURVE_TABLE.addField(PRIMARY_CURRENCY_CURVE_ID);
+	private static final Field QUOTE_CURRENCY_CURVE_ID_FIELD = FX_CURVE_TABLE.addField(QUOTE_CURRENCY_CURVE_ID);
+	private static final Field ID_FIELD = FX_CURVE_TABLE.addField(ID);
 
 	private static final Field[] FXC_FIELDS = { PRIMARY_CURRENCY_ID_FIELD, QUOTE_CURRENCY_ID_FIELD,
 			PRIMARY_CURRENCY_CURVE_ID_FIELD, QUOTE_CURRENCY_CURVE_ID_FIELD, ID_FIELD };
 
 	private static final Field[] FXC_FIELDS_FOR_INSERT = { PRIMARY_CURRENCY_ID_FIELD, QUOTE_CURRENCY_ID_FIELD,
 			PRIMARY_CURRENCY_CURVE_ID_FIELD, QUOTE_CURRENCY_CURVE_ID_FIELD };
-
-	public static final Table FX_CURVE_TABLE = new Table("FX_CURVE", FXC_FIELDS);
 
 	public static long saveFXCurve(String curveName) {
 		long curveId = 0;
@@ -219,7 +219,7 @@ public class FXCurveSQL {
 		LocalDate startDate = LocalDate.of(year.getValue(), month, 1);
 		LocalDate endDate = startDate.plus(1, ChronoUnit.MONTHS);
 
-		StringBuilder deleteSql = new StringBuilder("DELETE FROM " + CurveSQL.CURVE_POINT_TABLE);
+		StringBuilder deleteSql = new StringBuilder(TradistaDBUtil.buildDeleteQuery(CurveSQL.CURVE_POINT_TABLE));
 		TradistaDBUtil.addParameterizedFilter(deleteSql, CurveSQL.CURVE_POINT_CURVE_ID_FIELD);
 		TradistaDBUtil.addFilter(deleteSql, CurveSQL.DATE_FIELD, startDate, true);
 		TradistaDBUtil.addFilter(deleteSql, CurveSQL.DATE_FIELD, endDate, false, false);

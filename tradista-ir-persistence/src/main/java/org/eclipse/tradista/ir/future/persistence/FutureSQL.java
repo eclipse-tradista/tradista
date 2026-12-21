@@ -1,6 +1,5 @@
 package org.eclipse.tradista.ir.future.persistence;
 
-import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.CREATION_TIME;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.ID;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.MATURITY_DATE;
 import static org.eclipse.tradista.core.common.persistence.util.TradistaDBConstants.NAME;
@@ -43,22 +42,16 @@ import org.eclipse.tradista.ir.future.model.Future;
 
 public class FutureSQL {
 
-	private static final Field CREATION_TIME_FIELD = new Field(CREATION_TIME);
+	public static final Table FUTURE_TABLE = new Table("FUTURE");
+	private static final Field FUTURE_ID_FIELD = FUTURE_TABLE.addField("FUTURE_ID");
+	private static final Field FUTURE_CONTRACT_SPECIFICATION_ID_FIELD = FUTURE_TABLE
+			.addField("FUTURE_CONTRACT_SPECIFICATION_ID");
+	private static final Field SYMBOL_FIELD = FUTURE_TABLE.addField(SYMBOL);
+	private static final Field MATURITY_DATE_FIELD = FUTURE_TABLE.addField(MATURITY_DATE);
 
-	private static final Field FUTURE_ID_FIELD = new Field("FUTURE_ID");
-	private static final Field FUTURE_CONTRACT_SPECIFICATION_ID_FIELD = new Field("FUTURE_CONTRACT_SPECIFICATION_ID");
-	private static final Field SYMBOL_FIELD = new Field(SYMBOL);
-	private static final Field MATURITY_DATE_FIELD = new Field(MATURITY_DATE);
-
-	private static final Field[] FUTURE_FIELDS = { FUTURE_ID_FIELD, FUTURE_CONTRACT_SPECIFICATION_ID_FIELD,
-			SYMBOL_FIELD, MATURITY_DATE_FIELD };
-	public static final Table FUTURE_TABLE = new Table("FUTURE", FUTURE_FIELDS);
-
-	private static final Field FCS_ID_FIELD = new Field(ID);
-	private static final Field FCS_NAME_FIELD = new Field(NAME);
-	private static final Field[] FCS_FIELDS = { FCS_ID_FIELD, FCS_NAME_FIELD };
-	public static final Table FUTURE_CONTRACT_SPECIFICATION_TABLE = new Table("FUTURE_CONTRACT_SPECIFICATION",
-			FCS_FIELDS);
+	public static final Table FUTURE_CONTRACT_SPECIFICATION_TABLE = new Table("FUTURE_CONTRACT_SPECIFICATION");
+	private static final Field FCS_ID_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(ID);
+	private static final Field FCS_NAME_FIELD = FUTURE_CONTRACT_SPECIFICATION_TABLE.addField(NAME);
 
 	public static Future getFutureById(long id) {
 		Future future = null;
@@ -130,7 +123,7 @@ public class FutureSQL {
 						FutureContractSpecificationSQL.getFutureContractSpecificationById(
 								results.getLong(FUTURE_CONTRACT_SPECIFICATION_ID_FIELD.getName())))
 				.id(results.getLong(FUTURE_ID_FIELD.getName()));
-		Timestamp creationTimestamp = results.getTimestamp(CREATION_TIME_FIELD.getName());
+		Timestamp creationTimestamp = results.getTimestamp(ProductSQL.CREATION_TIME_FIELD.getName());
 		if (creationTimestamp != null) {
 			builder.creationTime(creationTimestamp.toInstant());
 		}

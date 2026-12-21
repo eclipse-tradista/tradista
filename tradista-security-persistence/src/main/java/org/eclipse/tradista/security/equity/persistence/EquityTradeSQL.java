@@ -42,16 +42,13 @@ import org.eclipse.tradista.security.equity.model.EquityTrade;
 
 public class EquityTradeSQL {
 
-	private static final Field EQUITY_TRADE_ID_FIELD = new Field("EQUITY_TRADE_ID");
-	private static final Field QUANTITY_FIELD = new Field(TradistaDBConstants.QUANTITY);
-
-	private static final Field[] EQUITY_TRADE_FIELDS = { EQUITY_TRADE_ID_FIELD, QUANTITY_FIELD };
+	private static final Table EQUITY_TRADE_TABLE = new Table("EQUITY_TRADE");
+	private static final Field EQUITY_TRADE_ID_FIELD = EQUITY_TRADE_TABLE.addField("EQUITY_TRADE_ID");
+	private static final Field QUANTITY_FIELD = EQUITY_TRADE_TABLE.addField(TradistaDBConstants.QUANTITY);
 
 	private static final Field[] EQUITY_TRADE_FIELDS_FOR_INSERT = { QUANTITY_FIELD, EQUITY_TRADE_ID_FIELD };
 
 	private static final Field[] EQUITY_TRADE_FIELDS_FOR_UPDATE = { QUANTITY_FIELD };
-
-	private static final Table EQUITY_TRADE_TABLE = new Table("EQUITY_TRADE", EQUITY_TRADE_FIELDS);
 
 	private static final Join TRADE_AND_EQUITY_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD,
 			EQUITY_TRADE_ID_FIELD);

@@ -58,37 +58,32 @@ import org.eclipse.tradista.core.marketdata.model.QuoteValue;
 
 public class QuoteSQL {
 
-	private static final Field ID_FIELD = new Field(ID);
-	private static final Field NAME_FIELD = new Field(NAME);
-	private static final Field TYPE_FIELD = new Field(TYPE);
+	private static final Table QUOTE_TABLE = new Table("QUOTE");
+	private static final Field NAME_FIELD = QUOTE_TABLE.addField(NAME);
+	private static final Field TYPE_FIELD = QUOTE_TABLE.addField(TYPE);
+	private static final Field ID_FIELD = QUOTE_TABLE.addField(ID);
 
-	private static final Field QUOTE_ID_FIELD = new Field(QUOTE_ID);
-	private static final Field DATE_FIELD = new Field(DATE);
-	private static final Field BID_FIELD = new Field("BID");
-	private static final Field ASK_FIELD = new Field("ASK");
-	private static final Field OPEN_FIELD = new Field("OPEN_");
-	private static final Field CLOSE_FIELD = new Field("CLOSE_");
-	private static final Field HIGH_FIELD = new Field("HIGH");
-	private static final Field LOW_FIELD = new Field("LOW");
-	private static final Field LAST_FIELD = new Field("LAST_");
-	private static final Field SOURCE_NAME_FIELD = new Field("SOURCE_NAME");
-	private static final Field ENTERED_DATE_FIELD = new Field(ENTERED_DATE);
-	private static final Field QUOTE_SET_ID_FIELD = new Field(QUOTE_SET_ID);
-	private static final Field ID_QUOTE_SET_FIELD = new Field(ID);
-	private static final Field NAME_QUOTE_SET_FIELD = new Field(NAME);
+	private static final Table QUOTE_VALUE_TABLE = new Table("QUOTE_VALUE");
+	private static final Field QUOTE_ID_FIELD = QUOTE_VALUE_TABLE.addField(QUOTE_ID);
+	private static final Field DATE_FIELD = QUOTE_VALUE_TABLE.addField(DATE);
+	private static final Field BID_FIELD = QUOTE_VALUE_TABLE.addField("BID");
+	private static final Field ASK_FIELD = QUOTE_VALUE_TABLE.addField("ASK");
+	private static final Field OPEN_FIELD = QUOTE_VALUE_TABLE.addField("OPEN_");
+	private static final Field CLOSE_FIELD = QUOTE_VALUE_TABLE.addField("CLOSE_");
+	private static final Field HIGH_FIELD = QUOTE_VALUE_TABLE.addField("HIGH");
+	private static final Field LOW_FIELD = QUOTE_VALUE_TABLE.addField("LOW");
+	private static final Field LAST_FIELD = QUOTE_VALUE_TABLE.addField("LAST_");
+	private static final Field SOURCE_NAME_FIELD = QUOTE_VALUE_TABLE.addField("SOURCE_NAME");
+	private static final Field ENTERED_DATE_FIELD = QUOTE_VALUE_TABLE.addField(ENTERED_DATE);
+	private static final Field QUOTE_SET_ID_FIELD = QUOTE_VALUE_TABLE.addField(QUOTE_SET_ID);
+	private static final Table QUOTE_SET_TABLE = new Table("QUOTE_SET");
+	private static final Field ID_QUOTE_SET_FIELD = QUOTE_SET_TABLE.addField(ID);
+	private static final Field NAME_QUOTE_SET_FIELD = QUOTE_SET_TABLE.addField(NAME);
 
-	private static final Field[] QUOTE_FIELDS = { NAME_FIELD, TYPE_FIELD, ID_FIELD };
 	private static final Field[] QUOTE_FIELDS_FOR_INSERT_OR_UPDATE = { NAME_FIELD, TYPE_FIELD };
-
-	private static final Table QUOTE_TABLE = new Table("QUOTE", QUOTE_FIELDS);
 
 	private static final Field[] QUOTE_VALUE_FIELDS = { QUOTE_ID_FIELD, DATE_FIELD, BID_FIELD, ASK_FIELD, OPEN_FIELD,
 			CLOSE_FIELD, HIGH_FIELD, LOW_FIELD, LAST_FIELD, SOURCE_NAME_FIELD, ENTERED_DATE_FIELD, QUOTE_SET_ID_FIELD };
-
-	private static final Table QUOTE_VALUE_TABLE = new Table("QUOTE_VALUE", QUOTE_VALUE_FIELDS);
-
-	private static final Table QUOTE_SET_TABLE = new Table("QUOTE_SET",
-			new Field[] { ID_QUOTE_SET_FIELD, NAME_QUOTE_SET_FIELD });
 
 	private static final Join QUOTE_AND_QUOTE_VALUE_JOIN = Join.innerEq(QUOTE_TABLE, ID_FIELD, QUOTE_ID_FIELD);
 	private static final Join QUOTE_SET_AND_QUOTE_VALUE_JOIN = Join.innerEq(QUOTE_SET_TABLE, ID_QUOTE_SET_FIELD,

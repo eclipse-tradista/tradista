@@ -42,12 +42,11 @@ public class GCRepoTradeSQL {
 
 	private static final String GCREPO_TRADE_ID = "GCREPO_TRADE_ID";
 
-	public static final Field GCREPO_TRADE_ID_FIELD = new Field(GCREPO_TRADE_ID);
-	private static final Field GCBASKET_ID_FIELD = new Field("GCBASKET_ID");
+	public static final Table GCREPO_TRADE_TABLE = new Table("GCREPO_TRADE");
+	public static final Field GCREPO_TRADE_ID_FIELD = GCREPO_TRADE_TABLE.addField(GCREPO_TRADE_ID);
+	private static final Field GCBASKET_ID_FIELD = GCREPO_TRADE_TABLE.addField("GCBASKET_ID");
 
 	private static final Field[] GCREPO_TRADE_FIELDS = { GCREPO_TRADE_ID_FIELD, GCBASKET_ID_FIELD };
-
-	public static final Table GCREPO_TRADE_TABLE = new Table("GCREPO_TRADE", GCREPO_TRADE_FIELDS);
 
 	private static final Join TRADE_AND_GCREPO_TRADE_INNER_JOIN = Join.innerEq(TRADE_TABLE, ID_FIELD,
 			GCREPO_TRADE_ID_FIELD);

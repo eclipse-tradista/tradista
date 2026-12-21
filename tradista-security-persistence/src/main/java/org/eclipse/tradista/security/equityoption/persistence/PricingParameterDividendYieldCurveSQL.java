@@ -38,12 +38,12 @@ import org.eclipse.tradista.security.equityoption.model.PricingParameterDividend
 
 public class PricingParameterDividendYieldCurveSQL {
 
-	private static final Field PRICING_PARAMETER_ID_FIELD = new Field(PRICING_PARAMETER_ID);
-	private static final Field EQUITY_ID_FIELD = new Field("EQUITY_ID");
-	private static final Field INTEREST_RATE_CURVE_ID_FIELD = new Field(INTEREST_RATE_CURVE_ID);
+	private static final Table TABLE = new Table("PRICING_PARAMETER_DIVIDEND_YIELD_CURVE");
+	private static final Field PRICING_PARAMETER_ID_FIELD = TABLE.addField(PRICING_PARAMETER_ID);
+	private static final Field EQUITY_ID_FIELD = TABLE.addField("EQUITY_ID");
+	private static final Field INTEREST_RATE_CURVE_ID_FIELD = TABLE.addField(INTEREST_RATE_CURVE_ID);
 
 	private static final Field[] FIELDS = { PRICING_PARAMETER_ID_FIELD, EQUITY_ID_FIELD, INTEREST_RATE_CURVE_ID_FIELD };
-	private static final Table TABLE = new Table("PRICING_PARAMETER_DIVIDEND_YIELD_CURVE", FIELDS);
 
 	public static void savePricingParameterModule(Connection con, PricingParameterDividendYieldCurveModule module,
 			long pricingParamId) {
