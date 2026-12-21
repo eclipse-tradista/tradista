@@ -25,7 +25,22 @@
 					<groupId>ch.qos.logback</groupId>
 					<artifactId>logback-classic</artifactId>
 				</exclusion>
+				<!-- Exclude jackson-datatype-json-org to avoid
+				org.apache.geronimo.bundles:json:20090211_1 (restricted JSON
+				license) -->
+				<exclusion>
+					<groupId>com.fasterxml.jackson.datatype</groupId>
+					<artifactId>jackson-datatype-json-org</artifactId>
+				</exclusion>
 			</exclusions>
+		</dependency>
+		<!-- Public Domain replacement for org.json classes required at runtime
+		by quandl -->
+		<dependency>
+			<groupId>org.json</groupId>
+			<artifactId>json</artifactId>
+			<version>20261213</version>
+			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.eclipse.tradista.core</groupId>
