@@ -54,7 +54,7 @@ class PricingParameterUnrealizedPnlCalculationSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			}).cleanBeforeEach("QUOTE_SET", "PRICING_PARAMETER");
+			}).cleanBeforeEachExcept("QUOTE_SET", "PRICING_PARAMETER");
 
 	private Book book;
 

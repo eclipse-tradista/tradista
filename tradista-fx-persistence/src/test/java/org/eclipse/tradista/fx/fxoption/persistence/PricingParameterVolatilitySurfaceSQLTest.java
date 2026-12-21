@@ -53,7 +53,7 @@ class PricingParameterVolatilitySurfaceSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			}).cleanBeforeEach("QUOTE_SET", "PRICING_PARAMETER");
+			}).cleanBeforeEachExcept("QUOTE_SET", "PRICING_PARAMETER");
 
 	private CurrencyPair pair;
 	private FXVolatilitySurface surface;

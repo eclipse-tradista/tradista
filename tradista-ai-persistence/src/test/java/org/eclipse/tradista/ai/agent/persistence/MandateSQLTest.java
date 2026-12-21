@@ -64,7 +64,7 @@ class MandateSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			}).cleanBeforeEach("BOOK", "CURRENCY", "LEGAL_ENTITY");
+			}).cleanBeforeEachExcept("BOOK", "CURRENCY", "LEGAL_ENTITY");
 
 	private static Currency eur;
 	private static Book book;

@@ -49,7 +49,7 @@ class ImportErrorSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			}).cleanBeforeEach("WORKFLOW", "STATUS");
+			}).cleanBeforeEachExcept("WORKFLOW", "STATUS");
 
 	@Test
 	void testSaveAndGetImportError() {

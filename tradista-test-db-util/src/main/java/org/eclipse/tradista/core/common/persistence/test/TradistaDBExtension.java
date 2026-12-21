@@ -89,7 +89,12 @@ public class TradistaDBExtension implements BeforeAllCallback, BeforeEachCallbac
 		return this;
 	}
 
-	public TradistaDBExtension cleanBeforeEach(String... excludedTables) {
+	public TradistaDBExtension cleanBeforeEach() {
+		this.cleanBeforeEach = true;
+		return this;
+	}
+
+	public TradistaDBExtension cleanBeforeEachExcept(String... excludedTables) {
 		this.cleanBeforeEach = true;
 		if (excludedTables != null) {
 			this.excludedTables.addAll(Arrays.asList(excludedTables));

@@ -68,7 +68,7 @@ class AssetManagerAgentSQLTest {
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
-			}).cleanBeforeEach("PRICING_PARAMETER", "QUOTE_SET", "BOOK", "CURRENCY", "LEGAL_ENTITY");
+			}).cleanBeforeEachExcept("PRICING_PARAMETER", "QUOTE_SET", "BOOK", "CURRENCY", "LEGAL_ENTITY");
 
 	private static Currency eur;
 	private static Book book;
