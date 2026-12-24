@@ -4,6 +4,7 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.Deactivatable;
 import org.eclipse.tradista.core.common.servicelocator.TradistaServiceLocator;
 import org.eclipse.tradista.core.common.util.SecurityUtil;
 import org.eclipse.tradista.core.message.model.IncomingMessage;
@@ -82,6 +83,22 @@ public class WorkflowBusinessDelegate {
 			wkf = workflowService.getWorkflowByName(msg.getType() + "." + direction + "Message");
 		} catch (TradistaBusinessException _) {
 			wkf = workflowService.getWorkflowByName(direction + "Message");
+		}
+		if (wkf != null) {
+			return wkf.getName();
+		}
+		return null;
+	}
+
+	public String resolveWorkflow(Deactivatable deactivatable) throws TradistaBusinessException {
+		if (deactivatable == null) {
+			throw new TradistaBusinessException("The deactivatable object cannot be null.");
+		}
+		Workflow wkf;
+		try {
+			wkf = workflowService.getWorkflowByName(deactivatable.getClass().getSimpleName());
+		} catch (TradistaBusinessException _) {
+			wkf = workflowService.getWorkflowByName(deactivatable.getWorkflow());
 		}
 		if (wkf != null) {
 			return wkf.getName();

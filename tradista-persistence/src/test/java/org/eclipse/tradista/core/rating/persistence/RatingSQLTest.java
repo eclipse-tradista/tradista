@@ -10,6 +10,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -21,6 +23,10 @@ import org.eclipse.tradista.core.rating.model.Ratable;
 import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.persistence.StatusSQL;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.MockedStatic;
@@ -45,40 +51,62 @@ class RatingSQLTest {
 
 	@RegisterExtension
 	static final TradistaDBExtension DB = TradistaDBExtension
-			.withScripts("RATING_AGENCY.sql", "RATING.sql", "RATING_ASSIGNMENT.sql").onSetup(ds -> {
+			.withScripts("WORKFLOW.sql", "STATUS.sql", "RATING_AGENCY.sql", "RATING.sql", "RATING_ASSIGNMENT.sql")
+			.onSetup(ds -> {
 				MockedStatic<TradistaDB> mocked = mockStatic(TradistaDB.class);
 				mocked.when(TradistaDB::getConnection).thenAnswer(inv -> ds.getConnection());
 				mocked.when(TradistaDB::getDataSource).thenReturn(ds);
 				return mocked;
 			}).cleanBeforeEach();
 
+	private Status activeStatus;
+	private Status inactiveStatus;
+
+	@BeforeEach
+	void setupStatuses() throws Exception {
+		try (Connection con = TradistaDB.getConnection(); Statement stmt = con.createStatement()) {
+			stmt.executeUpdate(
+					"INSERT INTO WORKFLOW (ID, DESCRIPTION, NAME) VALUES (1, 'Deactivatable Workflow', 'Deactivatable')");
+			stmt.executeUpdate("INSERT INTO STATUS (ID, NAME, WORKFLOW_ID, DTYPE) VALUES (1, '" + StatusConstants.ACTIVE
+					+ "', 1, 'Status')");
+			stmt.executeUpdate("INSERT INTO STATUS (ID, NAME, WORKFLOW_ID, DTYPE) VALUES (2, '"
+					+ StatusConstants.INACTIVE + "', 1, 'Status')");
+		}
+		activeStatus = StatusSQL.getStatusById(1);
+		inactiveStatus = StatusSQL.getStatusById(2);
+	}
+
 	@Test
 	void testSaveAndGetRatingAgency() {
 		RatingAgency agency = new RatingAgency("S&P");
-		agency.setActive(true);
+		agency.setStatus(activeStatus);
 		long agencyId = RatingSQL.saveRatingAgency(agency);
 		assertTrue(agencyId > 0);
-		assertNotNull(RatingSQL.getRatingAgencyById(agencyId));
+		RatingAgency loaded = RatingSQL.getRatingAgencyById(agencyId);
+		assertNotNull(loaded);
+		assertTrue(loaded.isActive());
 		assertEquals("S&P", RatingSQL.getRatingAgencyByName("S&P").getName());
 		assertEquals(1, RatingSQL.getAllRatingAgencies().size());
 	}
 
 	@Test
-	void testDeleteAndHardDeleteRatingAgency() {
+	void testDeactivateAndDeleteRatingAgency() {
 		RatingAgency agency = new RatingAgency("Moodys");
-		agency.setActive(true);
+		agency.setStatus(activeStatus);
 		long agencyId = RatingSQL.saveRatingAgency(agency);
 
-		assertTrue(RatingSQL.deleteRatingAgency(agencyId));
+		agency.setStatus(inactiveStatus);
+		RatingSQL.saveRatingAgency(agency);
 		assertFalse(RatingSQL.getRatingAgencyById(agencyId).isActive());
-		assertTrue(RatingSQL.hardDeleteRatingAgency(agencyId));
+
+		assertTrue(RatingSQL.deleteRatingAgency(agencyId));
 		assertNull(RatingSQL.getRatingAgencyById(agencyId));
 	}
 
 	@Test
 	void testSaveGetAndDeleteRating() {
 		RatingAgency agency = new RatingAgency("Fitch");
-		agency.setActive(true);
+		agency.setStatus(activeStatus);
 		long agencyId = RatingSQL.saveRatingAgency(agency);
 
 		Rating rating = new Rating("AAA", agency);
@@ -96,7 +124,7 @@ class RatingSQLTest {
 	@Test
 	void testSaveGetAndDeleteRatingAssignment() {
 		RatingAgency agency = new RatingAgency("DBRS");
-		agency.setActive(true);
+		agency.setStatus(activeStatus);
 		RatingSQL.saveRatingAgency(agency);
 
 		Rating rating = new Rating("AA", agency);

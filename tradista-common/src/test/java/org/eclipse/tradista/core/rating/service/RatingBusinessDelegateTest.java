@@ -2,10 +2,18 @@ package org.eclipse.tradista.core.rating.service;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.LocalDate;
+
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.rating.model.Ratable;
+import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.rating.model.RatingAssignment;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
@@ -39,5 +47,42 @@ class RatingBusinessDelegateTest {
 		RatingAgency agency = new RatingAgency(StringUtils.EMPTY);
 
 		assertThrows(TradistaBusinessException.class, () -> businessDelegate.saveRatingAgency(agency));
+	}
+
+	@Test
+	void testSaveRatingAgencyWithBlankAction() {
+		RatingAgency agency = new RatingAgency("S&P");
+
+		assertThrows(TradistaBusinessException.class,
+				() -> businessDelegate.saveRatingAgency(agency, StringUtils.EMPTY));
+	}
+
+	@Test
+	void testDeleteRatingAgencyInvalidId() {
+		assertThrows(TradistaBusinessException.class, () -> businessDelegate.deleteRatingAgency(0));
+	}
+
+	@Test
+	void testSaveRatingWithInactiveAgency() {
+		RatingAgency agency = new RatingAgency("S&P");
+		Status inactive = new Status();
+		inactive.setName(StatusConstants.INACTIVE);
+		agency.setStatus(inactive);
+		Rating rating = new Rating("AAA", agency);
+
+		assertThrows(TradistaBusinessException.class, () -> businessDelegate.saveRating(rating));
+	}
+
+	@Test
+	void testSaveRatingAssignmentWithInactiveAgency() {
+		RatingAgency agency = new RatingAgency("S&P");
+		Status inactive = new Status();
+		inactive.setName(StatusConstants.INACTIVE);
+		agency.setStatus(inactive);
+		Rating rating = new Rating("AAA", agency);
+		Ratable ratable = Mockito.mock(Ratable.class);
+		RatingAssignment assignment = new RatingAssignment(ratable, rating, LocalDate.of(2026, 1, 1));
+
+		assertThrows(TradistaBusinessException.class, () -> businessDelegate.saveRatingAssignment(assignment));
 	}
 }

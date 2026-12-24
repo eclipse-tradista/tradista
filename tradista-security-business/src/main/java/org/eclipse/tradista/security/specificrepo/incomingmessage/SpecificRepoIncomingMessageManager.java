@@ -47,7 +47,7 @@ public interface SpecificRepoIncomingMessageManager<X> extends RepoIncomingMessa
 
 	@Override
 	public default long saveObject(SpecificRepoTrade trade) throws TradistaBusinessException {
-		return specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, ActionConstants.NEW);
+		return specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, ActionConstants.CREATE);
 	}
 
 	public default Security getSecurity(X externalMessage) {

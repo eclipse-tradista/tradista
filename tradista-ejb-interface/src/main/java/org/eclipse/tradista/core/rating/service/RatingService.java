@@ -29,6 +29,8 @@ public interface RatingService {
 
 	long saveRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException;
 
+	long saveRatingAgency(RatingAgency ratingAgency, String action) throws TradistaBusinessException;
+
 	boolean deleteRatingAgency(long id) throws TradistaBusinessException;
 
 	Set<RatingAgency> getAllRatingAgencies();
