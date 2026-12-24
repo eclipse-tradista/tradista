@@ -32,7 +32,7 @@ class MessageValidatorTest {
 
 	static {
 		status = new Status();
-		status.setName(StatusConstants.CREATED);
+		status.setName(StatusConstants.DRAFT);
 	}
 
 	private IncomingMessage.Builder createValidMessageBuilder() {

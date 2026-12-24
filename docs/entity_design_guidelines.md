@@ -28,6 +28,24 @@ Entities that belong to a specific Processing Organization (PO) must implement t
   - The EJB tier automatically intercepts all methods receiving or returning `Segregable` objects (via `TradistaSegregationHandlerInterceptor`).
   - Guarantees multi-tenant data isolation: users can only view, create, modify, or delete entities belonging to their own Processing Organization (or global objects if authorized via `@ProtectGlobal`).
 
+### Lifecycle & Deactivation Interface: `Deactivatable`
+Reference data entities that must remain in the database for historical and audit integrity when referenced by downstream data (e.g., `RatingAgency`) should implement the `Deactivatable` interface (`org.eclipse.tradista.core.common.model.Deactivatable`), which extends `WorkflowObject`.
+
+- **Workflow-Driven Contract**:
+  - Inherits `getStatus()`, `setStatus(Status)`, and `getWorkflow()` from `WorkflowObject`.
+  - Provides `default boolean isActive()`, which returns `true` when the entity's status is `StatusConstants.ACTIVE`. There is intentionally no `setActive(boolean)` setter so all state transitions go through the workflow engine (`WorkflowManager`).
+  - Defaults to the generic `Deactivatable` workflow (`Deactivatable.DEFAULT_WORKFLOW`):
+    - `DRAFT` —(`CREATE`)→ `ACTIVE`
+    - `ACTIVE` —(`DEACTIVATE`)→ `INACTIVE`
+    - `INACTIVE` —(`ACTIVATE`)→ `ACTIVE`
+  - **Hierarchical Resolution**: `WorkflowBusinessDelegate.resolveWorkflow(Deactivatable)` checks for an entity-specific workflow (`<SimpleClassName>`) first and falls back to `"Deactivatable"`.
+- **Separation of Physical Deletion vs. Deactivation**:
+  - **Physical Deletion**: Allowed only when the entity has no historical or active dependencies. If dependencies exist, deletion must be refused with a `TradistaBusinessException`.
+  - **Deactivation**: Transitions the entity to `INACTIVE` without altering historical records. Business Delegates must reject new operations referencing an inactive entity, and consumer UIs must filter on `isActive()` for new selections while still displaying historical associations.
+- **Database & UI Conventions**:
+  - Persistence tables for `Deactivatable` entities must declare `STATUS_ID BIGINT NOT NULL` with a foreign key referencing `STATUS(ID)`.
+  - Web pages in `tradista-web` should use the reusable `<t:workflowActions>` composite component (`WebContent/resources/tradista/workflowActions.xhtml`, backed by `WorkflowActionsController`), which renders a direct action button when 1 action is available or an `Action:` dropdown + `Apply` button when 2 or more actions are available.
+
 ---
 
 ## 2. Database Schema and Naming Conventions

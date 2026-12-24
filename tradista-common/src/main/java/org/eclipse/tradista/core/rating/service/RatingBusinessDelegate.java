@@ -53,11 +53,23 @@ public class RatingBusinessDelegate {
 	}
 
 	public long saveRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException {
+		validateRatingAgency(ratingAgency);
+		return SecurityUtil.runEx(() -> ratingService.saveRatingAgency(ratingAgency));
+	}
+
+	public long saveRatingAgency(RatingAgency ratingAgency, String action) throws TradistaBusinessException {
+		validateRatingAgency(ratingAgency);
+		if (StringUtils.isBlank(action)) {
+			throw new TradistaBusinessException("The action cannot be empty.");
+		}
+		return SecurityUtil.runEx(() -> ratingService.saveRatingAgency(ratingAgency, action));
+	}
+
+	private void validateRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException {
 		if (ratingAgency == null) {
 			throw new TradistaBusinessException("The rating agency cannot be null.");
 		}
 		TradistaUtil.validateName(ratingAgency.getName());
-		return SecurityUtil.runEx(() -> ratingService.saveRatingAgency(ratingAgency));
 	}
 
 	public boolean deleteRatingAgency(long id) throws TradistaBusinessException {
@@ -103,6 +115,8 @@ public class RatingBusinessDelegate {
 		}
 		if (rating.getAgency() == null) {
 			errMsg.append("The rating agency is mandatory.");
+		} else if (!rating.getAgency().isActive()) {
+			errMsg.append("Cannot save a rating for an inactive rating agency.");
 		}
 		if (!errMsg.isEmpty()) {
 			throw new TradistaBusinessException(errMsg.toString());
@@ -141,6 +155,9 @@ public class RatingBusinessDelegate {
 		}
 		if (ratingAssignment.getRating() == null) {
 			throw new TradistaBusinessException("The rating is mandatory.");
+		}
+		if (ratingAssignment.getRating().getAgency() != null && !ratingAssignment.getRating().getAgency().isActive()) {
+			throw new TradistaBusinessException("Cannot assign a rating from an inactive rating agency.");
 		}
 		if (ratingAssignment.getValidFrom() == null) {
 			throw new TradistaBusinessException("The valid from date is mandatory.");

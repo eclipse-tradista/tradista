@@ -38,13 +38,15 @@ import org.eclipse.tradista.core.rating.model.Ratable;
 import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
+import org.eclipse.tradista.core.workflow.persistence.StatusSQL;
 
 public class RatingSQL {
 
 	public static final Table RATING_AGENCY_TABLE = new Table("RATING_AGENCY");
 	private static final Field RATING_AGENCY_ID_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.ID);
 	private static final Field RATING_AGENCY_NAME_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.NAME);
-	private static final Field RATING_AGENCY_ACTIVE_FIELD = RATING_AGENCY_TABLE.addField(TradistaDBConstants.ACTIVE);
+	private static final Field RATING_AGENCY_STATUS_ID_FIELD = RATING_AGENCY_TABLE
+			.addField(TradistaDBConstants.STATUS_ID);
 
 	public static final Table RATING_TABLE = new Table("RATING");
 	private static final Field RATING_ID_FIELD = RATING_TABLE.addField(TradistaDBConstants.ID);
@@ -61,8 +63,7 @@ public class RatingSQL {
 	private static final Field VALID_TO_FIELD = RATING_ASSIGNMENT_TABLE.addField(VALID_TO);
 
 	private static final Field[] RATING_AGENCY_INSERT_OR_UPDATE_FIELDS = { RATING_AGENCY_NAME_FIELD,
-			RATING_AGENCY_ACTIVE_FIELD };
-	private static final Field[] RATING_AGENCY_ACTIVE_UPDATE_FIELD = { RATING_AGENCY_ACTIVE_FIELD };
+			RATING_AGENCY_STATUS_ID_FIELD };
 
 	private static final Field[] RATING_INSERT_OR_UPDATE_FIELDS = { RATING_CODE_FIELD, RATING_DESCRIPTION_FIELD,
 			RATING_AGENCY_FK_FIELD };
@@ -88,7 +89,7 @@ public class RatingSQL {
 				stmtSaveRatingAgency.setLong(3, ratingAgency.getId());
 			}
 			stmtSaveRatingAgency.setString(1, ratingAgency.getName());
-			stmtSaveRatingAgency.setBoolean(2, ratingAgency.isActive());
+			stmtSaveRatingAgency.setLong(2, ratingAgency.getStatus().getId());
 
 			stmtSaveRatingAgency.executeUpdate();
 
@@ -112,18 +113,6 @@ public class RatingSQL {
 
 	public static boolean deleteRatingAgency(long id) {
 		try (Connection con = TradistaDB.getConnection();
-				PreparedStatement stmt = TradistaDBUtil.buildUpdatePreparedStatement(con, RATING_AGENCY_ID_FIELD,
-						RATING_AGENCY_TABLE, RATING_AGENCY_ACTIVE_UPDATE_FIELD)) {
-			stmt.setBoolean(1, false);
-			stmt.setLong(2, id);
-			return stmt.executeUpdate() > 0;
-		} catch (SQLException sqle) {
-			throw new TradistaTechnicalException(sqle);
-		}
-	}
-
-	public static boolean hardDeleteRatingAgency(long id) {
-		try (Connection con = TradistaDB.getConnection();
 				PreparedStatement stmt = TradistaDBUtil.buildDeletePreparedStatement(con, RATING_AGENCY_TABLE,
 						RATING_AGENCY_ID_FIELD)) {
 			stmt.setLong(1, id);
@@ -131,6 +120,13 @@ public class RatingSQL {
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
 		}
+	}
+
+	private static RatingAgency buildRatingAgency(ResultSet results) throws SQLException {
+		RatingAgency ratingAgency = new RatingAgency(results.getString(RATING_AGENCY_NAME_FIELD.getName()));
+		ratingAgency.setId(results.getLong(RATING_AGENCY_ID_FIELD.getName()));
+		ratingAgency.setStatus(StatusSQL.getStatusById(results.getLong(RATING_AGENCY_STATUS_ID_FIELD.getName())));
+		return ratingAgency;
 	}
 
 	public static Set<RatingAgency> getAllRatingAgencies() {
@@ -142,10 +138,7 @@ public class RatingSQL {
 				if (ratingAgencies == null) {
 					ratingAgencies = new HashSet<RatingAgency>();
 				}
-				RatingAgency ratingAgency = new RatingAgency(results.getString(RATING_AGENCY_NAME_FIELD.getName()));
-				ratingAgency.setId(results.getLong(RATING_AGENCY_ID_FIELD.getName()));
-				ratingAgency.setActive(results.getBoolean(RATING_AGENCY_ACTIVE_FIELD.getName()));
-				ratingAgencies.add(ratingAgency);
+				ratingAgencies.add(buildRatingAgency(results));
 			}
 		} catch (SQLException sqle) {
 			throw new TradistaTechnicalException(sqle);
@@ -163,9 +156,7 @@ public class RatingSQL {
 			stmtGetRatingAgencyById.setLong(1, id);
 			try (ResultSet results = stmtGetRatingAgencyById.executeQuery()) {
 				while (results.next()) {
-					ratingAgency = new RatingAgency(results.getString(RATING_AGENCY_NAME_FIELD.getName()));
-					ratingAgency.setId(results.getLong(RATING_AGENCY_ID_FIELD.getName()));
-					ratingAgency.setActive(results.getBoolean(RATING_AGENCY_ACTIVE_FIELD.getName()));
+					ratingAgency = buildRatingAgency(results);
 				}
 			}
 		} catch (SQLException sqle) {
@@ -184,9 +175,7 @@ public class RatingSQL {
 			stmtGetRatingAgencyByName.setString(1, name);
 			try (ResultSet results = stmtGetRatingAgencyByName.executeQuery()) {
 				while (results.next()) {
-					ratingAgency = new RatingAgency(results.getString(RATING_AGENCY_NAME_FIELD.getName()));
-					ratingAgency.setId(results.getLong(RATING_AGENCY_ID_FIELD.getName()));
-					ratingAgency.setActive(results.getBoolean(RATING_AGENCY_ACTIVE_FIELD.getName()));
+					ratingAgency = buildRatingAgency(results);
 				}
 			}
 		} catch (SQLException sqle) {

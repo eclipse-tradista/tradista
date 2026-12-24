@@ -2,6 +2,7 @@
 	xmlns:h="http://java.sun.com/jsf/html"
 	xmlns:f="http://java.sun.com/jsf/core"
 	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:t="http://java.sun.com/jsf/composite/tradista"
 	xmlns:p="http://primefaces.org/ui" template="/WEB-INF/template.xhtml">
 	<ui:define name="title">Eclipse Tradista GC Repo Dashboard</ui:define>
 	<ui:define name="viewname">Eclipse Tradista GC Repo Dashboard</ui:define>
@@ -294,27 +295,10 @@
 										<f:facet name="footer">
 											<p:row>
 												<p:column colspan="8">
-													<p:outputLabel value="Apply action"
-														rendered="#{gCRepoTradeController.allAvailableActions ne null}" />
-													<p:selectOneMenu value="#{gCRepoTradeController.action}"
-														styleClass="tradista-menu-item"
-														rendered="#{gCRepoTradeController.allAvailableActions ne null}"
-														autoWidth="false">
-														<f:selectItems
-															value="#{gCRepoTradeController.allAvailableActions}" />
-													</p:selectOneMenu>
-													<p:commandButton value="Save" styleClass="rounded-button"
-														update="@form">
-														<f:actionListener
-															binding="#{gCRepoTradeController.updateTrade(gCRepoCollateralController.getAddedSecurities(), gCRepoCollateralController.getRemovedSecurities())}" />
-														<f:actionListener
-															binding="#{gCRepoTradeController.save()}" />
-														<f:actionListener binding="#{bookController.loadBook()}" />
-														<f:actionListener
-															binding="#{gCRepoCollateralController.refresh(gCRepoTradeController.id)}" />
-														<f:actionListener
-															binding="#{gCRepoPartialTerminationController.refresh(gCRepoTradeController.id)}" />
-													</p:commandButton>
+													<t:workflowActions
+														workflowObject="#{gCRepoTradeController.trade}"
+														selectedAction="#{gCRepoTradeController.action}"
+														onAction="#{gCRepoTradeController.save}" />
 													<p:commandButton value="Copy" styleClass="rounded-button"
 														update="@form">
 														<f:actionListener

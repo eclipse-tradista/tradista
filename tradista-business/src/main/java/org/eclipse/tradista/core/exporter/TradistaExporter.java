@@ -125,7 +125,7 @@ public abstract class TradistaExporter<X extends TradistaObject, Y> implements E
 
 		message = message.toBuilder().status(initialStatus).build();
 
-		return (OutgoingMessage) messageBusinessDelegate.applyAction(message, ActionConstants.NEW);
+		return (OutgoingMessage) messageBusinessDelegate.applyAction(message, ActionConstants.CREATE);
 	}
 
 	@SuppressWarnings("unchecked")

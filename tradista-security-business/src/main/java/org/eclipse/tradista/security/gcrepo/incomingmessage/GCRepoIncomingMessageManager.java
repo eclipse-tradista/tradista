@@ -42,7 +42,7 @@ public interface GCRepoIncomingMessageManager<X> extends RepoIncomingMessageMana
 
 	@Override
 	public default long saveObject(GCRepoTrade trade) throws TradistaBusinessException {
-		return gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, ActionConstants.NEW);
+		return gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, ActionConstants.CREATE);
 	}
 
 	void checkBasket(X externalMessage, StringBuilder errMsg);

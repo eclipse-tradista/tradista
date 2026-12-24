@@ -462,7 +462,7 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 
 	@FXML
 	private void save() {
-		String selectedAction = (trade == null || trade.getId() <= 0) ? ActionConstants.NEW
+		String selectedAction = (trade == null || trade.getId() <= 0) ? ActionConstants.CREATE
 				: (actionComboBox != null && actionComboBox.getValue() != null && !actionComboBox.getValue().isEmpty()
 						? actionComboBox.getValue()
 						: null);
@@ -541,7 +541,7 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 				oldTradeId = trade.getId();
 				trade.setId(0);
 				trade.setStatus(workflowBusinessDelegate.getInitialStatus(CommercialTrade.COMMERCIAL));
-				long id = commercialTradeBusinessDelegate.saveCommercialTrade(trade, ActionConstants.NEW);
+				long id = commercialTradeBusinessDelegate.saveCommercialTrade(trade, ActionConstants.CREATE);
 				trade = commercialTradeBusinessDelegate.getCommercialTradeById(id);
 				tradeIdLabel.setText(String.valueOf(id));
 				updateStatusAndActions(trade);

@@ -15,17 +15,25 @@
  ********************************************************************************/
 package org.eclipse.tradista.core.rating.service;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
 import org.eclipse.tradista.core.rating.persistence.RatingSQL;
+import org.eclipse.tradista.core.workflow.model.mapping.StatusMapper;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectMapper;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.springframework.util.CollectionUtils;
 
+import finance.tradista.flow.exception.TradistaFlowBusinessException;
+import finance.tradista.flow.exception.TradistaFlowTechnicalException;
+import finance.tradista.flow.model.Workflow;
+import finance.tradista.flow.model.WorkflowObject;
+import finance.tradista.flow.service.WorkflowManager;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ejb.Stateless;
 
@@ -36,52 +44,65 @@ public class RatingServiceBean implements RatingService {
 
 	@Override
 	public long saveRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException {
+		return saveRatingAgency(ratingAgency, ratingAgency.getId() == 0 ? ActionConstants.CREATE : null);
+	}
+
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	@Override
+	public long saveRatingAgency(RatingAgency ratingAgency, String action) throws TradistaBusinessException {
+		if (!StringUtils.isBlank(action) || (ratingAgency.getId() == 0 && ratingAgency.getStatus() == null)) {
+			try {
+				Workflow workflow = resolveWorkflow(ratingAgency);
+				if (ratingAgency.getId() == 0 && ratingAgency.getStatus() == null) {
+					ratingAgency.setStatus(StatusMapper.map(workflow.getInitialStatus()));
+				}
+				if (!StringUtils.isBlank(action)) {
+					WorkflowObject mappedAgency = WorkflowObjectMapper.map(ratingAgency, workflow);
+					mappedAgency = WorkflowManager.applyAction(mappedAgency, action);
+					ratingAgency.setStatus(StatusMapper.map(mappedAgency.getStatus()));
+				}
+			} catch (TradistaFlowBusinessException tfbe) {
+				throw new TradistaBusinessException(tfbe.getMessage());
+			} catch (TradistaFlowTechnicalException tfte) {
+				throw new TradistaFlowTechnicalException(tfte.getMessage());
+			}
+		}
 		return RatingSQL.saveRatingAgency(ratingAgency);
+	}
+
+	private Workflow<?> resolveWorkflow(RatingAgency ratingAgency) throws TradistaFlowBusinessException {
+		try {
+			return WorkflowManager.getWorkflowByName(ratingAgency.getClass().getSimpleName());
+		} catch (TradistaFlowBusinessException _) {
+			return WorkflowManager.getWorkflowByName(ratingAgency.getWorkflow());
+		}
 	}
 
 	@Override
 	public boolean deleteRatingAgency(long id) throws TradistaBusinessException {
 		boolean hasAssignments = false;
 		Set<Rating> ratings = RatingSQL.getRatingsByAgencyId(id);
-		if (ratings != null) {
+		if (!CollectionUtils.isEmpty(ratings)) {
 			for (Rating rating : ratings) {
 				Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(rating.getId());
-				if (assignments != null && !assignments.isEmpty()) {
+				if (!CollectionUtils.isEmpty(assignments)) {
 					hasAssignments = true;
 					break;
 				}
 			}
 		}
 
-		if (!hasAssignments) {
-			if (ratings != null) {
-				for (Rating rating : ratings) {
-					RatingSQL.deleteRating(rating.getId());
-				}
-			}
-			return RatingSQL.hardDeleteRatingAgency(id);
-		} else {
-			boolean deleted = RatingSQL.deleteRatingAgency(id);
-			if (deleted) {
-				java.time.LocalDate today = LocalDate.now(ZoneId.systemDefault());
-				if (ratings != null) {
-					for (Rating rating : ratings) {
-						Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(rating.getId());
-						if (assignments != null) {
-							for (RatingAssignment assignment : assignments) {
-								if (assignment.getValidTo() == null || assignment.getValidTo().isAfter(today)) {
-									assignment.setValidTo(today);
-									RatingSQL.saveRatingAssignment(assignment);
-								}
-							}
-						}
-					}
-				}
-				throw new TradistaBusinessException(
-						"This agency is used by existing ratings. It cannot be physically deleted, but it has been disabled (archived).");
-			}
-			return deleted;
+		if (hasAssignments) {
+			throw new TradistaBusinessException(
+					"This agency is used by existing ratings and cannot be deleted. You can deactivate it instead.");
 		}
+
+		if (!CollectionUtils.isEmpty(ratings)) {
+			for (Rating rating : ratings) {
+				RatingSQL.deleteRating(rating.getId());
+			}
+		}
+		return RatingSQL.deleteRatingAgency(id);
 	}
 
 	@Override
