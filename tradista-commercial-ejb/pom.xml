@@ -24,11 +24,6 @@
 			<version>${commercial-business.version}</version>
 		</dependency>
 		<dependency>
-			<groupId>org.eclipse.tradista.commercial</groupId>
-			<artifactId>commercial-model-mapping</artifactId>
-			<version>${commercial-model-mapping.version}</version>
-		</dependency>
-		<dependency>
 			<groupId>jakarta.platform</groupId>
 			<artifactId>jakarta.jakartaee-api</artifactId>
 			<version>10.0.0</version>

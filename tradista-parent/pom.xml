@@ -67,9 +67,6 @@
 		<commercial-model.version>
 			3.4.0-SNAPSHOT
 		</commercial-model.version>
-		<commercial-model-mapping.version>
-			3.4.0-SNAPSHOT
-		</commercial-model-mapping.version>
 		<commercial-persistence.version>
 			3.4.0-SNAPSHOT
 		</commercial-persistence.version>
@@ -199,9 +196,6 @@
 		<security-model.version>
 			3.4.0-SNAPSHOT
 		</security-model.version>
-		<security-model-mapping.version>
-			3.4.0-SNAPSHOT
-		</security-model-mapping.version>
 		<security-persistence.version>
 			3.4.0-SNAPSHOT
 		</security-persistence.version>
@@ -298,7 +292,6 @@
 	</dependencyManagement>
 	<modules>
 		<module>../tradista-commercial-model</module>
-		<module>../tradista-commercial-model-mapping</module>
 		<module>../tradista-commercial-ejb-interface</module>
 		<module>../tradista-commercial-ejb-client</module>
 		<module>../tradista-commercial-persistence</module>
@@ -315,7 +308,6 @@
 		<module>../tradista-mm-model</module>
 		<module>../tradista-mm-ejb-interface</module>
 		<module>../tradista-security-model</module>
-		<module>../tradista-security-model-mapping</module>
 		<module>../tradista-security-ejb-interface</module>
 		<module>../tradista-fx-model</module>
 		<module>../tradista-fx-ejb-interface</module>

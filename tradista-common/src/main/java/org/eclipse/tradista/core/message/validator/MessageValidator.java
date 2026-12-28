@@ -37,7 +37,7 @@ public class MessageValidator {
 		if (!StringUtils.isBlank(message.getObjectType()) && message.getObjectId() <= 0) {
 			errMsg.append(String.format("the message object id should be positive when the object type is present.%n"));
 		}
-		if (message.getStatus() == null) {
+		if (message.getId() != 0 && message.getStatus() == null) {
 			errMsg.append("The status is mandatory.");
 		}
 		if (!errMsg.isEmpty()) {

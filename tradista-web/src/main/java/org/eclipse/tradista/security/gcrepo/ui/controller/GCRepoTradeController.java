@@ -138,8 +138,7 @@ public class GCRepoTradeController implements Serializable {
 				.toArray(Tenor[]::new);
 		allBaskets = gcBasketBusinessDelegate.getAllGCBaskets();
 		workflow = workflowBusinessDelegate.getWorkflowByName(GCRepoTrade.GC_REPO);
-		trade = GCRepoTrade.create();
-		trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+		trade = workflowBusinessDelegate.initStatus(GCRepoTrade.create());
 		setDirection(Direction.BUY);
 		setInterestType(FIXED);
 		setTradeDate(LocalDate.now(ZoneId.systemDefault()));
@@ -442,7 +441,7 @@ public class GCRepoTradeController implements Serializable {
 		Map<Security, Map<Book, BigDecimal>> oldCollateralToRemove = trade.getCollateralToRemove();
 		try {
 			trade.setId(0);
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
 				trade.setIndexTenor(null);
@@ -495,7 +494,7 @@ public class GCRepoTradeController implements Serializable {
 	public void clear() {
 		trade = GCRepoTrade.create();
 		try {
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR,
 					"Error", String.format("Could not clear trade data: %s", te.getMessage())));

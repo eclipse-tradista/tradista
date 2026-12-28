@@ -135,8 +135,7 @@ public class SpecificRepoTradeController implements Serializable {
 				.toArray(Tenor[]::new);
 		allSecurities = securityBusinessDelegate.getAllSecurities();
 		workflow = workflowBusinessDelegate.getWorkflowByName(SpecificRepoTrade.SPECIFIC_REPO);
-		trade = SpecificRepoTrade.create();
-		trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+		trade = workflowBusinessDelegate.initStatus(SpecificRepoTrade.create());
 		setDirection(Direction.BUY);
 		setInterestType(FIXED);
 		setTradeDate(LocalDate.now());
@@ -439,7 +438,7 @@ public class SpecificRepoTradeController implements Serializable {
 		Map<Security, Map<Book, BigDecimal>> oldCollateralToRemove = trade.getCollateralToRemove();
 		try {
 			trade.setId(0);
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
 				trade.setIndexTenor(null);
@@ -492,7 +491,7 @@ public class SpecificRepoTradeController implements Serializable {
 	public void clear() {
 		trade = SpecificRepoTrade.create();
 		try {
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR,
 					"Error", String.format("Could not clear trade data: %s", te.getMessage())));

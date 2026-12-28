@@ -9,7 +9,6 @@ import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
-import org.eclipse.tradista.core.common.model.Deactivatable;
 import org.eclipse.tradista.core.workflow.model.WorkflowObject;
 import org.eclipse.tradista.core.workflow.service.WorkflowBusinessDelegate;
 import org.springframework.util.CollectionUtils;
@@ -46,9 +45,7 @@ public class WorkflowActionsController {
 			return Collections.emptyList();
 		}
 		try {
-			String workflowName = (workflowObject instanceof Deactivatable deactivatable)
-					? workflowBusinessDelegate.resolveWorkflow(deactivatable)
-					: workflowObject.getWorkflow();
+			String workflowName = workflowObject.getWorkflow();
 			if (StringUtils.isBlank(workflowName)) {
 				return Collections.emptyList();
 			}

@@ -38,7 +38,7 @@ Reference data entities that must remain in the database for historical and audi
     - `DRAFT` —(`CREATE`)→ `ACTIVE`
     - `ACTIVE` —(`DEACTIVATE`)→ `INACTIVE`
     - `INACTIVE` —(`ACTIVATE`)→ `ACTIVE`
-  - **Hierarchical Resolution**: `WorkflowBusinessDelegate.resolveWorkflow(Deactivatable)` checks for an entity-specific workflow (`<SimpleClassName>`) first and falls back to `"Deactivatable"`.
+  - **Custom Workflows**: Entities needing a custom lifecycle can simply override `getWorkflow()` to return their dedicated workflow name.
 - **Separation of Physical Deletion vs. Deactivation**:
   - **Physical Deletion**: Allowed only when the entity has no historical or active dependencies. If dependencies exist, deletion must be refused with a `TradistaBusinessException`.
   - **Deactivation**: Transitions the entity to `INACTIVE` without altering historical records. Business Delegates must reject new operations referencing an inactive entity, and consumer UIs must filter on `isActive()` for new selections while still displaying historical associations.

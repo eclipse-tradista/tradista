@@ -1,11 +1,14 @@
-package org.eclipse.tradista.core.message.workflow.mapping;
+package org.eclipse.tradista.core.workflow.service;
 
-import org.eclipse.tradista.core.common.model.TradistaModelUtil;
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.TradistaObject;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
 
-import finance.tradista.flow.model.Workflow;
+import jakarta.ejb.Local;
 
 /********************************************************************************
- * Copyright (c) 2025 Olivier Asuncion
+ * Copyright (c) 2026 Olivier Asuncion
  * 
  * This program and the accompanying materials are made available under the
  * terms of the Apache License, Version 2.0 which is available at
@@ -20,19 +23,12 @@ import finance.tradista.flow.model.Workflow;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-public class IncomingMessage extends Message {
+@Local
+public interface LocalWorkflowService {
 
-	public IncomingMessage(Workflow<? extends IncomingMessage> wkf) {
-		super(wkf);
-	}
+	Status getInitialStatus(String workflowName) throws TradistaBusinessException;
 
-	public void setIncomingMessage(org.eclipse.tradista.core.message.model.IncomingMessage incomingMessage) {
-		this.message = incomingMessage;
-	}
-
-	@Override
-	public org.eclipse.tradista.core.message.model.IncomingMessage getOriginalMessage() {
-		return (org.eclipse.tradista.core.message.model.IncomingMessage) TradistaModelUtil.clone(message);
-	}
+	<T extends TradistaObject & WorkflowObject> T applyAction(T workflowObject, String action)
+			throws TradistaBusinessException;
 
 }

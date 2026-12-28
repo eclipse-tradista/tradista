@@ -4,16 +4,23 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.service.ProtectGlobal;
 import org.eclipse.tradista.core.common.util.TradistaConstants;
 import org.eclipse.tradista.core.common.util.TradistaUtil;
+import org.eclipse.tradista.core.message.model.IncomingMessage;
 import org.eclipse.tradista.core.message.model.Message;
+import org.eclipse.tradista.core.message.model.OutgoingMessage;
 import org.eclipse.tradista.core.message.persistence.MessageSQL;
-import org.eclipse.tradista.core.message.workflow.mapping.MessageMapper;
+import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.model.mapping.StatusMapper;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import finance.tradista.flow.exception.TradistaFlowBusinessException;
 import finance.tradista.flow.exception.TradistaFlowTechnicalException;
@@ -44,6 +51,8 @@ import jakarta.interceptor.Interceptors;
 @Stateless
 public class MessageServiceBean implements MessageService {
 
+	private static final Logger logger = LoggerFactory.getLogger(MessageServiceBean.class);
+
 	@ProtectGlobal
 	@Interceptors(MessageAuthorizationFilteringInterceptor.class)
 	@Override
@@ -56,17 +65,33 @@ public class MessageServiceBean implements MessageService {
 	@Override
 	public Message applyAction(@CheckMessageAccess Message message, String action) throws TradistaBusinessException {
 		try {
-			Workflow<org.eclipse.tradista.core.message.workflow.mapping.Message> workflow = WorkflowManager
-					.getWorkflowByName(message.getWorkflow());
-			org.eclipse.tradista.core.message.workflow.mapping.Message mappedMessage = MessageMapper.map(message,
-					workflow);
+			Workflow<WorkflowObjectAdapter<Message>> workflow = resolveWorkflow(message);
+			if (message.getId() == 0 && ActionConstants.CREATE.equals(action)) {
+				Status initialStatus = StatusMapper.map(workflow.getInitialStatus());
+				message = message.toBuilder().status(initialStatus).build();
+				logger.info("Initializing status of new {} message to '{}'.", message.getType(),
+						initialStatus != null ? initialStatus.getName() : null);
+			}
+			WorkflowObjectAdapter<Message> mappedMessage = new WorkflowObjectAdapter<>(message, workflow);
 			mappedMessage = WorkflowManager.applyAction(mappedMessage, action);
-			return mappedMessage.getOriginalMessage().toBuilder().status(StatusMapper.map(mappedMessage.getStatus()))
-					.build();
+			return mappedMessage.getObject();
 		} catch (TradistaFlowBusinessException tfbe) {
 			throw new TradistaBusinessException(tfbe);
 		} catch (TradistaFlowTechnicalException tfte) {
 			throw new TradistaTechnicalException(tfte);
+		}
+	}
+
+	private Workflow<WorkflowObjectAdapter<Message>> resolveWorkflow(Message message)
+			throws TradistaFlowBusinessException {
+		if (!StringUtils.isBlank(message.getWorkflow())) {
+			return WorkflowManager.getWorkflowByName(message.getWorkflow());
+		}
+		String direction = message.isIncoming() ? IncomingMessage.INCOMING : OutgoingMessage.OUTGOING;
+		try {
+			return WorkflowManager.getWorkflowByName(message.getType() + "." + direction + "Message");
+		} catch (TradistaFlowBusinessException _) {
+			return WorkflowManager.getWorkflowByName(direction + "Message");
 		}
 	}
 

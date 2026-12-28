@@ -6,25 +6,22 @@ import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.messaging.service.LocalCoreMessagingService;
 import org.eclipse.tradista.core.trade.service.CheckTradeAccess;
 import org.eclipse.tradista.core.trade.service.ProductScope;
 import org.eclipse.tradista.core.trade.service.ProductScopeMode;
 import org.eclipse.tradista.core.trade.service.TradeService;
-import org.eclipse.tradista.core.workflow.model.mapping.StatusMapper;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.service.LocalWorkflowService;
 import org.eclipse.tradista.security.common.model.Security;
 import org.eclipse.tradista.security.gcrepo.messaging.GCRepoTradeEvent;
 import org.eclipse.tradista.security.gcrepo.model.GCRepoTrade;
 import org.eclipse.tradista.security.gcrepo.persistence.GCRepoTradeSQL;
-import org.eclipse.tradista.security.gcrepo.workflow.mapping.GCRepoTradeMapper;
 import org.eclipse.tradista.security.repo.trade.RepoTradeUtil;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import finance.tradista.flow.exception.TradistaFlowBusinessException;
-import finance.tradista.flow.exception.TradistaFlowTechnicalException;
-import finance.tradista.flow.model.Workflow;
-import finance.tradista.flow.service.WorkflowManager;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
@@ -50,11 +47,16 @@ import jakarta.ejb.Stateless;
 @Stateless
 public class GCRepoTradeServiceBean implements GCRepoTradeService {
 
+	private static final Logger logger = LoggerFactory.getLogger(GCRepoTradeServiceBean.class);
+
 	@EJB
 	private LocalCoreMessagingService messagingConfigurationService;
 
 	@EJB
 	private TradeService tradeService;
+
+	@EJB
+	private LocalWorkflowService workflowService;
 
 	@ProductScope(value = GCRepoTrade.GC_REPO, mode = ProductScopeMode.ON_CREATION)
 	@Override
@@ -65,23 +67,17 @@ public class GCRepoTradeServiceBean implements GCRepoTradeService {
 		if (trade.getId() != 0) {
 			GCRepoTrade oldTrade = GCRepoTradeSQL.getTradeById(trade.getId());
 			event.setOldTrade(oldTrade);
+		} else {
+			Status initialStatus = workflowService.getInitialStatus(trade.getWorkflow());
+			trade.setStatus(initialStatus);
+			logger.info("Initializing status of new GC repo trade to '{}'.",
+					initialStatus != null ? initialStatus.getName() : null);
 		}
 
 		RepoTradeUtil.getAllocatedCollateral(trade);
 
 		if (!StringUtils.isEmpty(action)) {
-			try {
-				Workflow<org.eclipse.tradista.security.gcrepo.workflow.mapping.GCRepoTrade> workflow = WorkflowManager
-						.getWorkflowByName(trade.getWorkflow());
-				org.eclipse.tradista.security.gcrepo.workflow.mapping.GCRepoTrade mappedTrade = GCRepoTradeMapper
-						.map(trade, workflow);
-				mappedTrade = WorkflowManager.applyAction(mappedTrade, action);
-				trade.setStatus(StatusMapper.map(mappedTrade.getStatus()));
-			} catch (TradistaFlowBusinessException tfbe) {
-				throw new TradistaBusinessException(tfbe);
-			} catch (TradistaFlowTechnicalException tfte) {
-				throw new TradistaTechnicalException(tfte);
-			}
+			trade = workflowService.applyAction(trade, action);
 		}
 
 		event.setTrade(trade);

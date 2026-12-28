@@ -37,7 +37,7 @@ class CommercialTradeValidatorTest {
 	private CommercialTrade.Builder baseValidTradeBuilder() {
 		return CommercialTrade.builder().book(TradistaTestUtil.createBook())
 				.counterparty(TradistaTestUtil.createCounterparty()).currency(TradistaTestUtil.EUR)
-				.tradeDate(LocalDate.now()).amount(new BigDecimal("1000.00")).documentReference("PO-2026-0001");
+				.tradeDate(LocalDate.now()).documentReference("PO-2026-0001");
 	}
 
 	@Test
@@ -102,6 +102,28 @@ class CommercialTradeValidatorTest {
 		CommercialTrade trade = baseValidTradeBuilder().tradeDate(LocalDate.now()).items(List.of(flow)).build();
 
 		assertThrows(TradistaBusinessException.class, () -> validator.validateTrade(trade));
+	}
+
+	@Test
+	void testMissingStatusOnPersistedTradeThrowsException() {
+		CommercialCashFlow flow = new CommercialCashFlow();
+		flow.setSettlementDate(LocalDate.now().plusDays(30));
+		flow.setAmount(new BigDecimal("1000.00"));
+
+		CommercialTrade trade = baseValidTradeBuilder().id(1L).status(null).items(List.of(flow)).build();
+
+		assertThrows(TradistaBusinessException.class, () -> validator.validateTrade(trade));
+	}
+
+	@Test
+	void testMissingStatusOnNewTradeIsAllowed() {
+		CommercialCashFlow flow = new CommercialCashFlow();
+		flow.setSettlementDate(LocalDate.now().plusDays(30));
+		flow.setAmount(new BigDecimal("1000.00"));
+
+		CommercialTrade trade = baseValidTradeBuilder().id(0L).status(null).items(List.of(flow)).build();
+
+		assertDoesNotThrow(() -> validator.validateTrade(trade));
 	}
 
 }

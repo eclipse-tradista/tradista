@@ -24,17 +24,15 @@ import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
 import org.eclipse.tradista.core.rating.persistence.RatingSQL;
-import org.eclipse.tradista.core.workflow.model.mapping.StatusMapper;
-import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectMapper;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.service.LocalWorkflowService;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.util.CollectionUtils;
 
-import finance.tradista.flow.exception.TradistaFlowBusinessException;
-import finance.tradista.flow.exception.TradistaFlowTechnicalException;
-import finance.tradista.flow.model.Workflow;
-import finance.tradista.flow.model.WorkflowObject;
-import finance.tradista.flow.service.WorkflowManager;
 import jakarta.annotation.security.PermitAll;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
 @SecurityDomain(value = "other")
@@ -42,40 +40,28 @@ import jakarta.ejb.Stateless;
 @Stateless
 public class RatingServiceBean implements RatingService {
 
+	private static final Logger logger = LoggerFactory.getLogger(RatingServiceBean.class);
+
+	@EJB
+	private LocalWorkflowService workflowService;
+
 	@Override
 	public long saveRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException {
 		return saveRatingAgency(ratingAgency, ratingAgency.getId() == 0 ? ActionConstants.CREATE : null);
 	}
 
-	@SuppressWarnings({ "rawtypes", "unchecked" })
 	@Override
 	public long saveRatingAgency(RatingAgency ratingAgency, String action) throws TradistaBusinessException {
-		if (!StringUtils.isBlank(action) || (ratingAgency.getId() == 0 && ratingAgency.getStatus() == null)) {
-			try {
-				Workflow workflow = resolveWorkflow(ratingAgency);
-				if (ratingAgency.getId() == 0 && ratingAgency.getStatus() == null) {
-					ratingAgency.setStatus(StatusMapper.map(workflow.getInitialStatus()));
-				}
-				if (!StringUtils.isBlank(action)) {
-					WorkflowObject mappedAgency = WorkflowObjectMapper.map(ratingAgency, workflow);
-					mappedAgency = WorkflowManager.applyAction(mappedAgency, action);
-					ratingAgency.setStatus(StatusMapper.map(mappedAgency.getStatus()));
-				}
-			} catch (TradistaFlowBusinessException tfbe) {
-				throw new TradistaBusinessException(tfbe.getMessage());
-			} catch (TradistaFlowTechnicalException tfte) {
-				throw new TradistaFlowTechnicalException(tfte.getMessage());
-			}
+		if (ratingAgency.getId() == 0) {
+			Status initialStatus = workflowService.getInitialStatus(ratingAgency.getWorkflow());
+			ratingAgency.setStatus(initialStatus);
+			logger.info("Initializing status of new rating agency '{}' to '{}'.", ratingAgency.getName(),
+					initialStatus != null ? initialStatus.getName() : null);
+		}
+		if (!StringUtils.isBlank(action)) {
+			ratingAgency = workflowService.applyAction(ratingAgency, action);
 		}
 		return RatingSQL.saveRatingAgency(ratingAgency);
-	}
-
-	private Workflow<?> resolveWorkflow(RatingAgency ratingAgency) throws TradistaFlowBusinessException {
-		try {
-			return WorkflowManager.getWorkflowByName(ratingAgency.getClass().getSimpleName());
-		} catch (TradistaFlowBusinessException _) {
-			return WorkflowManager.getWorkflowByName(ratingAgency.getWorkflow());
-		}
 	}
 
 	@Override
@@ -128,9 +114,11 @@ public class RatingServiceBean implements RatingService {
 	@Override
 	public boolean deleteRating(long id) throws TradistaBusinessException {
 		Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(id);
-		if (assignments != null && !assignments.isEmpty()) {
-			throw new TradistaBusinessException(String.format(
-					"This rating is used in %d existing assignments and cannot be deleted.", assignments.size()));
+		if (!CollectionUtils.isEmpty(assignments)) {
+			int count = assignments.size();
+			throw new TradistaBusinessException(
+					String.format("This rating is used in %d existing %s and cannot be deleted.", count,
+							count == 1 ? "assignment" : "assignments"));
 		}
 		return RatingSQL.deleteRating(id);
 	}

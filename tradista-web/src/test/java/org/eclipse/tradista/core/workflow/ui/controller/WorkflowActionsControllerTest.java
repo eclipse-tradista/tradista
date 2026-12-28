@@ -60,7 +60,6 @@ class WorkflowActionsControllerTest {
 		active.setName("ACTIVE");
 		agency.setStatus(active);
 
-		when(workflowBusinessDelegate.resolveWorkflow(agency)).thenReturn("Deactivatable");
 		when(workflowBusinessDelegate.getAvailableActionsFromStatus("Deactivatable", active))
 				.thenReturn(Set.of("DEACTIVATE"));
 

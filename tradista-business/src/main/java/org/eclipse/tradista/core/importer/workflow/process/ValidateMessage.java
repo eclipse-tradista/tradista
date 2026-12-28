@@ -1,7 +1,8 @@
 package org.eclipse.tradista.core.importer.workflow.process;
 
 import org.eclipse.tradista.core.importer.service.ImporterBusinessDelegate;
-import org.eclipse.tradista.core.message.workflow.mapping.IncomingMessage;
+import org.eclipse.tradista.core.message.model.IncomingMessage;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
 
 import finance.tradista.flow.model.Process;
 import jakarta.persistence.Entity;
@@ -24,7 +25,7 @@ import jakarta.persistence.Transient;
  ********************************************************************************/
 
 @Entity
-public class ValidateMessage extends Process<IncomingMessage> {
+public class ValidateMessage extends Process<WorkflowObjectAdapter<IncomingMessage>> {
 
 	private static final long serialVersionUID = 405172602649208130L;
 
@@ -33,7 +34,7 @@ public class ValidateMessage extends Process<IncomingMessage> {
 
 	public ValidateMessage() {
 		importerBusinessDelegate = new ImporterBusinessDelegate();
-		setTask(msg -> importerBusinessDelegate.validateMessage(msg.getOriginalMessage()));
+		setTask(adapter -> importerBusinessDelegate.validateMessage(adapter.getObject()));
 	}
 
 }

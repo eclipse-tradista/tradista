@@ -1,8 +1,9 @@
 package org.eclipse.tradista.security.repo.workflow.guard;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
+import org.eclipse.tradista.security.repo.model.RepoTrade;
 import org.eclipse.tradista.security.repo.service.RepoTradeBusinessDelegate;
-import org.eclipse.tradista.security.repo.workflow.mapping.RepoTrade;
 
 import finance.tradista.flow.model.Guard;
 import jakarta.persistence.Entity;
@@ -25,7 +26,7 @@ import jakarta.persistence.Transient;
  ********************************************************************************/
 
 @Entity
-public class IsPartiallyTerminated extends Guard<RepoTrade> {
+public class IsPartiallyTerminated extends Guard<WorkflowObjectAdapter<RepoTrade>> {
 
 	@Transient
 	private RepoTradeBusinessDelegate repoTradeBusinessDelegate;
@@ -34,12 +35,12 @@ public class IsPartiallyTerminated extends Guard<RepoTrade> {
 
 	public IsPartiallyTerminated() {
 		repoTradeBusinessDelegate = new RepoTradeBusinessDelegate();
-		setPredicate(trade -> {
+		setPredicate(adapter -> {
+			RepoTrade trade = adapter.getObject();
 			// Get the previous state of the trade
-			org.eclipse.tradista.security.repo.model.RepoTrade oldTrade = repoTradeBusinessDelegate
-					.getRepoTradeById(trade.getId());
+			RepoTrade oldTrade = repoTradeBusinessDelegate.getRepoTradeById(trade.getId());
 			// The guard returns true only if the notional has been reduced.
-			boolean isPartiallyTerminated = (trade.getCashAmount().compareTo(oldTrade.getAmount()) == -1);
+			boolean isPartiallyTerminated = (trade.getAmount().compareTo(oldTrade.getAmount()) == -1);
 			if (!isPartiallyTerminated) {
 				throw new TradistaBusinessException("The cash amount has not been reduced.");
 			}

@@ -2,8 +2,9 @@ package org.eclipse.tradista.security.repo.workflow.condition;
 
 import java.math.BigDecimal;
 
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
+import org.eclipse.tradista.security.repo.model.RepoTrade;
 import org.eclipse.tradista.security.repo.pricer.RepoPricerUtil;
-import org.eclipse.tradista.security.repo.workflow.mapping.RepoTrade;
 
 import finance.tradista.flow.model.Condition;
 import jakarta.persistence.Entity;
@@ -25,18 +26,19 @@ import jakarta.persistence.Entity;
  ********************************************************************************/
 
 @Entity
-public class IsAllocated extends Condition<RepoTrade> {
+public class IsAllocated extends Condition<WorkflowObjectAdapter<RepoTrade>> {
 
 	private static final long serialVersionUID = -1790346124051863865L;
 
 	public IsAllocated() {
-		setFunction(trade -> {
+		setFunction(adapter -> {
+			RepoTrade trade = adapter.getObject();
 			// Calculate the total MTM value of the collateral
-			BigDecimal collateralValue = RepoPricerUtil.getPendingCollateralValue(trade.getOriginalRepoTrade(),
-					trade.getCollateralToAdd(), trade.getCollateralToRemove());
+			BigDecimal collateralValue = RepoPricerUtil.getPendingCollateralValue(trade, trade.getCollateralToAdd(),
+					trade.getCollateralToRemove());
 
 			// Calculate the current value of cash
-			BigDecimal cashValue = RepoPricerUtil.getCurrentCashValue(trade.getOriginalRepoTrade());
+			BigDecimal cashValue = RepoPricerUtil.getCurrentCashValue(trade);
 
 			// Compare collateral and cash values
 

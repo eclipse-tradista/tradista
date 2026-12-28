@@ -121,8 +121,14 @@ class SpecificRepoTradeValidatorTest {
 
 	@Test
 	void testMissingStatus() {
-		SpecificRepoTrade trade = createValidTradeBuilder().status(null).build();
+		SpecificRepoTrade trade = createValidTradeBuilder().id(1L).status(null).build();
 		assertThrows(TradistaBusinessException.class, () -> validator.validateTrade(trade));
+	}
+
+	@Test
+	void testMissingStatusOnNewTradeIsAllowed() throws TradistaBusinessException {
+		SpecificRepoTrade trade = createValidTradeBuilder().id(0L).status(null).build();
+		validator.validateTrade(trade);
 	}
 
 	@Test
