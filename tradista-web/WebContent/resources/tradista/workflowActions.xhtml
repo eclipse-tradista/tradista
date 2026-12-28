@@ -1,0 +1,45 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:cc="http://java.sun.com/jsf/composite"
+	xmlns:p="http://primefaces.org/ui">
+
+	<cc:interface>
+		<cc:attribute name="workflowObject"
+			type="org.eclipse.tradista.core.workflow.model.WorkflowObject"
+			required="true" />
+		<cc:attribute name="selectedAction" type="java.lang.String"
+			required="true" />
+		<cc:attribute name="onAction" method-signature="void execute()"
+			required="true" />
+		<cc:attribute name="update" default="@form" />
+	</cc:interface>
+
+	<cc:implementation>
+		<ui:param name="actions"
+			value="#{workflowActionsController.getAvailableActions(cc.attrs.workflowObject)}" />
+
+		<p:commandButton
+			value="#{workflowActionsController.formatActionLabel(actions[0])}"
+			action="#{cc.attrs.onAction}" update="#{cc.attrs.update}"
+			styleClass="rounded-button"
+			rendered="#{not empty actions and actions.size() == 1}">
+			<f:setPropertyActionListener value="#{actions[0]}"
+				target="#{cc.attrs.selectedAction}" />
+		</p:commandButton>
+
+		<h:panelGroup
+			rendered="#{not empty actions and actions.size() ge 2}">
+			<p:outputLabel value="Action: " styleClass="tradista-menu-item" />
+			<p:selectOneMenu value="#{cc.attrs.selectedAction}"
+				styleClass="tradista-menu-item" style="margin-right: 10px;"
+				autoWidth="false">
+				<f:selectItems value="#{actions}" var="act" itemValue="#{act}"
+					itemLabel="#{workflowActionsController.formatActionLabel(act)}" />
+			</p:selectOneMenu>
+			<p:commandButton value="Apply" action="#{cc.attrs.onAction}"
+				update="#{cc.attrs.update}" styleClass="rounded-button" />
+		</h:panelGroup>
+	</cc:implementation>
+</ui:composition>

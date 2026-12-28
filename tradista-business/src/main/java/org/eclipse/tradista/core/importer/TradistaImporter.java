@@ -138,7 +138,7 @@ public abstract class TradistaImporter<X> implements Importer<X> {
 				.getInitialStatus(workflowName);
 
 		message = message.toBuilder().status(initialStatus).build();
-		return (IncomingMessage) messageBusinessDelegate.applyAction(message, ActionConstants.NEW);
+		return (IncomingMessage) messageBusinessDelegate.applyAction(message, ActionConstants.CREATE);
 	}
 
 	@SuppressWarnings("unchecked")

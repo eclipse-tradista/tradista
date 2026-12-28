@@ -32,7 +32,7 @@ class MessageValidatorTest {
 
 	static {
 		status = new Status();
-		status.setName(StatusConstants.CREATED);
+		status.setName(StatusConstants.DRAFT);
 	}
 
 	private IncomingMessage.Builder createValidMessageBuilder() {
@@ -86,8 +86,14 @@ class MessageValidatorTest {
 
 	@Test
 	void testNullStatus() {
-		IncomingMessage message = createValidMessageBuilder().status(null).build();
+		IncomingMessage message = createValidMessageBuilder().id(1L).status(null).build();
 		assertThrows(TradistaBusinessException.class, () -> validator.validateMessage(message));
+	}
+
+	@Test
+	void testNullStatusOnNewMessageIsAllowed() {
+		IncomingMessage message = createValidMessageBuilder().id(0L).status(null).build();
+		assertDoesNotThrow(() -> validator.validateMessage(message));
 	}
 
 }

@@ -15,17 +15,19 @@
  ********************************************************************************/
 package org.eclipse.tradista.core.rating.model;
 
+import org.eclipse.tradista.core.common.model.Deactivatable;
 import org.eclipse.tradista.core.common.model.Id;
 import org.eclipse.tradista.core.common.model.TradistaObject;
+import org.eclipse.tradista.core.workflow.model.Status;
 
-public class RatingAgency extends TradistaObject implements Comparable<RatingAgency> {
+public class RatingAgency extends TradistaObject implements Comparable<RatingAgency>, Deactivatable {
 
 	private static final long serialVersionUID = 1L;
 
 	@Id
 	private String name;
 
-	private boolean active = true;
+	private Status status;
 
 	public RatingAgency(String name) {
 		this.name = name;
@@ -35,12 +37,14 @@ public class RatingAgency extends TradistaObject implements Comparable<RatingAge
 		return name;
 	}
 
-	public boolean isActive() {
-		return active;
+	@Override
+	public Status getStatus() {
+		return status;
 	}
 
-	public void setActive(boolean active) {
-		this.active = active;
+	@Override
+	public void setStatus(Status status) {
+		this.status = status;
 	}
 
 	@Override

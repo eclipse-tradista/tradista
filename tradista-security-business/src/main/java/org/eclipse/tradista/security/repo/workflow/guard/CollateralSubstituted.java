@@ -1,7 +1,8 @@
 package org.eclipse.tradista.security.repo.workflow.guard;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.security.repo.workflow.mapping.RepoTrade;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
+import org.eclipse.tradista.security.repo.model.RepoTrade;
 
 import finance.tradista.flow.model.Guard;
 import jakarta.persistence.Entity;
@@ -23,12 +24,13 @@ import jakarta.persistence.Entity;
  ********************************************************************************/
 
 @Entity
-public class CollateralSubstituted extends Guard<RepoTrade> {
+public class CollateralSubstituted extends Guard<WorkflowObjectAdapter<RepoTrade>> {
 
 	private static final long serialVersionUID = 1L;
 
 	public CollateralSubstituted() {
-		setPredicate(trade -> {
+		setPredicate(adapter -> {
+			RepoTrade trade = adapter.getObject();
 			StringBuilder errMsg = new StringBuilder();
 			boolean collateralAdded = trade.getCollateralToAdd() != null && !trade.getCollateralToAdd().isEmpty();
 			boolean collateralRemoved = trade.getCollateralToRemove() != null

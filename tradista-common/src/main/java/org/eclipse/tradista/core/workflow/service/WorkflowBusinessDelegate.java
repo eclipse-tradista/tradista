@@ -11,6 +11,7 @@ import org.eclipse.tradista.core.message.model.Message;
 import org.eclipse.tradista.core.message.model.OutgoingMessage;
 import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.model.Workflow;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
 
 /********************************************************************************
  * Copyright (c) 2023 Olivier Asuncion
@@ -67,6 +68,17 @@ public class WorkflowBusinessDelegate {
 			throw new TradistaBusinessException(errMsg.toString());
 		}
 		return SecurityUtil.runEx(() -> workflowService.getInitialStatus(workflowName));
+	}
+
+	public <T extends WorkflowObject> T initStatus(T workflowObject) throws TradistaBusinessException {
+		if (workflowObject == null) {
+			throw new TradistaBusinessException("The workflow object cannot be null.");
+		}
+		if (StringUtils.isEmpty(workflowObject.getWorkflow())) {
+			throw new TradistaBusinessException("The workflow name is mandatory.");
+		}
+		workflowObject.setStatus(getInitialStatus(workflowObject.getWorkflow()));
+		return workflowObject;
 	}
 
 	public Set<String> getAllMessageStatusNames() {

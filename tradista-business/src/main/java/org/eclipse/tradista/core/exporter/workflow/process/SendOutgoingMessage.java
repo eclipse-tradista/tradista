@@ -1,7 +1,8 @@
 package org.eclipse.tradista.core.exporter.workflow.process;
 
 import org.eclipse.tradista.core.exporter.service.ExporterBusinessDelegate;
-import org.eclipse.tradista.core.message.workflow.mapping.OutgoingMessage;
+import org.eclipse.tradista.core.message.model.OutgoingMessage;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
 
 import finance.tradista.flow.model.Process;
 import jakarta.persistence.Entity;
@@ -24,7 +25,7 @@ import jakarta.persistence.Transient;
  ********************************************************************************/
 
 @Entity
-public class SendOutgoingMessage extends Process<OutgoingMessage> {
+public class SendOutgoingMessage extends Process<WorkflowObjectAdapter<OutgoingMessage>> {
 
 	private static final long serialVersionUID = 8845899160138325978L;
 
@@ -33,7 +34,7 @@ public class SendOutgoingMessage extends Process<OutgoingMessage> {
 
 	public SendOutgoingMessage() {
 		exporterBusinessDelegate = new ExporterBusinessDelegate();
-		setTask(msg -> exporterBusinessDelegate.sendOutgoingMessage(msg.getOriginalMessage()));
+		setTask(adapter -> exporterBusinessDelegate.sendOutgoingMessage(adapter.getObject()));
 	}
 
 }

@@ -4,18 +4,24 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
+import org.eclipse.tradista.core.common.model.TradistaObject;
 import org.eclipse.tradista.core.message.model.IncomingMessage;
 import org.eclipse.tradista.core.message.model.OutgoingMessage;
 import org.eclipse.tradista.core.message.service.MessageBusinessDelegate;
 import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.model.Workflow;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
 import org.eclipse.tradista.core.workflow.model.mapping.StatusMapper;
 import org.eclipse.tradista.core.workflow.model.mapping.WorkflowMapper;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
 import org.jboss.ejb3.annotation.SecurityDomain;
 import org.springframework.util.CollectionUtils;
 
 import finance.tradista.flow.exception.TradistaFlowBusinessException;
+import finance.tradista.flow.exception.TradistaFlowTechnicalException;
 import finance.tradista.flow.service.WorkflowManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.PermitAll;
@@ -40,13 +46,38 @@ import jakarta.ejb.Stateless;
 @SecurityDomain(value = "other")
 @PermitAll
 @Stateless
-public class WorkflowServiceBean implements WorkflowService {
+public class WorkflowServiceBean implements WorkflowService, LocalWorkflowService {
 
 	private MessageBusinessDelegate messageBusinessDelegate;
 
 	@PostConstruct
 	private void initialize() {
 		messageBusinessDelegate = new MessageBusinessDelegate();
+	}
+
+	@SuppressWarnings("rawtypes")
+	@Override
+	public <T extends TradistaObject & WorkflowObject> T applyAction(T workflowObject, String action)
+			throws TradistaBusinessException {
+		if (workflowObject == null) {
+			throw new TradistaBusinessException("The workflow object cannot be null.");
+		}
+		if (StringUtils.isBlank(action)) {
+			return workflowObject;
+		}
+		try {
+			finance.tradista.flow.model.Workflow workflow = WorkflowManager
+					.getWorkflowByName(workflowObject.getWorkflow());
+			WorkflowObjectAdapter<T> adapter = new WorkflowObjectAdapter<>(workflowObject, workflow);
+			adapter = WorkflowManager.applyAction(adapter, action);
+			T result = adapter.getObject();
+			workflowObject.setStatus(result.getStatus());
+			return result;
+		} catch (TradistaFlowBusinessException tfbe) {
+			throw new TradistaBusinessException(tfbe.getMessage());
+		} catch (TradistaFlowTechnicalException tfte) {
+			throw new TradistaTechnicalException(tfte.getMessage());
+		}
 	}
 
 	@Override

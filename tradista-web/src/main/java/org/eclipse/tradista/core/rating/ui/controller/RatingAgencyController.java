@@ -31,6 +31,7 @@ import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.service.RatingBusinessDelegate;
 import org.primefaces.event.CellEditEvent;
+import org.springframework.util.CollectionUtils;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.faces.application.FacesMessage;
@@ -58,6 +59,8 @@ public class RatingAgencyController implements Serializable {
 
 	private String newRatingDescription;
 
+	private String selectedAction;
+
 	@Inject
 	private RatingBusinessDelegate ratingBusinessDelegate;
 
@@ -69,17 +72,14 @@ public class RatingAgencyController implements Serializable {
 	private void loadAllAgencies() {
 		Set<RatingAgency> agencies = ratingBusinessDelegate.getAllRatingAgencies();
 		allAgencies = new ArrayList<>();
-		if (agencies != null) {
-			for (RatingAgency ag : agencies) {
-				if (ag.isActive()) {
-					allAgencies.add(ag);
-				}
-			}
+		if (!CollectionUtils.isEmpty(agencies)) {
+			allAgencies.addAll(agencies);
 			Collections.sort(allAgencies);
 		}
 	}
 
 	public void load() {
+		selectedAction = null;
 		if (agency != null) {
 			try {
 				Set<Rating> agsRatings = ratingBusinessDelegate.getRatingsByAgencyId(agency.getId());
@@ -93,6 +93,8 @@ public class RatingAgencyController implements Serializable {
 				FacesContext.getCurrentInstance().addMessage(null,
 						new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, te.getMessage()));
 			}
+		} else if (ratings != null) {
+			ratings.clear();
 		}
 	}
 
@@ -105,14 +107,37 @@ public class RatingAgencyController implements Serializable {
 		try {
 			RatingAgency newAg = new RatingAgency(newAgencyName);
 			long id = ratingBusinessDelegate.saveRatingAgency(newAg);
-			newAg.setId(id);
-			allAgencies.add(newAg);
-			Collections.sort(allAgencies);
-			agency = newAg;
+			loadAllAgencies();
+			agency = ratingBusinessDelegate.getRatingAgencyById(id);
 			newAgencyName = StringUtils.EMPTY;
-			load(); // refresh ratings
+			load(); // refresh ratings and available actions
 			FacesContext.getCurrentInstance().addMessage(null,
 					new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Rating Agency successfully saved."));
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
+			FacesContext.getCurrentInstance().addMessage(null,
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, te.getMessage()));
+		}
+	}
+
+	public void applyAction() {
+		if (agency == null) {
+			FacesContext.getCurrentInstance().addMessage(null,
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, "Please select an agency first."));
+			return;
+		}
+		if (StringUtils.isBlank(selectedAction)) {
+			FacesContext.getCurrentInstance().addMessage(null,
+					new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, "Please select an action."));
+			return;
+		}
+		try {
+			ratingBusinessDelegate.saveRatingAgency(agency, selectedAction);
+			long agencyId = agency.getId();
+			loadAllAgencies();
+			agency = ratingBusinessDelegate.getRatingAgencyById(agencyId);
+			load();
+			FacesContext.getCurrentInstance().addMessage(null,
+					new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Rating Agency status successfully updated."));
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, te.getMessage()));
@@ -177,26 +202,17 @@ public class RatingAgencyController implements Serializable {
 			return;
 		}
 		try {
-			boolean softDeleted = false;
-			try {
-				ratingBusinessDelegate.deleteRatingAgency(agency.getId());
-			} catch (TradistaBusinessException | TradistaTechnicalException te) {
-				FacesContext.getCurrentInstance().addMessage(null,
-						new FacesMessage(FacesMessage.SEVERITY_WARN, "Warning", te.getMessage()));
-				softDeleted = true;
-			}
-
-			if (!softDeleted) {
-				FacesContext.getCurrentInstance().addMessage(null,
-						new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Rating Agency successfully deleted."));
-			}
+			ratingBusinessDelegate.deleteRatingAgency(agency.getId());
+			FacesContext.getCurrentInstance().addMessage(null,
+					new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Rating Agency successfully deleted."));
 			allAgencies.remove(agency);
 			agency = null;
+			selectedAction = null;
 			if (ratings != null) {
 				ratings.clear();
 			}
 			loadAllAgencies();
-		} catch (TradistaTechnicalException te) {
+		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(null,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR, te.getMessage()));
 		}
@@ -281,5 +297,13 @@ public class RatingAgencyController implements Serializable {
 
 	public void setNewRatingDescription(String newRatingDescription) {
 		this.newRatingDescription = newRatingDescription;
+	}
+
+	public String getSelectedAction() {
+		return selectedAction;
+	}
+
+	public void setSelectedAction(String selectedAction) {
+		this.selectedAction = selectedAction;
 	}
 }

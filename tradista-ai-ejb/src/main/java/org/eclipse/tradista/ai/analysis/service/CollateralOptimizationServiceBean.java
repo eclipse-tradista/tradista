@@ -186,7 +186,8 @@ public class CollateralOptimizationServiceBean implements CollateralOptimization
 							if (assignments != null && !assignments.isEmpty()) {
 								StringBuilder rSb = new StringBuilder();
 								for (RatingAssignment ra : assignments) {
-									if (ra.getRating() != null
+									if (ra.getRating() != null && ra.getRating().getAgency() != null
+											&& ra.getRating().getAgency().isActive()
 											&& (ra.getValidTo() == null || !ra.getValidTo().isBefore(today))) {
 										if (!rSb.isEmpty()) {
 											rSb.append("; ");

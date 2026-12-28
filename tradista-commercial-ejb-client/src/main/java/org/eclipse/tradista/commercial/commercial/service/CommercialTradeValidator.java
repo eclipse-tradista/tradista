@@ -36,6 +36,9 @@ public class CommercialTradeValidator extends DefaultTradeValidator {
 	public void validateTrade(Trade<? extends Product> trade) throws TradistaBusinessException {
 		StringBuilder errMsg = validateTradeBasics(trade);
 		CommercialTrade commercialTrade = (CommercialTrade) trade;
+		if (commercialTrade.getId() != 0 && commercialTrade.getStatus() == null) {
+			errMsg.append(String.format("The status is mandatory.%n"));
+		}
 		if (StringUtils.isBlank(commercialTrade.getDocumentReference())) {
 			errMsg.append(String.format("The document reference is mandatory.%n"));
 		}

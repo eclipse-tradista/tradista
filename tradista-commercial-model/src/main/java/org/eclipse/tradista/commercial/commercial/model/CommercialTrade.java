@@ -136,6 +136,15 @@ public class CommercialTrade extends Trade<Product> {
 
 		@Override
 		public CommercialTrade build() {
+			if (items != null && !items.isEmpty()) {
+				BigDecimal totalAmount = BigDecimal.ZERO;
+				for (CommercialCashFlow item : items) {
+					if (item.getAmount() != null) {
+						totalAmount = totalAmount.add(item.getAmount());
+					}
+				}
+				amount(totalAmount);
+			}
 			return new CommercialTrade(this);
 		}
 	}

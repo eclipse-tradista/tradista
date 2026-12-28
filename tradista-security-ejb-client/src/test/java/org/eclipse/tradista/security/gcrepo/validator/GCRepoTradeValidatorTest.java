@@ -123,8 +123,14 @@ class GCRepoTradeValidatorTest {
 
 	@Test
 	void testMissingStatus() {
-		GCRepoTrade trade = createValidTradeBuilder().status(null).build();
+		GCRepoTrade trade = createValidTradeBuilder().id(1L).status(null).build();
 		assertThrows(TradistaBusinessException.class, () -> validator.validateTrade(trade));
+	}
+
+	@Test
+	void testMissingStatusOnNewTradeIsAllowed() throws TradistaBusinessException {
+		GCRepoTrade trade = createValidTradeBuilder().id(0L).status(null).build();
+		validator.validateTrade(trade);
 	}
 
 	@Test

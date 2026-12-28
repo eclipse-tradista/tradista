@@ -2,6 +2,7 @@
 	xmlns:h="http://java.sun.com/jsf/html"
 	xmlns:f="http://java.sun.com/jsf/core"
 	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:t="http://java.sun.com/jsf/composite/tradista"
 	xmlns:p="http://primefaces.org/ui" template="/WEB-INF/template.xhtml">
 	<ui:define name="title">Eclipse Tradista Rating Agencies</ui:define>
 	<ui:define name="viewname">Eclipse Tradista Rating Agencies</ui:define>
@@ -17,9 +18,15 @@
 							<p:outputLabel value="Select an Agency: " styleClass="tradista-menu-item" />
 							<p:selectOneMenu value="#{ratingAgencyController.agency}" converter="ratingAgencyConverter" style="margin-right: 10px;">
 								<f:selectItem itemLabel="Select One" itemValue="#{null}" noSelectionOption="true" />
-								<f:selectItems value="#{ratingAgencyController.allAgencies}" var="ag" itemLabel="#{ag.name}" itemValue="#{ag}" />
-								<p:ajax event="change" listener="#{ratingAgencyController.load}" update=":ratingAgencyForm:ratingsTable :ratingAgencyForm:deleteAgencyBtnWrapper :ratingAgencyForm:addRatingBtnWrapper" />
+								<f:selectItems value="#{ratingAgencyController.allAgencies}" var="ag" itemLabel="#{ag.name} (#{ag.status})" itemValue="#{ag}" />
+								<p:ajax event="change" listener="#{ratingAgencyController.load}" update=":ratingAgencyForm:ratingsTable :ratingAgencyForm:deleteAgencyBtnWrapper :ratingAgencyForm:applyActionWrapper :ratingAgencyForm:addRatingBtnWrapper" />
 							</p:selectOneMenu>
+							<h:panelGroup id="applyActionWrapper" style="margin-right: 10px;">
+								<t:workflowActions
+									workflowObject="#{ratingAgencyController.agency}"
+									selectedAction="#{ratingAgencyController.selectedAction}"
+									onAction="#{ratingAgencyController.applyAction}" />
+							</h:panelGroup>
 							<h:panelGroup id="deleteAgencyBtnWrapper">
 								<p:commandButton id="deleteAgencyBtn" value="Delete Agency" action="#{ratingAgencyController.deleteAgency}" update="@form" styleClass="rounded-button ui-button-danger" disabled="#{ratingAgencyController.agency == null}">
 									<p:confirm header="Confirmation" message="Are you sure you want to delete this agency?" icon="pi pi-exclamation-triangle" />
@@ -45,7 +52,7 @@
 						<p:column>
 							<p:card style="max-width: 900px; margin-top: 10px; margin-bottom: 15px;">
 								<p:dataTable id="ratingsTable" var="rating" value="#{ratingAgencyController.ratings}"
-									editable="true" editMode="cell"
+									editable="#{ratingAgencyController.agency != null and ratingAgencyController.agency.active}" editMode="cell"
 									tableStyleClass="tradista-datatable" size="small"
 									tableStyle="width: 100%;">
 									<p:ajax event="cellEdit" listener="#{ratingAgencyController.onRatingEdit}" update=":ratingAgencyForm:msg" />
@@ -78,7 +85,8 @@
 										style="width: 10%; text-align: center;">
 										<p:commandButton class="rounded-button ui-button-danger" icon="pi pi-trash"
 											actionListener="#{ratingAgencyController.deleteRating(rating)}"
-											update=":ratingAgencyForm:ratingsTable :ratingAgencyForm:msg">
+											update=":ratingAgencyForm:ratingsTable :ratingAgencyForm:msg"
+											disabled="#{ratingAgencyController.agency == null or not ratingAgencyController.agency.active}">
 										</p:commandButton>
 									</p:column>
 								</p:dataTable>
@@ -92,8 +100,8 @@
 							<p:inputText value="#{ratingAgencyController.newRatingCode}" placeholder="Rating Code" style="margin-right: 10px;" />
 							<p:inputText value="#{ratingAgencyController.newRatingDescription}" placeholder="Description" style="margin-right: 10px;" />
 							<h:panelGroup id="addRatingBtnWrapper">
-								<p:commandButton id="addRatingBtn" value="Add Rating" action="#{ratingAgencyController.saveRating}" update="@form" styleClass="rounded-button" disabled="#{ratingAgencyController.agency == null}" />
-								<p:tooltip for="addRatingBtnWrapper" value="Please select an agency first to add a rating." rendered="#{ratingAgencyController.agency == null}" styleClass="tooltip-primary" />
+								<p:commandButton id="addRatingBtn" value="Add Rating" action="#{ratingAgencyController.saveRating}" update="@form" styleClass="rounded-button" disabled="#{ratingAgencyController.agency == null or not ratingAgencyController.agency.active}" />
+								<p:tooltip for="addRatingBtnWrapper" value="Please select an active agency first to add a rating." rendered="#{ratingAgencyController.agency == null or not ratingAgencyController.agency.active}" styleClass="tooltip-primary" />
 							</h:panelGroup>
 						</p:column>
 					</p:row>

@@ -78,7 +78,7 @@ public abstract class RepoTradeValidator extends DefaultTradeValidator {
 		}
 
 		// For the moment, only Repos support Workflows.
-		if (repoTrade.getStatus() == null) {
+		if (repoTrade.getId() != 0 && repoTrade.getStatus() == null) {
 			errMsg.append(String.format("The status is mandatory.%n"));
 		}
 

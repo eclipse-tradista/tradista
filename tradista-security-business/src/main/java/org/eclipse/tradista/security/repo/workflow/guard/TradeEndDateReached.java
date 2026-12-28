@@ -3,7 +3,8 @@ package org.eclipse.tradista.security.repo.workflow.guard;
 import java.time.LocalDate;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.security.repo.workflow.mapping.RepoTrade;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
+import org.eclipse.tradista.security.repo.model.RepoTrade;
 
 import finance.tradista.flow.model.Guard;
 import jakarta.persistence.Entity;
@@ -25,13 +26,13 @@ import jakarta.persistence.Entity;
  ********************************************************************************/
 
 @Entity
-public class TradeEndDateReached extends Guard<RepoTrade> {
+public class TradeEndDateReached extends Guard<WorkflowObjectAdapter<RepoTrade>> {
 
 	private static final long serialVersionUID = 5851944303197124273L;
 
 	public TradeEndDateReached() {
-		setPredicate(trade -> {
-			boolean isTradeEndDateReached = !LocalDate.now().isBefore(trade.getEndDate());
+		setPredicate(adapter -> {
+			boolean isTradeEndDateReached = !LocalDate.now().isBefore(adapter.getObject().getEndDate());
 			if (!isTradeEndDateReached) {
 				throw new TradistaBusinessException("The trade end date has not been reached.");
 			}

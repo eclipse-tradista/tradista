@@ -1,7 +1,8 @@
 package org.eclipse.tradista.security.repo.workflow.guard;
 
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.security.repo.workflow.mapping.RepoTrade;
+import org.eclipse.tradista.core.workflow.model.mapping.WorkflowObjectAdapter;
+import org.eclipse.tradista.security.repo.model.RepoTrade;
 
 import finance.tradista.flow.model.Guard;
 import jakarta.persistence.Entity;
@@ -23,13 +24,13 @@ import jakarta.persistence.Entity;
  ********************************************************************************/
 
 @Entity
-public class IsSubstitutionAllowed extends Guard<RepoTrade> {
+public class IsSubstitutionAllowed extends Guard<WorkflowObjectAdapter<RepoTrade>> {
 
 	private static final long serialVersionUID = 1L;
 
 	public IsSubstitutionAllowed() {
-		setPredicate(t -> {
-			if (!t.isRightOfSubstitution()) {
+		setPredicate(adapter -> {
+			if (!adapter.getObject().isRightOfSubstitution()) {
 				throw new TradistaBusinessException("The Repo trade has no substitution right.");
 			}
 			return true;

@@ -13,6 +13,7 @@ import java.util.Set;
 import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
+import org.eclipse.tradista.core.book.ui.controller.BookController;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.currency.model.Currency;
@@ -96,6 +97,15 @@ public class SpecificRepoTradeController implements Serializable {
 	@Inject
 	private SecurityBusinessDelegate securityBusinessDelegate;
 
+	@Inject
+	private BookController bookController;
+
+	@Inject
+	private SpecificRepoCollateralController specificRepoCollateralController;
+
+	@Inject
+	private SpecificRepoPartialTerminationController specificRepoPartialTerminationController;
+
 	private String idToBeLoaded;
 
 	private String[] allInterestTypes;
@@ -107,8 +117,6 @@ public class SpecificRepoTradeController implements Serializable {
 	private Workflow workflow;
 
 	private String action;
-
-	private String[] allAvailableActions;
 
 	// Used to get the reduction amount in case of partial termination
 	private BigDecimal originalCashAmount;
@@ -127,8 +135,7 @@ public class SpecificRepoTradeController implements Serializable {
 				.toArray(Tenor[]::new);
 		allSecurities = securityBusinessDelegate.getAllSecurities();
 		workflow = workflowBusinessDelegate.getWorkflowByName(SpecificRepoTrade.SPECIFIC_REPO);
-		trade = SpecificRepoTrade.create();
-		trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+		trade = workflowBusinessDelegate.initStatus(SpecificRepoTrade.create());
 		setDirection(Direction.BUY);
 		setInterestType(FIXED);
 		setTradeDate(LocalDate.now());
@@ -401,7 +408,9 @@ public class SpecificRepoTradeController implements Serializable {
 
 	public void save() {
 		try {
-			final String actionToApply = (action != null) ? action : ActionConstants.NEW;
+			updateTrade(specificRepoCollateralController.getAddedSecurities(),
+					specificRepoCollateralController.getRemovedSecurities());
+			final String actionToApply = (action != null) ? action : ActionConstants.CREATE;
 
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
@@ -410,12 +419,10 @@ public class SpecificRepoTradeController implements Serializable {
 			}
 			long tradeId = specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, actionToApply);
 			trade = specificRepoTradeBusinessDelegate.getSpecificRepoTradeById(tradeId);
-			Set<String> availableActions = workflowBusinessDelegate.getAvailableActionsFromStatus(workflow.getName(),
-					trade.getStatus());
-			if (availableActions != null && !availableActions.isEmpty()) {
-				allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-			}
 			originalCashAmount = trade.getAmount();
+			bookController.loadBook();
+			specificRepoCollateralController.refresh(trade.getId());
+			specificRepoPartialTerminationController.refresh(trade.getId());
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
 					"Trade " + trade.getId() + " successfully saved"));
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
@@ -431,7 +438,7 @@ public class SpecificRepoTradeController implements Serializable {
 		Map<Security, Map<Book, BigDecimal>> oldCollateralToRemove = trade.getCollateralToRemove();
 		try {
 			trade.setId(0);
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
 				trade.setIndexTenor(null);
@@ -442,13 +449,8 @@ public class SpecificRepoTradeController implements Serializable {
 			trade.setCollateralToAdd(null);
 			trade.setCollateralToRemove(null);
 			trade.setPartialTerminations(null);
-			long tradeId = specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, ActionConstants.NEW);
+			long tradeId = specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, ActionConstants.CREATE);
 			trade = specificRepoTradeBusinessDelegate.getSpecificRepoTradeById(tradeId);
-			Set<String> availableActions = workflowBusinessDelegate.getAvailableActionsFromStatus(workflow.getName(),
-					trade.getStatus());
-			if (availableActions != null && !availableActions.isEmpty()) {
-				allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-			}
 			originalCashAmount = trade.getAmount();
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
 					"Trade " + trade.getId() + " successfully created"));
@@ -469,11 +471,6 @@ public class SpecificRepoTradeController implements Serializable {
 			SpecificRepoTrade specificRepoTrade = specificRepoTradeBusinessDelegate.getSpecificRepoTradeById(tradeId);
 			if (specificRepoTrade != null) {
 				this.trade = specificRepoTrade;
-				Set<String> availableActions = workflowBusinessDelegate
-						.getAvailableActionsFromStatus(workflow.getName(), specificRepoTrade.getStatus());
-				if (availableActions != null && !availableActions.isEmpty()) {
-					allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-				}
 				originalCashAmount = specificRepoTrade.getAmount();
 				FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO,
 						"Info", "Trade " + trade.getId() + " successfully loaded."));
@@ -494,7 +491,7 @@ public class SpecificRepoTradeController implements Serializable {
 	public void clear() {
 		trade = SpecificRepoTrade.create();
 		try {
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR,
 					"Error", String.format("Could not clear trade data: %s", te.getMessage())));
@@ -503,7 +500,6 @@ public class SpecificRepoTradeController implements Serializable {
 		setStartDate(LocalDate.now());
 		originalCashAmount = null;
 		action = null;
-		allAvailableActions = null;
 		FacesContext.getCurrentInstance().addMessage(TRADE_MSG,
 				new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Form cleared"));
 	}
@@ -521,14 +517,6 @@ public class SpecificRepoTradeController implements Serializable {
 			trade.setIndex(null);
 			trade.setIndexTenor(null);
 		}
-	}
-
-	public String[] getAllAvailableActions() {
-		return allAvailableActions;
-	}
-
-	public void setAllAvailableActions(String[] allAvailableActions) {
-		this.allAvailableActions = allAvailableActions;
 	}
 
 	public BigDecimal getOriginalCashAmount() {

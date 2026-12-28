@@ -2,6 +2,7 @@
 	xmlns:h="http://java.sun.com/jsf/html"
 	xmlns:f="http://java.sun.com/jsf/core"
 	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:t="http://java.sun.com/jsf/composite/tradista"
 	xmlns:p="http://primefaces.org/ui" template="/WEB-INF/template.xhtml">
 	<ui:define name="title">Eclipse Tradista Specific Repo Dashboard</ui:define>
 	<ui:define name="viewname">Eclipse Tradista Specific Repo Dashboard</ui:define>
@@ -305,28 +306,10 @@
 										<f:facet name="footer">
 											<p:row>
 												<p:column colspan="8">
-													<p:outputLabel value="Apply action"
-														rendered="#{specificRepoTradeController.allAvailableActions ne null}" />
-													<p:selectOneMenu
-														value="#{specificRepoTradeController.action}"
-														styleClass="tradista-menu-item"
-														rendered="#{specificRepoTradeController.allAvailableActions ne null}"
-														autoWidth="false">
-														<f:selectItems
-															value="#{specificRepoTradeController.allAvailableActions}" />
-													</p:selectOneMenu>
-													<p:commandButton value="Save" styleClass="rounded-button"
-														update="@form">
-														<f:actionListener
-															binding="#{specificRepoTradeController.updateTrade(specificRepoCollateralController.getAddedSecurities(), specificRepoCollateralController.getRemovedSecurities())}" />
-														<f:actionListener
-															binding="#{specificRepoTradeController.save()}" />
-														<f:actionListener binding="#{bookController.loadBook()}" />
-														<f:actionListener
-															binding="#{specificRepoCollateralController.refresh(specificRepoTradeController.id)}" />
-														<f:actionListener
-															binding="#{specificRepoPartialTerminationController.refresh(specificRepoTradeController.id)}" />
-													</p:commandButton>
+													<t:workflowActions
+														workflowObject="#{specificRepoTradeController.trade}"
+														selectedAction="#{specificRepoTradeController.action}"
+														onAction="#{specificRepoTradeController.save}" />
 													<p:commandButton value="Copy" styleClass="rounded-button"
 														update="@form">
 														<f:actionListener

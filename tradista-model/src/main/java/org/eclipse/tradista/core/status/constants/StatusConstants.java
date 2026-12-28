@@ -21,7 +21,7 @@ public final class StatusConstants {
 	private StatusConstants() {
 	}
 
-	public static final String CREATED = "CREATED";
+	public static final String DRAFT = "DRAFT";
 
 	public static final String CANCELED = "CANCELED";
 
@@ -42,5 +42,9 @@ public final class StatusConstants {
 	public static final String SENT = "SENT";
 
 	public static final String PROCESSED = "PROCESSED";
+
+	public static final String ACTIVE = "ACTIVE";
+
+	public static final String INACTIVE = "INACTIVE";
 
 }

@@ -15,18 +15,24 @@
  ********************************************************************************/
 package org.eclipse.tradista.core.rating.service;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.rating.model.Rating;
 import org.eclipse.tradista.core.rating.model.RatingAgency;
 import org.eclipse.tradista.core.rating.model.RatingAssignment;
 import org.eclipse.tradista.core.rating.persistence.RatingSQL;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.service.LocalWorkflowService;
 import org.jboss.ejb3.annotation.SecurityDomain;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.util.CollectionUtils;
 
 import jakarta.annotation.security.PermitAll;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
 @SecurityDomain(value = "other")
@@ -34,8 +40,27 @@ import jakarta.ejb.Stateless;
 @Stateless
 public class RatingServiceBean implements RatingService {
 
+	private static final Logger logger = LoggerFactory.getLogger(RatingServiceBean.class);
+
+	@EJB
+	private LocalWorkflowService workflowService;
+
 	@Override
 	public long saveRatingAgency(RatingAgency ratingAgency) throws TradistaBusinessException {
+		return saveRatingAgency(ratingAgency, ratingAgency.getId() == 0 ? ActionConstants.CREATE : null);
+	}
+
+	@Override
+	public long saveRatingAgency(RatingAgency ratingAgency, String action) throws TradistaBusinessException {
+		if (ratingAgency.getId() == 0) {
+			Status initialStatus = workflowService.getInitialStatus(ratingAgency.getWorkflow());
+			ratingAgency.setStatus(initialStatus);
+			logger.info("Initializing status of new rating agency '{}' to '{}'.", ratingAgency.getName(),
+					initialStatus != null ? initialStatus.getName() : null);
+		}
+		if (!StringUtils.isBlank(action)) {
+			ratingAgency = workflowService.applyAction(ratingAgency, action);
+		}
 		return RatingSQL.saveRatingAgency(ratingAgency);
 	}
 
@@ -43,45 +68,27 @@ public class RatingServiceBean implements RatingService {
 	public boolean deleteRatingAgency(long id) throws TradistaBusinessException {
 		boolean hasAssignments = false;
 		Set<Rating> ratings = RatingSQL.getRatingsByAgencyId(id);
-		if (ratings != null) {
+		if (!CollectionUtils.isEmpty(ratings)) {
 			for (Rating rating : ratings) {
 				Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(rating.getId());
-				if (assignments != null && !assignments.isEmpty()) {
+				if (!CollectionUtils.isEmpty(assignments)) {
 					hasAssignments = true;
 					break;
 				}
 			}
 		}
 
-		if (!hasAssignments) {
-			if (ratings != null) {
-				for (Rating rating : ratings) {
-					RatingSQL.deleteRating(rating.getId());
-				}
-			}
-			return RatingSQL.hardDeleteRatingAgency(id);
-		} else {
-			boolean deleted = RatingSQL.deleteRatingAgency(id);
-			if (deleted) {
-				java.time.LocalDate today = LocalDate.now(ZoneId.systemDefault());
-				if (ratings != null) {
-					for (Rating rating : ratings) {
-						Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(rating.getId());
-						if (assignments != null) {
-							for (RatingAssignment assignment : assignments) {
-								if (assignment.getValidTo() == null || assignment.getValidTo().isAfter(today)) {
-									assignment.setValidTo(today);
-									RatingSQL.saveRatingAssignment(assignment);
-								}
-							}
-						}
-					}
-				}
-				throw new TradistaBusinessException(
-						"This agency is used by existing ratings. It cannot be physically deleted, but it has been disabled (archived).");
-			}
-			return deleted;
+		if (hasAssignments) {
+			throw new TradistaBusinessException(
+					"This agency is used by existing ratings and cannot be deleted. You can deactivate it instead.");
 		}
+
+		if (!CollectionUtils.isEmpty(ratings)) {
+			for (Rating rating : ratings) {
+				RatingSQL.deleteRating(rating.getId());
+			}
+		}
+		return RatingSQL.deleteRatingAgency(id);
 	}
 
 	@Override
@@ -107,9 +114,11 @@ public class RatingServiceBean implements RatingService {
 	@Override
 	public boolean deleteRating(long id) throws TradistaBusinessException {
 		Set<RatingAssignment> assignments = RatingSQL.getRatingAssignmentsByRatingId(id);
-		if (assignments != null && !assignments.isEmpty()) {
-			throw new TradistaBusinessException(String.format(
-					"This rating is used in %d existing assignments and cannot be deleted.", assignments.size()));
+		if (!CollectionUtils.isEmpty(assignments)) {
+			int count = assignments.size();
+			throw new TradistaBusinessException(
+					String.format("This rating is used in %d existing %s and cannot be deleted.", count,
+							count == 1 ? "assignment" : "assignments"));
 		}
 		return RatingSQL.deleteRating(id);
 	}

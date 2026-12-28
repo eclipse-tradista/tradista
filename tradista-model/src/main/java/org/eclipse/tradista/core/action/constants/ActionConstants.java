@@ -23,7 +23,7 @@ public final class ActionConstants {
 
 	public static final String PARTIALLY_TERMINATE = "PARTIALLY_TERMINATE";
 
-	public static final String NEW = "NEW";
+	public static final String CREATE = "CREATE";
 
 	public static final String VALIDATE = "VALIDATE";
 
@@ -44,5 +44,9 @@ public final class ActionConstants {
 	public static final String PROCESS = "PROCESS";
 
 	public static final String PROCESS_FAILED = "PROCESS_FAILED";
+
+	public static final String ACTIVATE = "ACTIVATE";
+
+	public static final String DEACTIVATE = "DEACTIVATE";
 
 }

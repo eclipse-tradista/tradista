@@ -15,6 +15,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.book.service.BookBusinessDelegate;
+import org.eclipse.tradista.core.book.ui.controller.BookController;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.currency.model.Currency;
@@ -99,6 +100,15 @@ public class GCRepoTradeController implements Serializable {
 	@Inject
 	private WorkflowBusinessDelegate workflowBusinessDelegate;
 
+	@Inject
+	private BookController bookController;
+
+	@Inject
+	private GCRepoCollateralController gcRepoCollateralController;
+
+	@Inject
+	private GCRepoPartialTerminationController gcRepoPartialTerminationController;
+
 	private String idToBeLoaded;
 
 	private String[] allInterestTypes;
@@ -110,8 +120,6 @@ public class GCRepoTradeController implements Serializable {
 	private Workflow workflow;
 
 	private String action;
-
-	private String[] allAvailableActions;
 
 	// Used to get the reduction amount in case of partial termination
 	private BigDecimal originalCashAmount;
@@ -130,8 +138,7 @@ public class GCRepoTradeController implements Serializable {
 				.toArray(Tenor[]::new);
 		allBaskets = gcBasketBusinessDelegate.getAllGCBaskets();
 		workflow = workflowBusinessDelegate.getWorkflowByName(GCRepoTrade.GC_REPO);
-		trade = GCRepoTrade.create();
-		trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+		trade = workflowBusinessDelegate.initStatus(GCRepoTrade.create());
 		setDirection(Direction.BUY);
 		setInterestType(FIXED);
 		setTradeDate(LocalDate.now(ZoneId.systemDefault()));
@@ -404,7 +411,9 @@ public class GCRepoTradeController implements Serializable {
 
 	public void save() {
 		try {
-			final String actionToApply = (action != null) ? action : ActionConstants.NEW;
+			updateTrade(gcRepoCollateralController.getAddedSecurities(),
+					gcRepoCollateralController.getRemovedSecurities());
+			final String actionToApply = (action != null) ? action : ActionConstants.CREATE;
 
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
@@ -413,12 +422,10 @@ public class GCRepoTradeController implements Serializable {
 			}
 			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, actionToApply);
 			trade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(tradeId);
-			Set<String> availableActions = workflowBusinessDelegate.getAvailableActionsFromStatus(workflow.getName(),
-					trade.getStatus());
-			if (availableActions != null && !availableActions.isEmpty()) {
-				allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-			}
 			originalCashAmount = trade.getAmount();
+			bookController.loadBook();
+			gcRepoCollateralController.refresh(trade.getId());
+			gcRepoPartialTerminationController.refresh(trade.getId());
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
 					"Trade " + trade.getId() + " successfully saved"));
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
@@ -434,7 +441,7 @@ public class GCRepoTradeController implements Serializable {
 		Map<Security, Map<Book, BigDecimal>> oldCollateralToRemove = trade.getCollateralToRemove();
 		try {
 			trade.setId(0);
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 			if (interestType == null || interestType.equals(FIXED)) {
 				trade.setIndex(null);
 				trade.setIndexTenor(null);
@@ -445,13 +452,8 @@ public class GCRepoTradeController implements Serializable {
 			trade.setCollateralToAdd(null);
 			trade.setCollateralToRemove(null);
 			trade.setPartialTerminations(null);
-			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, ActionConstants.NEW);
+			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, ActionConstants.CREATE);
 			trade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(tradeId);
-			Set<String> availableActions = workflowBusinessDelegate.getAvailableActionsFromStatus(workflow.getName(),
-					trade.getStatus());
-			if (availableActions != null && !availableActions.isEmpty()) {
-				allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-			}
 			originalCashAmount = trade.getAmount();
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
 					"Trade " + trade.getId() + " successfully created"));
@@ -472,11 +474,6 @@ public class GCRepoTradeController implements Serializable {
 			GCRepoTrade gcTrade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(tradeId);
 			if (gcTrade != null) {
 				this.trade = gcTrade;
-				Set<String> availableActions = workflowBusinessDelegate
-						.getAvailableActionsFromStatus(workflow.getName(), gcTrade.getStatus());
-				if (availableActions != null && !availableActions.isEmpty()) {
-					allAvailableActions = availableActions.toArray(new String[availableActions.size()]);
-				}
 				originalCashAmount = gcTrade.getAmount();
 				FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO,
 						"Info", "Trade " + trade.getId() + " successfully loaded."));
@@ -497,7 +494,7 @@ public class GCRepoTradeController implements Serializable {
 	public void clear() {
 		trade = GCRepoTrade.create();
 		try {
-			trade.setStatus(workflowBusinessDelegate.getInitialStatus(workflow.getName()));
+			workflowBusinessDelegate.initStatus(trade);
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR,
 					"Error", String.format("Could not clear trade data: %s", te.getMessage())));
@@ -506,7 +503,6 @@ public class GCRepoTradeController implements Serializable {
 		setStartDate(LocalDate.now(ZoneId.systemDefault()));
 		originalCashAmount = null;
 		action = null;
-		allAvailableActions = null;
 		FacesContext.getCurrentInstance().addMessage(TRADE_MSG,
 				new FacesMessage(FacesMessage.SEVERITY_INFO, "Info", "Form cleared"));
 	}
@@ -524,14 +520,6 @@ public class GCRepoTradeController implements Serializable {
 			trade.setIndex(null);
 			trade.setIndexTenor(null);
 		}
-	}
-
-	public String[] getAllAvailableActions() {
-		return allAvailableActions;
-	}
-
-	public void setAllAvailableActions(String[] allAvailableActions) {
-		this.allAvailableActions = allAvailableActions;
 	}
 
 	public BigDecimal getOriginalCashAmount() {
