@@ -58,6 +58,14 @@ class RatingBusinessDelegateTest {
 	}
 
 	@Test
+	void testSavePersistedRatingAgencyWithoutStatus() {
+		RatingAgency agency = new RatingAgency("S&P");
+		agency.setId(1L);
+
+		assertThrows(TradistaBusinessException.class, () -> businessDelegate.saveRatingAgency(agency));
+	}
+
+	@Test
 	void testDeleteRatingAgencyInvalidId() {
 		assertThrows(TradistaBusinessException.class, () -> businessDelegate.deleteRatingAgency(0));
 	}

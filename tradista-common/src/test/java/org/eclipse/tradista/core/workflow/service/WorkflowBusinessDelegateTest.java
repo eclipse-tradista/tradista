@@ -1,21 +1,3 @@
-package org.eclipse.tradista.core.workflow.service;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
-import java.lang.reflect.Field;
-
-import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.rating.model.RatingAgency;
-import org.eclipse.tradista.core.status.constants.StatusConstants;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.eclipse.tradista.core.workflow.model.WorkflowObject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -32,19 +14,35 @@ import org.junit.jupiter.api.Test;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+package org.eclipse.tradista.core.workflow.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.Deactivatable;
+import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
 class WorkflowBusinessDelegateTest {
 
-	private WorkflowBusinessDelegate businessDelegate;
+	@Mock
 	private WorkflowService workflowService;
 
-	@BeforeEach
-	void setUp() throws Exception {
-		businessDelegate = new WorkflowBusinessDelegate();
-		workflowService = mock(WorkflowService.class);
-		Field field = WorkflowBusinessDelegate.class.getDeclaredField("workflowService");
-		field.setAccessible(true);
-		field.set(businessDelegate, workflowService);
-	}
+	@InjectMocks
+	private WorkflowBusinessDelegate businessDelegate;
 
 	@Test
 	void testInitStatusNullObjectThrowsException() {
@@ -54,7 +52,7 @@ class WorkflowBusinessDelegateTest {
 	@Test
 	void testInitStatusBlankWorkflowThrowsException() {
 		WorkflowObject wo = mock(WorkflowObject.class);
-		when(wo.getWorkflow()).thenReturn("");
+		when(wo.getWorkflow()).thenReturn(StringUtils.EMPTY);
 		assertThrows(TradistaBusinessException.class, () -> businessDelegate.initStatus(wo));
 	}
 
@@ -62,7 +60,7 @@ class WorkflowBusinessDelegateTest {
 	void testInitStatusSetsInitialStatus() throws TradistaBusinessException {
 		Status draft = new Status();
 		draft.setName(StatusConstants.DRAFT);
-		when(workflowService.getInitialStatus("Deactivatable")).thenReturn(draft);
+		when(workflowService.getInitialStatus(Deactivatable.DEFAULT_WORKFLOW)).thenReturn(draft);
 
 		RatingAgency agency = new RatingAgency("S&P");
 		RatingAgency initialized = businessDelegate.initStatus(agency);

@@ -1,15 +1,3 @@
-package org.eclipse.tradista.core.workflow.service;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.rating.model.RatingAgency;
-import org.eclipse.tradista.core.status.constants.StatusConstants;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.junit.jupiter.api.Test;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -25,6 +13,19 @@ import org.junit.jupiter.api.Test;
  * 
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+
+package org.eclipse.tradista.core.workflow.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.junit.jupiter.api.Test;
 
 class WorkflowServiceBeanTest {
 
@@ -42,7 +43,7 @@ class WorkflowServiceBeanTest {
 		active.setName(StatusConstants.ACTIVE);
 		agency.setStatus(active);
 
-		RatingAgency result = serviceBean.applyAction(agency, "");
+		RatingAgency result = serviceBean.applyAction(agency, StringUtils.EMPTY);
 		assertSame(agency, result);
 		assertEquals(active, result.getStatus());
 	}

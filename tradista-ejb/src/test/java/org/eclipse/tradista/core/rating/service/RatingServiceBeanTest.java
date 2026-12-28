@@ -1,29 +1,3 @@
-package org.eclipse.tradista.core.rating.service;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.when;
-
-import java.util.Set;
-
-import org.eclipse.tradista.core.action.constants.ActionConstants;
-import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.rating.model.Ratable;
-import org.eclipse.tradista.core.rating.model.Rating;
-import org.eclipse.tradista.core.rating.model.RatingAgency;
-import org.eclipse.tradista.core.rating.model.RatingAssignment;
-import org.eclipse.tradista.core.rating.persistence.RatingSQL;
-import org.eclipse.tradista.core.status.constants.StatusConstants;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.eclipse.tradista.core.workflow.service.LocalWorkflowService;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -40,9 +14,45 @@ import org.mockito.MockedStatic;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+package org.eclipse.tradista.core.rating.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
+
+import java.util.Set;
+
+import org.eclipse.tradista.core.action.constants.ActionConstants;
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.Deactivatable;
+import org.eclipse.tradista.core.rating.model.Ratable;
+import org.eclipse.tradista.core.rating.model.Rating;
+import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.rating.model.RatingAssignment;
+import org.eclipse.tradista.core.rating.persistence.RatingSQL;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.service.LocalWorkflowService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
 class RatingServiceBeanTest {
 
-	private final RatingServiceBean serviceBean = new RatingServiceBean();
+	@Mock
+	private LocalWorkflowService workflowService;
+
+	@InjectMocks
+	private RatingServiceBean serviceBean;
 
 	@Test
 	void testDeleteRatingAgencyWithAssignmentsThrowsException() {
@@ -95,28 +105,19 @@ class RatingServiceBeanTest {
 		Status draftStatus = new Status();
 		draftStatus.setId(30L);
 		draftStatus.setName(StatusConstants.DRAFT);
-		draftStatus.setWorkflowName("Deactivatable");
+		draftStatus.setWorkflowName(Deactivatable.DEFAULT_WORKFLOW);
 
 		Status activeStatus = new Status();
 		activeStatus.setId(31L);
 		activeStatus.setName(StatusConstants.ACTIVE);
-		activeStatus.setWorkflowName("Deactivatable");
+		activeStatus.setWorkflowName(Deactivatable.DEFAULT_WORKFLOW);
 
-		LocalWorkflowService workflowService = mock(LocalWorkflowService.class);
-		when(workflowService.getInitialStatus("Deactivatable")).thenReturn(draftStatus);
+		when(workflowService.getInitialStatus(Deactivatable.DEFAULT_WORKFLOW)).thenReturn(draftStatus);
 		when(workflowService.applyAction(agency, ActionConstants.CREATE)).thenAnswer(inv -> {
 			assertEquals(StatusConstants.DRAFT, agency.getStatus().getName());
 			agency.setStatus(activeStatus);
 			return agency;
 		});
-
-		try {
-			java.lang.reflect.Field field = RatingServiceBean.class.getDeclaredField("workflowService");
-			field.setAccessible(true);
-			field.set(serviceBean, workflowService);
-		} catch (ReflectiveOperationException e) {
-			throw new RuntimeException(e);
-		}
 
 		try (MockedStatic<RatingSQL> mockedSql = mockStatic(RatingSQL.class)) {
 			mockedSql.when(() -> RatingSQL.saveRatingAgency(agency)).thenReturn(1L);

@@ -1,22 +1,3 @@
-package org.eclipse.tradista.core.workflow.ui.controller;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.Set;
-
-import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.rating.model.RatingAgency;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.eclipse.tradista.core.workflow.model.WorkflowObject;
-import org.eclipse.tradista.core.workflow.service.WorkflowBusinessDelegate;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -33,19 +14,37 @@ import org.junit.jupiter.api.Test;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+package org.eclipse.tradista.core.workflow.ui.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Set;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.Deactivatable;
+import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
+import org.eclipse.tradista.core.workflow.service.WorkflowBusinessDelegate;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
 class WorkflowActionsControllerTest {
 
-	private WorkflowActionsController controller;
+	@Mock
 	private WorkflowBusinessDelegate workflowBusinessDelegate;
 
-	@BeforeEach
-	void setUp() throws Exception {
-		controller = new WorkflowActionsController();
-		workflowBusinessDelegate = mock(WorkflowBusinessDelegate.class);
-		Field field = WorkflowActionsController.class.getDeclaredField("workflowBusinessDelegate");
-		field.setAccessible(true);
-		field.set(controller, workflowBusinessDelegate);
-	}
+	@InjectMocks
+	private WorkflowActionsController controller;
 
 	@Test
 	void testGetAvailableActionsWithNullObjectOrStatus() {
@@ -60,7 +59,7 @@ class WorkflowActionsControllerTest {
 		active.setName("ACTIVE");
 		agency.setStatus(active);
 
-		when(workflowBusinessDelegate.getAvailableActionsFromStatus("Deactivatable", active))
+		when(workflowBusinessDelegate.getAvailableActionsFromStatus(Deactivatable.DEFAULT_WORKFLOW, active))
 				.thenReturn(Set.of("DEACTIVATE"));
 
 		assertEquals(List.of("DEACTIVATE"), controller.getAvailableActions(agency));
@@ -81,7 +80,7 @@ class WorkflowActionsControllerTest {
 
 	@Test
 	void testFormatActionLabel() {
-		assertEquals("", controller.formatActionLabel(null));
+		assertEquals(StringUtils.EMPTY, controller.formatActionLabel(null));
 		assertEquals("New", controller.formatActionLabel("NEW"));
 		assertEquals("Deactivate", controller.formatActionLabel("DEACTIVATE"));
 		assertEquals("Partially Terminate", controller.formatActionLabel("PARTIALLY_TERMINATE"));

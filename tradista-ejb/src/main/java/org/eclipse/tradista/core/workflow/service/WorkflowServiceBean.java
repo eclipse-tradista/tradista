@@ -55,7 +55,7 @@ public class WorkflowServiceBean implements WorkflowService, LocalWorkflowServic
 		messageBusinessDelegate = new MessageBusinessDelegate();
 	}
 
-	@SuppressWarnings({ "rawtypes", "unchecked" })
+	@SuppressWarnings("rawtypes")
 	@Override
 	public <T extends TradistaObject & WorkflowObject> T applyAction(T workflowObject, String action)
 			throws TradistaBusinessException {

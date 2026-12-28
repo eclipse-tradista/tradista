@@ -1,17 +1,3 @@
-package org.eclipse.tradista.core.workflow.model.mapping;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-
-import org.eclipse.tradista.core.rating.model.RatingAgency;
-import org.eclipse.tradista.core.status.constants.StatusConstants;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.junit.jupiter.api.Test;
-
-import finance.tradista.flow.model.Workflow;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -28,25 +14,40 @@ import finance.tradista.flow.model.Workflow;
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+package org.eclipse.tradista.core.workflow.model.mapping;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import org.eclipse.tradista.core.common.model.Deactivatable;
+import org.eclipse.tradista.core.rating.model.RatingAgency;
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.junit.jupiter.api.Test;
+
+import finance.tradista.flow.model.Workflow;
+
 class WorkflowObjectAdapterTest {
 
 	@Test
 	void testGettersSettersAndStatusSynchronization() {
 		Workflow<WorkflowObjectAdapter<RatingAgency>> flowWorkflow = new Workflow<>();
 		flowWorkflow.setId(6L);
-		flowWorkflow.setName("Deactivatable");
+		flowWorkflow.setName(Deactivatable.DEFAULT_WORKFLOW);
 
 		RatingAgency agency = new RatingAgency("S&P");
 		Status draft = new Status();
 		draft.setId(30L);
 		draft.setName(StatusConstants.DRAFT);
-		draft.setWorkflowName("Deactivatable");
+		draft.setWorkflowName(Deactivatable.DEFAULT_WORKFLOW);
 		agency.setStatus(draft);
 
 		WorkflowObjectAdapter<RatingAgency> adapter = new WorkflowObjectAdapter<>(agency, flowWorkflow);
 
 		assertSame(agency, adapter.getObject());
-		assertEquals("Deactivatable", adapter.getWorkflow());
+		assertEquals(Deactivatable.DEFAULT_WORKFLOW, adapter.getWorkflow());
 		assertEquals(StatusConstants.DRAFT, adapter.getStatus().getName());
 		assertEquals(30L, adapter.getStatus().getId());
 
@@ -58,7 +59,7 @@ class WorkflowObjectAdapterTest {
 		adapter.setStatus(flowActive);
 		assertEquals(StatusConstants.ACTIVE, agency.getStatus().getName());
 		assertEquals(31L, agency.getStatus().getId());
-		assertEquals("Deactivatable", agency.getStatus().getWorkflowName());
+		assertEquals(Deactivatable.DEFAULT_WORKFLOW, agency.getStatus().getWorkflowName());
 
 		RatingAgency replacement = new RatingAgency("Moody's");
 		adapter.setObject(replacement);
@@ -71,7 +72,7 @@ class WorkflowObjectAdapterTest {
 		RatingAgency agency = new RatingAgency("Fitch");
 		WorkflowObjectAdapter<RatingAgency> adapter = new WorkflowObjectAdapter<>(agency, null);
 
-		assertEquals("Deactivatable", adapter.getWorkflow());
+		assertEquals(Deactivatable.DEFAULT_WORKFLOW, adapter.getWorkflow());
 
 		adapter.setObject(null);
 		assertNull(adapter.getWorkflow());
@@ -82,14 +83,14 @@ class WorkflowObjectAdapterTest {
 	void testDeepCloneIsolatesWrappedDomainObject() throws CloneNotSupportedException {
 		Workflow<WorkflowObjectAdapter<RatingAgency>> flowWorkflow = new Workflow<>();
 		flowWorkflow.setId(6L);
-		flowWorkflow.setName("Deactivatable");
+		flowWorkflow.setName(Deactivatable.DEFAULT_WORKFLOW);
 
 		RatingAgency agency = new RatingAgency("S&P");
 		agency.setId(1L);
 		Status draft = new Status();
 		draft.setId(30L);
 		draft.setName(StatusConstants.DRAFT);
-		draft.setWorkflowName("Deactivatable");
+		draft.setWorkflowName(Deactivatable.DEFAULT_WORKFLOW);
 		agency.setStatus(draft);
 
 		WorkflowObjectAdapter<RatingAgency> original = new WorkflowObjectAdapter<>(agency, flowWorkflow);

@@ -1,12 +1,3 @@
-package org.eclipse.tradista.core.workflow.model.mapping;
-
-import org.eclipse.tradista.core.common.model.TradistaModelUtil;
-import org.eclipse.tradista.core.common.model.TradistaObject;
-import org.eclipse.tradista.core.workflow.model.WorkflowObject;
-
-import finance.tradista.flow.model.Status;
-import finance.tradista.flow.model.Workflow;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -22,6 +13,15 @@ import finance.tradista.flow.model.Workflow;
  * 
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+
+package org.eclipse.tradista.core.workflow.model.mapping;
+
+import org.eclipse.tradista.core.common.model.TradistaModelUtil;
+import org.eclipse.tradista.core.common.model.TradistaObject;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
+
+import finance.tradista.flow.model.Status;
+import finance.tradista.flow.model.Workflow;
 
 /**
  * Generic adapter bridging any Tradista {@link WorkflowObject} domain entity to

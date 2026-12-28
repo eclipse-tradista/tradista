@@ -1,12 +1,3 @@
-package org.eclipse.tradista.core.workflow.service;
-
-import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
-import org.eclipse.tradista.core.common.model.TradistaObject;
-import org.eclipse.tradista.core.workflow.model.Status;
-import org.eclipse.tradista.core.workflow.model.WorkflowObject;
-
-import jakarta.ejb.Local;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -22,6 +13,15 @@ import jakarta.ejb.Local;
  * 
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+
+package org.eclipse.tradista.core.workflow.service;
+
+import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
+import org.eclipse.tradista.core.common.model.TradistaObject;
+import org.eclipse.tradista.core.workflow.model.Status;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
+
+import jakarta.ejb.Local;
 
 @Local
 public interface LocalWorkflowService {

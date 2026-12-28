@@ -1,8 +1,3 @@
-package org.eclipse.tradista.core.common.model;
-
-import org.eclipse.tradista.core.status.constants.StatusConstants;
-import org.eclipse.tradista.core.workflow.model.WorkflowObject;
-
 /********************************************************************************
  * Copyright (c) 2026 Olivier Asuncion
  * 
@@ -18,6 +13,11 @@ import org.eclipse.tradista.core.workflow.model.WorkflowObject;
  * 
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+
+package org.eclipse.tradista.core.common.model;
+
+import org.eclipse.tradista.core.status.constants.StatusConstants;
+import org.eclipse.tradista.core.workflow.model.WorkflowObject;
 
 /**
  * Contract for reference data objects whose lifecycle (activation /

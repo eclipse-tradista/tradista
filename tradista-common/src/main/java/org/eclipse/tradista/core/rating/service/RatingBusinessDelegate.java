@@ -69,6 +69,9 @@ public class RatingBusinessDelegate {
 		if (ratingAgency == null) {
 			throw new TradistaBusinessException("The rating agency cannot be null.");
 		}
+		if (ratingAgency.getId() != 0 && ratingAgency.getStatus() == null) {
+			throw new TradistaBusinessException("The status is mandatory.");
+		}
 		TradistaUtil.validateName(ratingAgency.getName());
 	}
 
