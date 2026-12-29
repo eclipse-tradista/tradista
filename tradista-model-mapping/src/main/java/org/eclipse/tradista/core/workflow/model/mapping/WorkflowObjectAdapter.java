@@ -24,8 +24,9 @@ import finance.tradista.flow.model.Status;
 import finance.tradista.flow.model.Workflow;
 
 /**
- * Generic adapter bridging any Tradista {@link WorkflowObject} domain entity to
- * {@code tradista-flow}'s {@link finance.tradista.flow.model.WorkflowObject}.
+ * Generic adapter bridging any Eclipse Tradista {@link WorkflowObject} domain
+ * entity to {@code tradista-flow}'s
+ * {@link finance.tradista.flow.model.WorkflowObject}.
  *
  * @param <T> the Tradista domain entity type
  */
@@ -49,7 +50,7 @@ public class WorkflowObjectAdapter<T extends TradistaObject & WorkflowObject>
 		this.object = object;
 	}
 
-	@SuppressWarnings("rawtypes")
+	@SuppressWarnings({ "rawtypes", "unchecked" })
 	@Override
 	public Status getStatus() {
 		return object != null ? StatusMapper.map(object.getStatus(), workflow) : null;
