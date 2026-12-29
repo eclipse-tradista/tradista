@@ -29,6 +29,7 @@ import org.eclipse.tradista.core.marketdata.service.InterestRateCurveBusinessDel
 import org.eclipse.tradista.core.marketdata.service.QuoteBusinessDelegate;
 import org.eclipse.tradista.core.pricing.exception.PricerException;
 import org.eclipse.tradista.core.tenor.model.Tenor;
+import org.springframework.util.CollectionUtils;
 
 /********************************************************************************
  * Copyright (c) 2018 Olivier Asuncion
@@ -298,6 +299,10 @@ public final class PricerUtil {
 			points = curveBusinessDelegate.getCurvePointsByCurveAndDates(curve, min, max);
 		} catch (TradistaBusinessException tbe) {
 			throw new PricerException(tbe.getMessage());
+		}
+		if (CollectionUtils.isEmpty(points)) {
+			throw new PricerException(
+					String.format("'%s' doesn't contain any curve points between %tD and %tD.", curve, min, max));
 		}
 		Map<LocalDate, BigDecimal> pointsMap = new TreeMap<>();
 		for (RatePoint point : points) {
