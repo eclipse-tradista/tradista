@@ -21,13 +21,13 @@ Explore the core sections of our documentation:
 | :--- | :--- | :--- |
 | [📈 Trades](Trades-User-Guide) | User guides for managing, pricing, and forecasting trades by product type. | Users / Developers |
 | [📨 Messaging Configuration](Messaging-Configuration-Guide) | Guide to configuring Event Routing & Subscriptions, Listeners & Pollers, and Message Filters. | Users / Administrators |
-| [📊 Ratings Management](ratings-User-Guide) | Guide to configuring Rating Agencies, Ratings, and assigning them to Securities (Bonds and Equities). | Users / Developers |
+| [📊 Ratings Management](Ratings-User-Guide) | Guide to configuring Rating Agencies, Ratings, and assigning them to Securities (Bonds and Equities). | Users / Developers |
 
 ### 🛡️ Architecture & Security
 | Guide | Description | Target Audience |
 | :--- | :--- | :--- |
-| [🔌 Interception Framework](interception-Framework) | Deep dive into our declarative, annotation-driven system for authorization, segregation, and exception handling. | Developers |
-| [📐 Entity Design Guidelines](entity-Design-Guidelines) | Architectural standards for domain entities (`TradistaObject`, `Segregable`, `Deactivatable`), naming constraints (50 chars), and business validations. | Developers |
+| [🔌 Interception Framework](Interception-Framework) | Deep dive into our declarative, annotation-driven system for authorization, segregation, and exception handling. | Developers |
+| [📐 Entity Design Guidelines](Entity-Design-Guidelines) | Architectural standards for domain entities (`TradistaObject`, `Segregable`, `Deactivatable`), naming constraints (50 chars), and business validations. | Developers |
 
 ---
 
