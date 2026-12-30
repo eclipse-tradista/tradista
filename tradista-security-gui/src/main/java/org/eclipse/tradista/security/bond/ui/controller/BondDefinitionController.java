@@ -119,6 +119,9 @@ public class BondDefinitionController implements TradistaController {
 	private Label bondId;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private Label productType;
 
 	@FXML
@@ -376,10 +379,12 @@ public class BondDefinitionController implements TradistaController {
 
 	@FXML
 	protected void save() {
+		boolean isNew = isin.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Bond");
-		confirmation.setHeaderText("Save Bond");
-		confirmation.setContentText("Do you want to save this Bond?");
+		confirmation.setTitle(action + " Bond");
+		confirmation.setHeaderText(action + " Bond");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Bond?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -400,6 +405,7 @@ public class BondDefinitionController implements TradistaController {
 				exchange.setVisible(false);
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -429,6 +435,7 @@ public class BondDefinitionController implements TradistaController {
 				exchange.setVisible(false);
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -538,6 +545,7 @@ public class BondDefinitionController implements TradistaController {
 		exchange.setVisible(false);
 		isinLabel.setVisible(true);
 		exchangeLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 
 		loadRatings();
 
@@ -550,6 +558,7 @@ public class BondDefinitionController implements TradistaController {
 	public void clear() {
 		bond = null;
 		bondId.setText(StringUtils.EMPTY);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		datedDate.setValue(null);
 		redemptionPrice.clear();
 		isin.clear();

@@ -89,32 +89,41 @@
 				<f:facet name="footer">
 					<p:row>
 						<p:column>
-							<p:commandButton value="Save" styleClass="rounded-button"
-								action="#{allocationConfigurationController.checkSave()}"
-								update="@form saveConfirmationForm">
-							</p:commandButton>
-							<p:commandButton value="Copy" styleClass="rounded-button"
-								action="#{allocationConfigurationController.prepareCopy()}"
-								oncomplete="PF('copy').show()" update="copyForm"
-								rendered="#{allocationConfigurationController.allocationConfiguration ne null}" />
-							<p:commandButton value="New" styleClass="rounded-button"
-								action="#{allocationConfigurationController.clear()}"
-								update="@form" />
-							<p:outputLabel value="Load by Allocation Configuration"
-								styleClass="tradista-menu-item" />
-							<p:selectOneMenu
-								value="#{allocationConfigurationController.loadAllocationConfiguration}"
-								styleClass="tradista-menu-item"
-								converter="allocationConfigurationConverter">
-								<f:selectItems
-									value="#{allocationConfigurationController.allAllocationConfigurations}"
-									var="ac"
-									itemLabel="#{allocationConfigurationController.getDisambiguatedName(ac)}"
-									itemValue="#{ac}" />
-							</p:selectOneMenu>
-							<p:commandButton value="Load" styleClass="rounded-button"
-								action="#{allocationConfigurationController.load()}"
-								update="@form" />
+							<div class="flex align-items-center justify-content-between w-full">
+								<div class="flex align-items-center gap-2">
+									<p:commandButton
+										value="#{(empty allocationConfigurationController.allocationConfiguration or allocationConfigurationController.allocationConfiguration.id == 0) ? 'Create' : 'Update'}"
+										styleClass="rounded-button"
+										action="#{allocationConfigurationController.checkSave()}"
+										update="@form saveConfirmationForm">
+									</p:commandButton>
+								</div>
+								<div class="flex align-items-center gap-2">
+									<p:commandButton value="Copy" styleClass="rounded-button"
+										action="#{allocationConfigurationController.prepareCopy()}"
+										oncomplete="PF('copy').show()" update="copyForm"
+										rendered="#{allocationConfigurationController.allocationConfiguration ne null}" />
+									<p:commandButton value="New" styleClass="rounded-button"
+										action="#{allocationConfigurationController.clear()}"
+										update="@form" />
+									<p:divider layout="vertical" style="margin: 0 0.5rem;" />
+									<p:outputLabel value="Load by Allocation Configuration"
+										styleClass="tradista-menu-item" />
+									<p:selectOneMenu
+										value="#{allocationConfigurationController.loadAllocationConfiguration}"
+										styleClass="tradista-menu-item"
+										converter="allocationConfigurationConverter">
+										<f:selectItems
+											value="#{allocationConfigurationController.allAllocationConfigurations}"
+											var="ac"
+											itemLabel="#{allocationConfigurationController.getDisambiguatedName(ac)}"
+											itemValue="#{ac}" />
+									</p:selectOneMenu>
+									<p:commandButton value="Load" styleClass="rounded-button"
+										action="#{allocationConfigurationController.load()}"
+										update="@form" />
+								</div>
+							</div>
 						</p:column>
 					</p:row>
 				</f:facet>
@@ -205,7 +214,9 @@
 					</p:row>
 					<p:row>
 						<p:column>
-							<p:commandButton value="Save" styleClass="rounded-button"
+							<p:commandButton
+								value="#{(empty allocationConfigurationController.allocationConfiguration or allocationConfigurationController.allocationConfiguration.id == 0) ? 'Create' : 'Update'}"
+								styleClass="rounded-button"
 								action="#{allocationConfigurationController.save()}"
 								oncomplete="PF('saveConfirmation').hide()"
 								update="allocationConfigurationForm" />

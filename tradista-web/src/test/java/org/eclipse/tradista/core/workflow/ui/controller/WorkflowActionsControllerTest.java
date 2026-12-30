@@ -82,6 +82,7 @@ class WorkflowActionsControllerTest {
 	void testFormatActionLabel() {
 		assertEquals(StringUtils.EMPTY, controller.formatActionLabel(null));
 		assertEquals("New", controller.formatActionLabel("NEW"));
+		assertEquals("Update", controller.formatActionLabel("UPDATE"));
 		assertEquals("Deactivate", controller.formatActionLabel("DEACTIVATE"));
 		assertEquals("Partially Terminate", controller.formatActionLabel("PARTIALLY_TERMINATE"));
 	}

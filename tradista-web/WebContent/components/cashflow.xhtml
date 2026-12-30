@@ -22,7 +22,8 @@
 									disabled="#{empty cashflowsController.cashflows}"
 									icon="pi pi-sparkles" iconPos="right"
 									update=":dashboardForm:analysisResultPanel :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable:cfMsg"
-									oncomplete="if (!args.validationFailed) PF('sidebarAnalysis').show();"
+									onstart="document.getElementById('dashboardForm:analysisResultPanel').style.display='none'; document.getElementById('analysisLoading').style.display='block'; PF('sidebarAnalysis').show();"
+									oncomplete="document.getElementById('analysisLoading').style.display='none'; if (args.validationFailed) { PF('sidebarAnalysis').hide(); } else { document.getElementById('dashboardForm:analysisResultPanel').style.display='block'; }"
 									styleClass="rounded-button btn-ai" />
 							</h:panelGroup>
 							<p:tooltip for="analyseCashflowsWrapper" value="Cashflows must first be generated before an analysis can be launched"

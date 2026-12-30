@@ -120,6 +120,9 @@ public class EquityDefinitionController implements TradistaController {
 	private Label productId;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private Label productType;
 
 	@FXML
@@ -256,10 +259,12 @@ public class EquityDefinitionController implements TradistaController {
 
 	@FXML
 	protected void save() {
+		boolean isNew = isin.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Equity");
-		confirmation.setHeaderText("Save Equity");
-		confirmation.setContentText("Do you want to save this Equity?");
+		confirmation.setTitle(action + " Equity");
+		confirmation.setHeaderText(action + " Equity");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Equity?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -280,6 +285,7 @@ public class EquityDefinitionController implements TradistaController {
 				exchange.setVisible(false);
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -310,6 +316,7 @@ public class EquityDefinitionController implements TradistaController {
 				exchange.setVisible(false);
 				isinLabel.setVisible(true);
 				exchangeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -391,6 +398,7 @@ public class EquityDefinitionController implements TradistaController {
 		exchange.setVisible(false);
 		isinLabel.setVisible(true);
 		exchangeLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 
 		loadRatings();
 
@@ -403,6 +411,7 @@ public class EquityDefinitionController implements TradistaController {
 	public void clear() {
 		equity = null;
 		productId.setText(StringUtils.EMPTY);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		tradingSize.clear();
 		totalIssued.clear();
 		issuePrice.clear();

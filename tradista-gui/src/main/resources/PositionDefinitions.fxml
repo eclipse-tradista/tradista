@@ -5,10 +5,12 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.text.Font?>
 
@@ -35,6 +37,27 @@
 						<Insets right="10.0" />
 					</HBox.margin>
 				</Label>
+				<Button fx:id="saveButton" mnemonicParsing="false" onAction="#save" text="Create">
+					<HBox.margin>
+						<Insets right="10.0" />
+					</HBox.margin>
+				</Button>
+				<Region HBox.hgrow="ALWAYS" />
+				<Button fx:id="copyButton" mnemonicParsing="false" onAction="#copy" text="Copy">
+					<HBox.margin>
+						<Insets right="10.0" />
+					</HBox.margin>
+				</Button>
+				<Button mnemonicParsing="false" onAction="#clear" text="New">
+					<HBox.margin>
+						<Insets right="10.0" />
+					</HBox.margin>
+				</Button>
+				<Separator orientation="VERTICAL">
+					<HBox.margin>
+						<Insets right="10.0" />
+					</HBox.margin>
+				</Separator>
 				<Label text="Load by name:">
 					<HBox.margin>
 						<Insets right="10.0" />
@@ -46,21 +69,6 @@
 					</HBox.margin>
 				</ComboBox>
 				<Button mnemonicParsing="false" onAction="#load" text="Load">
-					<HBox.margin>
-						<Insets right="10.0" />
-					</HBox.margin>
-				</Button>
-				<Button mnemonicParsing="false" onAction="#save" text="Save">
-					<HBox.margin>
-						<Insets right="10.0" />
-					</HBox.margin>
-				</Button>
-				<Button fx:id="copyButton" mnemonicParsing="false" onAction="#copy" text="Copy">
-					<HBox.margin>
-						<Insets right="10.0" />
-					</HBox.margin>
-				</Button>
-				<Button mnemonicParsing="false" onAction="#clear" text="New">
 					<HBox.margin>
 						<Insets right="10.0" />
 					</HBox.margin>

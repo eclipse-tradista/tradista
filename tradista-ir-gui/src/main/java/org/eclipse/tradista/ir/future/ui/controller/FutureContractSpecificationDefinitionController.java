@@ -20,6 +20,7 @@ import org.eclipse.tradista.ir.future.service.FutureContractSpecificationBusines
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -48,6 +49,9 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 
 	@FXML
 	private Label nameLabel;
+
+	@FXML
+	private Button saveButton;
 
 	@FXML
 	private TextField notional;
@@ -113,10 +117,12 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 
 	@FXML
 	protected void save() {
+		boolean isNew = name.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Future Contract Specification");
-		confirmation.setHeaderText("Save Future Contract Specification");
-		confirmation.setContentText("Do you want to save this Future Contract Specification?");
+		confirmation.setTitle(action + " Future Contract Specification");
+		confirmation.setHeaderText(action + " Future Contract Specification");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Future Contract Specification?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -134,6 +140,7 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 				nameLabel.setText(name.getText());
 				name.setVisible(false);
 				nameLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -161,6 +168,7 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 				name.setVisible(false);
 				nameLabel.setVisible(true);
 				nameLabel.setText(futureContractSpecification.getName());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 				TradistaGUIUtil.fillComboBox(
 						futureContractSpecificationBusinessDelegate.getAllFutureContractSpecifications(), load);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
@@ -211,6 +219,7 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 		name.setVisible(false);
 		nameLabel.setText(fcs.getName());
 		nameLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -222,6 +231,7 @@ public class FutureContractSpecificationDefinitionController implements Tradista
 		nameLabel.setText(StringUtils.EMPTY);
 		name.setVisible(true);
 		nameLabel.setVisible(false);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 	@Override

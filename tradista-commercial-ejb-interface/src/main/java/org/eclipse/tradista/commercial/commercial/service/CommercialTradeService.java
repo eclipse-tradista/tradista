@@ -24,7 +24,17 @@ import jakarta.ejb.Remote;
 @Remote
 public interface CommercialTradeService {
 
+	long saveCommercialTrade(CommercialTrade trade) throws TradistaBusinessException;
+
+	/**
+	 * @deprecated use {@link #saveCommercialTrade(CommercialTrade)} for
+	 *             create/update and {@link #applyAction(long, String)} for workflow
+	 *             transitions instead.
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	long saveCommercialTrade(CommercialTrade trade, String action) throws TradistaBusinessException;
+
+	CommercialTrade applyAction(long tradeId, String action) throws TradistaBusinessException;
 
 	CommercialTrade getCommercialTradeById(long id);
 

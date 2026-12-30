@@ -213,6 +213,12 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 	@FXML
 	private Label tradeId;
 
+	@FXML
+	private Button saveButton;
+
+	@FXML
+	private Button copyButton;
+
 	private BondTrade trade;
 
 	@FXML
@@ -596,10 +602,12 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 
 	@FXML
 	protected void save() {
+		boolean isNew = trade == null || trade.getId() == 0;
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Trade");
-		confirmation.setHeaderText("Save Trade");
-		confirmation.setContentText("Do you want to save this Trade?");
+		confirmation.setTitle(action + " Trade");
+		confirmation.setHeaderText(action + " Trade");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Trade?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -610,6 +618,8 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 
 				trade.setId(bondTradeBusinessDelegate.saveBondTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -645,6 +655,8 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 		tradePrice.clear();
 		quantity.clear();
 		tradeId.setText(StringUtils.EMPTY);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
+		copyButton.setDisable(true);
 	}
 
 	@FXML
@@ -664,6 +676,8 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 				trade.setId(0);
 				trade.setId(bondTradeBusinessDelegate.saveBondTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				trade.setId(oldTradeId);
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -702,6 +716,8 @@ public class BondTradeDefinitionController extends TradistaTradeBookingControlle
 	private void load(BondTrade trade) {
 		this.trade = trade;
 		tradeId.setText(String.valueOf(trade.getId()));
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+		copyButton.setDisable(false);
 		tradeDate.setValue(trade.getTradeDate());
 		buySell.setValue(trade.isBuy() ? Trade.Direction.BUY : Trade.Direction.SELL);
 		counterparty.setValue(trade.getCounterparty());

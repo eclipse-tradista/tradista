@@ -1,6 +1,5 @@
 package org.eclipse.tradista.security.specificrepo.incomingmessage;
 
-import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.security.common.model.Security;
@@ -47,7 +46,7 @@ public interface SpecificRepoIncomingMessageManager<X> extends RepoIncomingMessa
 
 	@Override
 	public default long saveObject(SpecificRepoTrade trade) throws TradistaBusinessException {
-		return specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade, ActionConstants.CREATE);
+		return specificRepoTradeBusinessDelegate.saveSpecificRepoTrade(trade);
 	}
 
 	public default Security getSecurity(X externalMessage) {

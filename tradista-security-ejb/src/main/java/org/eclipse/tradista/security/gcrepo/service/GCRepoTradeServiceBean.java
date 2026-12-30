@@ -1,9 +1,11 @@
 package org.eclipse.tradista.security.gcrepo.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.messaging.service.LocalCoreMessagingService;
@@ -60,33 +62,140 @@ public class GCRepoTradeServiceBean implements GCRepoTradeService {
 
 	@ProductScope(value = GCRepoTrade.GC_REPO, mode = ProductScopeMode.ON_CREATION)
 	@Override
-	public long saveGCRepoTrade(@CheckTradeAccess GCRepoTrade trade, String action) throws TradistaBusinessException {
+	public long saveGCRepoTrade(@CheckTradeAccess GCRepoTrade trade) throws TradistaBusinessException {
 		tradeService.checkTradeBasics(trade);
 		GCRepoTradeEvent event = new GCRepoTradeEvent();
-		long result;
+		String action;
 		if (trade.getId() != 0) {
 			GCRepoTrade oldTrade = GCRepoTradeSQL.getTradeById(trade.getId());
+			if (oldTrade == null) {
+				throw new TradistaBusinessException(
+						String.format("The GC repo trade %s was not found.", trade.getId()));
+			}
 			event.setOldTrade(oldTrade);
+			trade.setStatus(oldTrade.getStatus());
+			action = ActionConstants.UPDATE;
 		} else {
 			Status initialStatus = workflowService.getInitialStatus(trade.getWorkflow());
 			trade.setStatus(initialStatus);
 			logger.info("Initializing status of new GC repo trade to '{}'.",
 					initialStatus != null ? initialStatus.getName() : null);
+			action = ActionConstants.CREATE;
 		}
 
 		RepoTradeUtil.getAllocatedCollateral(trade);
 
-		if (!StringUtils.isEmpty(action)) {
-			trade = workflowService.applyAction(trade, action);
-		}
+		trade = workflowService.applyAction(trade, action);
 
 		event.setTrade(trade);
 		event.setAppliedAction(action);
-		result = GCRepoTradeSQL.saveGCRepoTrade(trade);
+		long result = GCRepoTradeSQL.saveGCRepoTrade(trade);
 
 		messagingConfigurationService.publishEvent(event);
 
 		return result;
+	}
+
+	@Deprecated(forRemoval = true, since = "3.4.0")
+	@Override
+	public long saveGCRepoTrade(@CheckTradeAccess GCRepoTrade trade, String action) throws TradistaBusinessException {
+		if (StringUtils.isBlank(action)) {
+			throw new TradistaBusinessException("The action is mandatory.");
+		}
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			return saveGCRepoTrade(trade);
+		}
+		if (ActionConstants.PARTIALLY_TERMINATE.equals(action)) {
+			if (trade.getPartialTerminations() == null || trade.getPartialTerminations().isEmpty()) {
+				throw new TradistaBusinessException("Partial termination details are mandatory.");
+			}
+			Map.Entry<LocalDate, BigDecimal> entry = trade.getPartialTerminations().entrySet().iterator().next();
+			return partiallyTerminate(trade.getId(), entry.getKey(), entry.getValue()).getId();
+		}
+		if (ActionConstants.ALLOCATE.equals(action)) {
+			return allocate(trade.getId(), trade.getCollateralToAdd()).getId();
+		}
+		if (ActionConstants.SUBSTITUTE.equals(action)) {
+			return substitute(trade.getId(), trade.getCollateralToAdd(), trade.getCollateralToRemove()).getId();
+		}
+		return applyAction(trade.getId(), action).getId();
+	}
+
+	@Override
+	public GCRepoTrade applyAction(long tradeId, String action) throws TradistaBusinessException {
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			throw new TradistaBusinessException(
+					String.format("Action '%s' must be performed via saveGCRepoTrade.", action));
+		}
+		if (ActionConstants.PARTIALLY_TERMINATE.equals(action) || ActionConstants.ALLOCATE.equals(action)
+				|| ActionConstants.SUBSTITUTE.equals(action)) {
+			throw new TradistaBusinessException(
+					String.format("Action '%s' must be performed via its dedicated method.", action));
+		}
+		return applyActionOnPersistedTrade(tradeId, action, null);
+	}
+
+	@Override
+	public GCRepoTrade partiallyTerminate(long tradeId, LocalDate date, BigDecimal amount)
+			throws TradistaBusinessException {
+		return applyActionOnPersistedTrade(tradeId, ActionConstants.PARTIALLY_TERMINATE, trade -> {
+			if (amount.compareTo(trade.getAmount()) >= 0) {
+				throw new TradistaBusinessException(
+						"The partial termination amount must be lower than the trade amount.");
+			}
+			trade.setAmount(trade.getAmount().subtract(amount));
+			trade.addParTialTermination(date, amount);
+		});
+	}
+
+	@Override
+	public GCRepoTrade allocate(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd)
+			throws TradistaBusinessException {
+		return applyActionOnPersistedTrade(tradeId, ActionConstants.ALLOCATE, trade -> {
+			if (collateralToAdd != null && !collateralToAdd.isEmpty()) {
+				trade.setCollateralToAdd(collateralToAdd);
+			}
+		});
+	}
+
+	@Override
+	public GCRepoTrade substitute(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd,
+			Map<Security, Map<Book, BigDecimal>> collateralToRemove) throws TradistaBusinessException {
+		return applyActionOnPersistedTrade(tradeId, ActionConstants.SUBSTITUTE, trade -> {
+			if (collateralToAdd != null && !collateralToAdd.isEmpty()) {
+				trade.setCollateralToAdd(collateralToAdd);
+			}
+			if (collateralToRemove != null && !collateralToRemove.isEmpty()) {
+				trade.setCollateralToRemove(collateralToRemove);
+			}
+		});
+	}
+
+	@FunctionalInterface
+	private interface TradeActionPreparation {
+		void prepare(GCRepoTrade trade) throws TradistaBusinessException;
+	}
+
+	private GCRepoTrade applyActionOnPersistedTrade(long tradeId, String action, TradeActionPreparation preparation)
+			throws TradistaBusinessException {
+		GCRepoTrade oldTrade = GCRepoTradeSQL.getTradeById(tradeId);
+		if (oldTrade == null) {
+			throw new TradistaBusinessException(String.format("The GC repo trade %s was not found.", tradeId));
+		}
+		GCRepoTrade trade = GCRepoTradeSQL.getTradeById(tradeId);
+		if (preparation != null) {
+			preparation.prepare(trade);
+		}
+		RepoTradeUtil.getAllocatedCollateral(trade);
+		trade = workflowService.applyAction(trade, action);
+
+		GCRepoTradeEvent event = new GCRepoTradeEvent();
+		event.setOldTrade(oldTrade);
+		event.setTrade(trade);
+		event.setAppliedAction(action);
+		GCRepoTradeSQL.saveGCRepoTrade(trade);
+		messagingConfigurationService.publishEvent(event);
+		return trade;
 	}
 
 	@Override

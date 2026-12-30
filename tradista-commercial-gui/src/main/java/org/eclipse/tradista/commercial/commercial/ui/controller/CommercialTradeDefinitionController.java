@@ -5,8 +5,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.commercial.commercial.model.CommercialTrade;
@@ -38,8 +38,9 @@ import org.eclipse.tradista.core.trade.model.Trade;
 import org.eclipse.tradista.core.transfer.model.Transfer;
 import org.eclipse.tradista.core.transfer.model.TransferPurpose;
 import org.eclipse.tradista.core.transfer.service.TransferBusinessDelegate;
-import org.eclipse.tradista.core.workflow.model.Workflow;
+import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.service.WorkflowBusinessDelegate;
+import org.eclipse.tradista.core.workflow.ui.view.WorkflowActionsPane;
 
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -157,15 +158,27 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 	@FXML
 	private ComboBox<Book> book;
 	@FXML
+	private Label bookValueLabel;
+	@FXML
 	private ComboBox<LegalEntity> counterparty;
+	@FXML
+	private Label counterpartyValueLabel;
 	@FXML
 	private ComboBox<Currency> currency;
 	@FXML
+	private Label currencyValueLabel;
+	@FXML
 	private ComboBox<Trade.Direction> buySell;
+	@FXML
+	private Label buySellValueLabel;
 	@FXML
 	private TextField documentReference;
 	@FXML
+	private Label documentReferenceValueLabel;
+	@FXML
 	private DatePicker tradeDate;
+	@FXML
+	private Label tradeDateValueLabel;
 	@FXML
 	private Label statusTitleLabel;
 
@@ -173,10 +186,10 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 	private Label statusLabel;
 
 	@FXML
-	private Label applyActionLabel;
+	private WorkflowActionsPane workflowActionsPane;
 
 	@FXML
-	private ComboBox<String> actionComboBox;
+	private Button copyButton;
 
 	@FXML
 	private TableView<CommercialCashFlowRow> cashFlowsTable;
@@ -210,6 +223,7 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 		pricerBusinessDelegate = new PricerBusinessDelegate();
 		transferBusinessDelegate = new TransferBusinessDelegate();
 		workflowBusinessDelegate = new WorkflowBusinessDelegate();
+		workflowActionsPane.setOnAction(this::saveWithAction);
 		updateStatusAndActions(null);
 
 		cfDate.setCellValueFactory(cellData -> cellData.getValue().getDate());
@@ -460,27 +474,33 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 		}
 	}
 
-	@FXML
-	private void save() {
-		String selectedAction = (trade == null || trade.getId() <= 0) ? ActionConstants.CREATE
-				: (actionComboBox != null && actionComboBox.getValue() != null && !actionComboBox.getValue().isEmpty()
-						? actionComboBox.getValue()
-						: null);
-		saveWithAction(selectedAction);
-	}
-
 	private void saveWithAction(String action) {
+		String actionLabel = WorkflowActionsPane.formatActionLabel(action);
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Trade");
-		confirmation.setHeaderText("Save Trade");
-		confirmation.setContentText("Do you want to save this Trade?");
+		confirmation.setTitle(actionLabel + " Trade");
+		confirmation.setHeaderText(actionLabel + " Trade");
+		confirmation.setContentText("Do you want to apply action '" + actionLabel + "' to this Trade?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
 			try {
-				buildTrade();
-				long id = commercialTradeBusinessDelegate.saveCommercialTrade(trade, action);
-				trade = commercialTradeBusinessDelegate.getCommercialTradeById(id);
+				long id;
+				if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+					buildTrade();
+					id = commercialTradeBusinessDelegate.saveCommercialTrade(trade);
+					trade = commercialTradeBusinessDelegate.getCommercialTradeById(id);
+				} else {
+					if (trade == null || trade.getId() <= 0) {
+						throw new TradistaBusinessException("Please load a trade before applying an action.");
+					}
+					if (hasUnsavedModifications(trade)) {
+						throw new TradistaBusinessException(String.format(
+								"This trade has unsaved modifications. Please click 'Update' before applying '%s'.",
+								actionLabel));
+					}
+					trade = commercialTradeBusinessDelegate.applyAction(trade.getId(), action);
+					id = trade.getId();
+				}
 				tradeIdLabel.setText(String.valueOf(id));
 				updateStatusAndActions(trade);
 				loadTransfersForTrade(id);
@@ -541,7 +561,7 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 				oldTradeId = trade.getId();
 				trade.setId(0);
 				trade.setStatus(workflowBusinessDelegate.getInitialStatus(CommercialTrade.COMMERCIAL));
-				long id = commercialTradeBusinessDelegate.saveCommercialTrade(trade, ActionConstants.CREATE);
+				long id = commercialTradeBusinessDelegate.saveCommercialTrade(trade);
 				trade = commercialTradeBusinessDelegate.getCommercialTradeById(id);
 				tradeIdLabel.setText(String.valueOf(id));
 				updateStatusAndActions(trade);
@@ -589,36 +609,88 @@ public class CommercialTradeDefinitionController extends TradistaControllerAdapt
 	}
 
 	private void updateStatusAndActions(CommercialTrade currentTrade) {
-		if (actionComboBox != null) {
-			actionComboBox.getItems().clear();
-		}
 		boolean isSaved = currentTrade != null && currentTrade.getId() > 0 && currentTrade.getStatus() != null;
+		copyButton.setDisable(!isSaved);
 		setNodeVisible(statusTitleLabel, isSaved);
 		setNodeVisible(statusLabel, isSaved);
-		setNodeVisible(applyActionLabel, false);
-		setNodeVisible(actionComboBox, false);
 		if (!isSaved) {
 			statusLabel.setText(StringUtils.EMPTY);
+			try {
+				Status initialStatus = workflowBusinessDelegate.getInitialStatus(CommercialTrade.COMMERCIAL);
+				CommercialTrade draftTrade = CommercialTrade.builder().workflow(CommercialTrade.COMMERCIAL)
+						.status(initialStatus).build();
+				workflowActionsPane.update(draftTrade);
+				setFormEditable(workflowActionsPane.isEditable(draftTrade));
+			} catch (TradistaBusinessException | TradistaTechnicalException _) {
+				workflowActionsPane.update(null);
+				setFormEditable(false);
+			}
 			return;
 		}
 		statusLabel.setText(currentTrade.getStatus().getName());
-		try {
-			Workflow workflow = workflowBusinessDelegate.getWorkflowByName(CommercialTrade.COMMERCIAL);
-			if (workflow != null) {
-				Set<String> availableActions = workflowBusinessDelegate
-						.getAvailableActionsFromStatus(workflow.getName(), currentTrade.getStatus());
-				if (availableActions != null && !availableActions.isEmpty() && actionComboBox != null) {
-					actionComboBox.getItems().add(StringUtils.EMPTY);
-					actionComboBox.getItems().addAll(availableActions);
-					actionComboBox.getSelectionModel().selectFirst();
-					actionComboBox.setDisable(false);
-					setNodeVisible(applyActionLabel, true);
-					setNodeVisible(actionComboBox, true);
-				}
-			}
-		} catch (Exception e) {
-			// Ignore if workflow is not configured
+		workflowActionsPane.update(currentTrade);
+		setFormEditable(workflowActionsPane.isEditable(currentTrade));
+	}
+
+	private void setFormEditable(boolean editable) {
+		setNodeVisible(book, editable);
+		setNodeVisible(counterparty, editable);
+		setNodeVisible(currency, editable);
+		setNodeVisible(buySell, editable);
+		setNodeVisible(documentReference, editable);
+		setNodeVisible(tradeDate, editable);
+		setNodeVisible(addRowButton, editable);
+		setNodeVisible(removeRowButton, editable);
+
+		if (!editable) {
+			bookValueLabel.setText(book.getValue() != null ? book.getValue().toString() : StringUtils.EMPTY);
+			counterpartyValueLabel
+					.setText(counterparty.getValue() != null ? counterparty.getValue().toString() : StringUtils.EMPTY);
+			currencyValueLabel
+					.setText(currency.getValue() != null ? currency.getValue().toString() : StringUtils.EMPTY);
+			buySellValueLabel.setText(buySell.getValue() != null ? buySell.getValue().toString() : StringUtils.EMPTY);
+			documentReferenceValueLabel.setText(StringUtils.defaultString(documentReference.getText()));
+			tradeDateValueLabel.setText(tradeDate.getValue() != null ? TradistaGUIUtil.formatDate(tradeDate.getValue())
+					: StringUtils.EMPTY);
 		}
+		setNodeVisible(bookValueLabel, !editable);
+		setNodeVisible(counterpartyValueLabel, !editable);
+		setNodeVisible(currencyValueLabel, !editable);
+		setNodeVisible(buySellValueLabel, !editable);
+		setNodeVisible(documentReferenceValueLabel, !editable);
+		setNodeVisible(tradeDateValueLabel, !editable);
+		cashFlowsTable.setEditable(editable);
+	}
+
+	private boolean hasUnsavedModifications(CommercialTrade loadedTrade) {
+		if (loadedTrade == null) {
+			return false;
+		}
+		boolean headerChanged = !Objects.equals(loadedTrade.getBook(), book.getValue())
+				|| !Objects.equals(loadedTrade.getCounterparty(), counterparty.getValue())
+				|| !Objects.equals(loadedTrade.getCurrency(), currency.getValue())
+				|| loadedTrade.isBuy() != (buySell.getValue() == Trade.Direction.BUY)
+				|| !Objects.equals(StringUtils.trimToNull(loadedTrade.getDocumentReference()),
+						StringUtils.trimToNull(documentReference.getText()))
+				|| !Objects.equals(loadedTrade.getTradeDate(), tradeDate.getValue());
+		if (headerChanged) {
+			return true;
+		}
+		List<CommercialCashFlow> savedItems = loadedTrade.getItems();
+		int savedSize = savedItems != null ? savedItems.size() : 0;
+		if (savedSize != cashFlowRows.size()) {
+			return true;
+		}
+		for (int i = 0; i < savedSize; i++) {
+			CommercialCashFlow saved = savedItems.get(i);
+			CommercialCashFlowRow row = cashFlowRows.get(i);
+			boolean sameAmount = (saved.getAmount() == null && row.getAmount() == null) || (saved.getAmount() != null
+					&& row.getAmount() != null && saved.getAmount().compareTo(row.getAmount()) == 0);
+			if (!Objects.equals(saved.getSettlementDate(), row.getSettlementDate()) || !sameAmount) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void fillFxQuotesTable() {

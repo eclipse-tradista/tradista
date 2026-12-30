@@ -244,7 +244,7 @@ public class PricingController implements Serializable {
 			try {
 				pricer = pricerBusinessDelegate.getPricer(productType, pricingParameter);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
-				FacesContext.getCurrentInstance().addMessage(null,
+				FacesContext.getCurrentInstance().addMessage(PRICING_MSG,
 						new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 			}
 		}

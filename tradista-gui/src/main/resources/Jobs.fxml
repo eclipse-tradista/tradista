@@ -166,7 +166,7 @@
 						<Insets right="10.0" />
 					</HBox.margin>
 				</Button>
-				<Button fx:id="saveButton" mnemonicParsing="false" onAction="#save" text="Save">
+				<Button fx:id="saveButton" mnemonicParsing="false" onAction="#save" text="Update">
 					<HBox.margin>
 						<Insets right="10.0" />
 					</HBox.margin>

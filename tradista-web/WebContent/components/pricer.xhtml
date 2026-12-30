@@ -41,7 +41,7 @@
 						<p:selectOneMenu value="#{pricingController.pricingParameter}"
 							converter="pricingParameterConverter" autoWidth="false">
 							<f:selectItems value="#{pricingController.allPricingParameters}" />
-							<p:ajax update="pricer"
+							<p:ajax update="pricer :dashboardForm:pricingMsg"
 								listener="#{pricingController.updatePricer(tradeController.trade.productType)}" />
 							<p:ajax update="pricingMeasure"
 								listener="#{pricingController.updatePricingMeasures}" />

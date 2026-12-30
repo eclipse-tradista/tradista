@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
@@ -29,6 +30,7 @@ import org.eclipse.tradista.core.trade.model.Trade.Direction;
 import org.eclipse.tradista.core.workflow.model.Status;
 import org.eclipse.tradista.core.workflow.model.Workflow;
 import org.eclipse.tradista.core.workflow.service.WorkflowBusinessDelegate;
+import org.eclipse.tradista.core.workflow.ui.controller.WorkflowActionsController;
 import org.eclipse.tradista.legalentity.service.LegalEntityBusinessDelegate;
 import org.eclipse.tradista.security.common.model.Security;
 import org.eclipse.tradista.security.gcrepo.model.GCBasket;
@@ -81,6 +83,9 @@ public class GCRepoTradeController implements Serializable {
 
 	@Inject
 	private GCRepoTradeBusinessDelegate gcRepoTradeBusinessDelegate;
+
+	@Inject
+	private WorkflowActionsController workflowActionsController;
 
 	@Inject
 	private CurrencyBusinessDelegate currencyBusinessDelegate;
@@ -411,16 +416,40 @@ public class GCRepoTradeController implements Serializable {
 
 	public void save() {
 		try {
-			updateTrade(gcRepoCollateralController.getAddedSecurities(),
-					gcRepoCollateralController.getRemovedSecurities());
 			final String actionToApply = (action != null) ? action : ActionConstants.CREATE;
-
-			if (interestType == null || interestType.equals(FIXED)) {
-				trade.setIndex(null);
-				trade.setIndexTenor(null);
-				trade.setIndexOffset(null);
+			long tradeId;
+			if (actionToApply.equals(ActionConstants.CREATE) || actionToApply.equals(ActionConstants.UPDATE)) {
+				if (interestType == null || interestType.equals(FIXED)) {
+					trade.setIndex(null);
+					trade.setIndexTenor(null);
+					trade.setIndexOffset(null);
+				}
+				tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade);
+			} else {
+				GCRepoTrade savedTrade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(trade.getId());
+				if (hasUnsavedModifications(savedTrade, trade, actionToApply)) {
+					FacesContext.getCurrentInstance().addMessage(TRADE_MSG,
+							new FacesMessage(FacesMessage.SEVERITY_WARN, "Warning", String.format(
+									"This trade has unsaved modifications. Please click 'Update' before applying '%s'.",
+									workflowActionsController.formatActionLabel(actionToApply))));
+					return;
+				}
+				if (actionToApply.equals(ActionConstants.PARTIALLY_TERMINATE)) {
+					tradeId = gcRepoTradeBusinessDelegate.partiallyTerminate(trade.getId(),
+							LocalDate.now(ZoneId.systemDefault()), originalCashAmount.subtract(trade.getAmount()))
+							.getId();
+				} else if (actionToApply.equals(ActionConstants.ALLOCATE)) {
+					tradeId = gcRepoTradeBusinessDelegate
+							.allocate(trade.getId(), gcRepoCollateralController.getAddedSecurities()).getId();
+				} else if (actionToApply.equals(ActionConstants.SUBSTITUTE)) {
+					tradeId = gcRepoTradeBusinessDelegate
+							.substitute(trade.getId(), gcRepoCollateralController.getAddedSecurities(),
+									gcRepoCollateralController.getRemovedSecurities())
+							.getId();
+				} else {
+					tradeId = gcRepoTradeBusinessDelegate.applyAction(trade.getId(), actionToApply).getId();
+				}
 			}
-			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, actionToApply);
 			trade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(tradeId);
 			originalCashAmount = trade.getAmount();
 			bookController.loadBook();
@@ -452,7 +481,7 @@ public class GCRepoTradeController implements Serializable {
 			trade.setCollateralToAdd(null);
 			trade.setCollateralToRemove(null);
 			trade.setPartialTerminations(null);
-			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade, ActionConstants.CREATE);
+			long tradeId = gcRepoTradeBusinessDelegate.saveGCRepoTrade(trade);
 			trade = gcRepoTradeBusinessDelegate.getGCRepoTradeById(tradeId);
 			originalCashAmount = trade.getAmount();
 			FacesContext.getCurrentInstance().addMessage(TRADE_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
@@ -530,18 +559,39 @@ public class GCRepoTradeController implements Serializable {
 		this.originalCashAmount = originalCashAmount;
 	}
 
-	public void updateTrade(Map<Security, Map<Book, BigDecimal>> securitiesToAdd,
-			Map<Security, Map<Book, BigDecimal>> securitiesToRemove) {
-		if (securitiesToAdd != null && !securitiesToAdd.isEmpty()) {
-			trade.setCollateralToAdd(securitiesToAdd);
+	private static boolean hasUnsavedModifications(GCRepoTrade saved, GCRepoTrade current, String action) {
+		if (saved == null || current == null) {
+			return false;
 		}
-		if (securitiesToRemove != null && !securitiesToRemove.isEmpty()) {
-			trade.setCollateralToRemove(securitiesToRemove);
+		boolean isPartiallyTerminated = ActionConstants.PARTIALLY_TERMINATE.equals(action);
+		return !Objects.equals(saved.getBook(), current.getBook())
+				|| !Objects.equals(saved.getCounterparty(), current.getCounterparty())
+				|| !Objects.equals(saved.getCurrency(), current.getCurrency()) || saved.isBuy() != current.isBuy()
+				|| !Objects.equals(saved.getTradeDate(), current.getTradeDate())
+				|| !Objects.equals(saved.getSettlementDate(), current.getSettlementDate())
+				|| !Objects.equals(saved.getEndDate(), current.getEndDate())
+				|| (!isPartiallyTerminated && !sameBigDecimal(saved.getAmount(), current.getAmount()))
+				|| !sameBigDecimal(saved.getRepoRate(), current.getRepoRate())
+				|| !sameBigDecimal(saved.getMarginRate(), current.getMarginRate())
+				|| !Objects.equals(saved.getIndex(), current.getIndex())
+				|| !Objects.equals(saved.getIndexTenor(), current.getIndexTenor())
+				|| !sameBigDecimal(saved.getIndexOffset(), current.getIndexOffset())
+				|| saved.isRightOfSubstitution() != current.isRightOfSubstitution()
+				|| saved.isRightOfReuse() != current.isRightOfReuse()
+				|| saved.isCrossCurrencyCollateral() != current.isCrossCurrencyCollateral()
+				|| saved.isTerminableOnDemand() != current.isTerminableOnDemand()
+				|| saved.getNoticePeriod() != current.getNoticePeriod()
+				|| !Objects.equals(saved.getGcBasket(), current.getGcBasket());
+	}
+
+	private static boolean sameBigDecimal(BigDecimal a, BigDecimal b) {
+		if (a == null && b == null) {
+			return true;
 		}
-		if (action != null && action.equals(ActionConstants.PARTIALLY_TERMINATE)) {
-			trade.addParTialTermination(LocalDate.now(ZoneId.systemDefault()),
-					originalCashAmount.subtract(trade.getAmount()));
+		if (a == null || b == null) {
+			return false;
 		}
+		return a.compareTo(b) == 0;
 	}
 
 }

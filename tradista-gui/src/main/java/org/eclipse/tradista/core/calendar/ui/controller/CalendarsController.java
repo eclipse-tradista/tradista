@@ -17,6 +17,7 @@ import org.eclipse.tradista.core.common.ui.view.TradistaTextInputDialog;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -54,6 +55,9 @@ public class CalendarsController extends TradistaControllerAdapter {
 	private Label codeLabel;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private TextField name;
 
 	@FXML
@@ -80,10 +84,12 @@ public class CalendarsController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
+		boolean isNew = code.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Calendar");
-		confirmation.setHeaderText("Save Calendar");
-		confirmation.setContentText("Do you want to save this Calendar?");
+		confirmation.setTitle(action + " Calendar");
+		confirmation.setHeaderText(action + " Calendar");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Calendar?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -124,6 +130,7 @@ public class CalendarsController extends TradistaControllerAdapter {
 				calendar.setId(calendarBusinessDelegate.saveCalendar(calendar));
 				code.setVisible(false);
 				codeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -174,6 +181,7 @@ public class CalendarsController extends TradistaControllerAdapter {
 				code.setVisible(false);
 				codeLabel.setVisible(true);
 				codeLabel.setText(calendar.getCode());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -213,6 +221,7 @@ public class CalendarsController extends TradistaControllerAdapter {
 		code.setVisible(false);
 		codeLabel.setText(calendar.getCode());
 		codeLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 		if (calendar.getHolidays() != null) {
 			holidaysList.getItems().addAll(calendar.getHolidays());
 		}
@@ -257,6 +266,7 @@ public class CalendarsController extends TradistaControllerAdapter {
 		code.setVisible(true);
 		codeLabel.setVisible(false);
 		name.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		monday.setSelected(false);
 		tuesday.setSelected(false);
 		wednesday.setSelected(false);

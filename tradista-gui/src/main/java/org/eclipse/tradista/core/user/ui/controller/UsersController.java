@@ -91,10 +91,11 @@ public class UsersController extends TradistaControllerAdapter {
 					proceed = true;
 				}
 			} else {
+				String action = isNew ? "Create" : "Update";
 				TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-				confirmation.setTitle("Save User");
-				confirmation.setHeaderText("Save User");
-				confirmation.setContentText("Do you want to save this User?");
+				confirmation.setTitle(action + " User");
+				confirmation.setHeaderText(action + " User");
+				confirmation.setContentText("Do you want to " + action.toLowerCase() + " this User?");
 
 				Optional<ButtonType> result = confirmation.showAndWait();
 				if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -193,6 +194,7 @@ public class UsersController extends TradistaControllerAdapter {
 		login.setText(user.getLogin());
 		password.setText(user.getPassword());
 		copyButton.setDisable(false);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -204,6 +206,7 @@ public class UsersController extends TradistaControllerAdapter {
 		login.clear();
 		password.clear();
 		copyButton.setDisable(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 }

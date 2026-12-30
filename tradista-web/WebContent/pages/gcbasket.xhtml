@@ -46,25 +46,33 @@
 				<f:facet name="footer">
 					<p:row>
 						<p:column>
-							<p:commandButton value="Save" styleClass="rounded-button"
-								update="@form">
-								<f:actionListener binding="#{gCBasketController.save()}" />
-							</p:commandButton>
-							<p:commandButton value="Copy" type="button"
-								styleClass="rounded-button" update="@form"
-								onclick="PF('copy').show()" />
-							<p:commandButton value="New" styleClass="rounded-button"
-								action="#{gCBasketController.clear()}" update="@form" />
-							<p:outputLabel value="Load by basket"
-								styleClass="tradista-menu-item" />
-							<p:selectOneMenu value="#{gCBasketController.loadingCriterion}"
-								styleClass="tradista-menu-item">
-								<f:selectItems value="#{gCBasketController.allLoadingCriteria}" />
-							</p:selectOneMenu>
-							<p:inputText value="#{gCBasketController.idOrName}"
-								styleClass="tradista-menu-item" />
-							<p:commandButton value="Load" styleClass="rounded-button"
-								action="#{gCBasketController.load()}" update="@form" />
+							<div class="flex align-items-center justify-content-between w-full">
+								<div class="flex align-items-center gap-2">
+									<p:commandButton
+										value="#{(empty gCBasketController.gcBasket or gCBasketController.gcBasket.id == 0) ? 'Create' : 'Update'}"
+										styleClass="rounded-button" update="@form">
+										<f:actionListener binding="#{gCBasketController.save()}" />
+									</p:commandButton>
+								</div>
+								<div class="flex align-items-center gap-2">
+									<p:commandButton value="Copy" type="button"
+										styleClass="rounded-button" update="@form"
+										onclick="PF('copy').show()" />
+									<p:commandButton value="New" styleClass="rounded-button"
+										action="#{gCBasketController.clear()}" update="@form" />
+									<p:divider layout="vertical" style="margin: 0 0.5rem;" />
+									<p:outputLabel value="Load by basket"
+										styleClass="tradista-menu-item" />
+									<p:selectOneMenu value="#{gCBasketController.loadingCriterion}"
+										styleClass="tradista-menu-item">
+										<f:selectItems value="#{gCBasketController.allLoadingCriteria}" />
+									</p:selectOneMenu>
+									<p:inputText value="#{gCBasketController.idOrName}"
+										styleClass="tradista-menu-item" />
+									<p:commandButton value="Load" styleClass="rounded-button"
+										action="#{gCBasketController.load()}" update="@form" />
+								</div>
+							</div>
 						</p:column>
 					</p:row>
 				</f:facet>

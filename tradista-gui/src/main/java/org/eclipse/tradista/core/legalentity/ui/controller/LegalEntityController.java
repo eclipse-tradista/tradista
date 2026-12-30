@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.common.ui.controller.TradistaControllerAdapter;
+import org.eclipse.tradista.core.common.ui.util.TradistaGUIUtil;
 import org.eclipse.tradista.core.common.ui.view.TradistaAlert;
 import org.eclipse.tradista.core.legalentity.model.LegalEntity;
 import org.eclipse.tradista.core.legalentity.ui.view.LegalEntityCreatorDialog;
@@ -15,6 +16,7 @@ import org.eclipse.tradista.legalentity.service.LegalEntityBusinessDelegate;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -65,6 +67,9 @@ public class LegalEntityController extends TradistaControllerAdapter {
 	private Label legalEntityId;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private ComboBox<String> loadingCriterion;
 
 	// This method is called by the FXMLLoader when initialization is complete
@@ -81,10 +86,12 @@ public class LegalEntityController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
+		boolean isNew = legalEntity == null;
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Legal Entity");
-		confirmation.setHeaderText("Save Legal Entity");
-		confirmation.setContentText("Do you want to save this Legal Entity?");
+		confirmation.setTitle(action + " Legal Entity");
+		confirmation.setHeaderText(action + " Legal Entity");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Legal Entity?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -98,6 +105,7 @@ public class LegalEntityController extends TradistaControllerAdapter {
 				legalEntity.setTimeZone(timeZone.getValue());
 				legalEntity.setId(legalEntityBusinessDelegate.saveLegalEntity(legalEntity));
 				legalEntityId.setText(String.valueOf(legalEntity.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -170,6 +178,7 @@ public class LegalEntityController extends TradistaControllerAdapter {
 	private void load(LegalEntity legalEntity) {
 		this.legalEntity = legalEntity;
 		legalEntityId.setText(Long.toString(legalEntity.getId()));
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 		description.setText(legalEntity.getDescription());
 		longName.setText(legalEntity.getLongName());
 		shortName.setText(legalEntity.getShortName());
@@ -182,6 +191,7 @@ public class LegalEntityController extends TradistaControllerAdapter {
 	public void clear() {
 		legalEntity = null;
 		legalEntityId.setText("");
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		shortName.clear();
 		longName.clear();
 		description.clear();

@@ -51,7 +51,13 @@
 												<p:column>
 													<p:inputNumber id="repoRate"
 														value="#{gCRepoTradeController.repoRate}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}"
 														disabled="#{gCRepoTradeController.interestType eq 'Floating'}" />
+													<h:outputText value="#{gCRepoTradeController.repoRate}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade) and gCRepoTradeController.interestType ne 'Floating'}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -60,7 +66,13 @@
 												</p:column>
 												<p:column>
 													<p:inputNumber value="#{gCRepoTradeController.amount}"
-														decimalPlaces="0" />
+														decimalPlaces="0"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<h:outputText value="#{gCRepoTradeController.amount}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}">
+														<f:convertNumber minFractionDigits="0"
+															maxFractionDigits="0" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -68,7 +80,13 @@
 													<p:outputLabel value="Margin Rate" />
 												</p:column>
 												<p:column>
-													<p:inputNumber value="#{gCRepoTradeController.marginRate}" />
+													<p:inputNumber value="#{gCRepoTradeController.marginRate}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<h:outputText value="#{gCRepoTradeController.marginRate}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -78,10 +96,13 @@
 												<p:column>
 													<p:selectOneButton
 														value="#{gCRepoTradeController.direction}"
-														converter="directionConverter">
+														converter="directionConverter"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{gCRepoTradeController.allDirections}" />
 													</p:selectOneButton>
+													<p:outputLabel value="#{gCRepoTradeController.direction}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -90,13 +111,16 @@
 												</p:column>
 												<p:column>
 													<p:selectOneMenu value="#{gCRepoTradeController.currency}"
-														converter="currencyConverter" autoWidth="false">
+														converter="currencyConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{gCRepoTradeController.allCurrencies}" />
 														<p:ajax
 															update=":dashboardForm:quotesCashflowsTabs:cashflowsListDataTable"
 															listener="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, gCRepoTradeController.currency)}" />
 													</p:selectOneMenu>
+													<p:outputLabel value="#{gCRepoTradeController.currency}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -105,9 +129,12 @@
 												</p:column>
 												<p:column>
 													<p:selectOneMenu value="#{gCRepoTradeController.basket}"
-														converter="gcBasketConverter">
+														converter="gcBasketConverter"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<f:selectItems value="#{gCRepoTradeController.allBaskets}" />
 													</p:selectOneMenu>
+													<p:outputLabel value="#{gCRepoTradeController.basket}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 										</p:panelGrid>
@@ -119,7 +146,12 @@
 												</p:column>
 												<p:column>
 													<p:calendar value="#{gCRepoTradeController.tradeDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<h:outputText value="#{gCRepoTradeController.tradeDate}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -128,13 +160,16 @@
 												</p:column>
 												<p:column>
 													<p:selectOneMenu value="#{gCRepoTradeController.book}"
-														converter="bookConverter" autoWidth="false">
+														converter="bookConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<p:ajax
 															listener="#{bookController.refresh(gCRepoTradeController.book)}"
 															update=":dashboardForm:book" />
 														<f:selectItems value="#{gCRepoTradeController.allBooks}" var="b"
 															itemLabel="#{b.name}" itemValue="#{b}" />
 													</p:selectOneMenu>
+													<p:outputLabel value="#{gCRepoTradeController.book.name}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -144,10 +179,13 @@
 												<p:column>
 													<p:selectOneMenu
 														value="#{gCRepoTradeController.counterparty}"
-														converter="legalEntityConverter" autoWidth="false">
+														converter="legalEntityConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{gCRepoTradeController.allCounterparties}" />
 													</p:selectOneMenu>
+													<p:outputLabel value="#{gCRepoTradeController.counterparty}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -157,7 +195,8 @@
 												<p:column>
 													<p:selectOneButton
 														value="#{gCRepoTradeController.interestType}"
-														autoWidth="false">
+														autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{gCRepoTradeController.allInterestTypes}" />
 														<p:ajax update="repoRate indexName indexTenor indexOffset" />
@@ -168,6 +207,8 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneButton>
+													<p:outputLabel value="#{gCRepoTradeController.interestType}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 
 											</p:row>
@@ -179,6 +220,7 @@
 													<p:selectOneMenu id="indexName"
 														value="#{gCRepoTradeController.index}"
 														converter="indexConverter"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}"
 														disabled="#{gCRepoTradeController.interestType eq 'Fixed' or empty gCRepoTradeController.interestType}"
 														autoWidth="false">
 														<f:selectItems value="#{gCRepoTradeController.allIndexes}" />
@@ -188,6 +230,9 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{(gCRepoTradeController.interestType eq 'Fixed' or empty gCRepoTradeController.interestType) ? '' : gCRepoTradeController.index}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 
 											</p:row>
@@ -199,6 +244,7 @@
 													<p:selectOneMenu
 														value="#{gCRepoTradeController.indexTenor}"
 														id="indexTenor"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}"
 														disabled="#{gCRepoTradeController.interestType eq 'Fixed' or empty gCRepoTradeController.interestType}"
 														autoWidth="false">
 														<f:selectItems
@@ -209,6 +255,9 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{(gCRepoTradeController.interestType eq 'Fixed' or empty gCRepoTradeController.interestType) ? '' : gCRepoTradeController.indexTenor}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -218,7 +267,13 @@
 												<p:column>
 													<p:inputNumber value="#{gCRepoTradeController.indexOffset}"
 														id="indexOffset"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}"
 														disabled="#{gCRepoTradeController.interestType eq 'Fixed' or empty gCRepoTradeController.interestType}" />
+													<h:outputText value="#{gCRepoTradeController.indexOffset}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade) and gCRepoTradeController.interestType ne 'Fixed' and not empty gCRepoTradeController.interestType}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 										</p:panelGrid>
@@ -230,7 +285,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{gCRepoTradeController.rightOfSubstitution}" />
+														value="#{gCRepoTradeController.rightOfSubstitution}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{gCRepoTradeController.rightOfSubstitution ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -239,7 +298,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{gCRepoTradeController.rightOfReuse}" />
+														value="#{gCRepoTradeController.rightOfReuse}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{gCRepoTradeController.rightOfReuse ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -248,7 +311,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{gCRepoTradeController.crossCurrencyCollateral}" />
+														value="#{gCRepoTradeController.crossCurrencyCollateral}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{gCRepoTradeController.crossCurrencyCollateral ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -257,9 +324,13 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{gCRepoTradeController.terminableOnDemand}">
+														value="#{gCRepoTradeController.terminableOnDemand}"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}">
 														<p:ajax update="noticePeriod" />
 													</p:selectBooleanCheckbox>
+													<p:outputLabel
+														value="#{gCRepoTradeController.terminableOnDemand ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -270,7 +341,14 @@
 													<p:inputNumber
 														value="#{gCRepoTradeController.noticePeriod}"
 														id="noticePeriod" decimalPlaces="0"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}"
 														disabled="#{gCRepoTradeController.terminableOnDemand eq false or empty gCRepoTradeController.terminableOnDemand}" />
+													<h:outputText
+														value="#{gCRepoTradeController.noticePeriod}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade) and gCRepoTradeController.terminableOnDemand}">
+														<f:convertNumber minFractionDigits="0"
+															maxFractionDigits="0" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -279,7 +357,12 @@
 												</p:column>
 												<p:column>
 													<p:calendar value="#{gCRepoTradeController.startDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<h:outputText value="#{gCRepoTradeController.startDate}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -288,56 +371,68 @@
 												</p:column>
 												<p:column>
 													<p:calendar value="#{gCRepoTradeController.endDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(gCRepoTradeController.trade)}" />
+													<h:outputText value="#{gCRepoTradeController.endDate}"
+														rendered="#{!workflowActionsController.isEditable(gCRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 										</p:panelGrid>
 										<f:facet name="footer">
 											<p:row>
 												<p:column colspan="8">
-													<t:workflowActions
-														workflowObject="#{gCRepoTradeController.trade}"
-														selectedAction="#{gCRepoTradeController.action}"
-														onAction="#{gCRepoTradeController.save}" />
-													<p:commandButton value="Copy" styleClass="rounded-button"
-														update="@form">
-														<f:actionListener
-															binding="#{gCRepoTradeController.copy()}" />
-														<f:actionListener binding="#{bookController.loadBook()}" />
-														<f:actionListener
-															binding="#{gCRepoCollateralController.refresh(gCRepoTradeController.id)}" />
-														<f:actionListener
-															binding="#{gCRepoPartialTerminationController.refresh(gCRepoTradeController.id)}" />
-													</p:commandButton>
-													<p:commandButton value="New" styleClass="rounded-button"
-														action="#{gCRepoTradeController.clear}"
-														update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
-														<f:actionListener
-															binding="#{gCRepoCollateralController.clear()}" />
-														<f:actionListener
-															binding="#{gCRepoPartialTerminationController.clear()}" />
-														<f:actionListener binding="#{quotesController.clear()}" />
-														<f:actionListener
-															binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, gCRepoTradeController.currency)}" />
-														<f:actionListener binding="#{quotesController.refresh()}" />
-													</p:commandButton>
-													<p:outputLabel value="Load by Id"
-														styleClass="tradista-menu-item" />
-													<p:inputText value="#{gCRepoTradeController.idToBeLoaded}"
-														styleClass="tradista-menu-item" />
-													<p:commandButton value="Load" styleClass="rounded-button"
-														action="#{gCRepoTradeController.load}"
-														update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
-														<f:actionListener
-															binding="#{gCRepoCollateralController.refresh(gCRepoTradeController.idToBeLoaded)}" />
-														<f:actionListener
-															binding="#{gCRepoPartialTerminationController.refresh(gCRepoTradeController.idToBeLoaded)}" />
-														<f:actionListener
-															binding="#{quotesController.updateQuoteNames(gCRepoTradeController.trade.index, gCRepoTradeController.trade.indexTenor, gCRepoCollateralController.securityQuoteNames)}" />
-														<f:actionListener
-															binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, gCRepoTradeController.currency)}" />
-														<f:actionListener binding="#{quotesController.refresh()}" />
-													</p:commandButton>
+													<div class="flex align-items-center justify-content-between w-full">
+														<div class="flex align-items-center gap-2">
+															<t:workflowActions
+																workflowObject="#{gCRepoTradeController.trade}"
+																selectedAction="#{gCRepoTradeController.action}"
+																onAction="#{gCRepoTradeController.save}" />
+														</div>
+														<div class="flex align-items-center gap-2">
+															<p:commandButton value="Copy" styleClass="rounded-button"
+																disabled="#{empty gCRepoTradeController.id}"
+																update="@form">
+																<f:actionListener
+																	binding="#{gCRepoTradeController.copy()}" />
+																<f:actionListener binding="#{bookController.loadBook()}" />
+																<f:actionListener
+																	binding="#{gCRepoCollateralController.refresh(gCRepoTradeController.id)}" />
+																<f:actionListener
+																	binding="#{gCRepoPartialTerminationController.refresh(gCRepoTradeController.id)}" />
+															</p:commandButton>
+															<p:commandButton value="New" styleClass="rounded-button"
+																action="#{gCRepoTradeController.clear}"
+																update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
+																<f:actionListener
+																	binding="#{gCRepoCollateralController.clear()}" />
+																<f:actionListener
+																	binding="#{gCRepoPartialTerminationController.clear()}" />
+																<f:actionListener binding="#{quotesController.clear()}" />
+																<f:actionListener
+																	binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, gCRepoTradeController.currency)}" />
+																<f:actionListener binding="#{quotesController.refresh()}" />
+															</p:commandButton>
+															<p:divider layout="vertical" style="margin: 0 0.5rem;" />
+															<p:inputText value="#{gCRepoTradeController.idToBeLoaded}"
+																placeholder="Load by trade ID"
+																styleClass="tradista-menu-item" />
+															<p:commandButton value="Load" styleClass="rounded-button"
+																action="#{gCRepoTradeController.load}"
+																update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
+																<f:actionListener
+																	binding="#{gCRepoCollateralController.refresh(gCRepoTradeController.idToBeLoaded)}" />
+																<f:actionListener
+																	binding="#{gCRepoPartialTerminationController.refresh(gCRepoTradeController.idToBeLoaded)}" />
+																<f:actionListener
+																	binding="#{quotesController.updateQuoteNames(gCRepoTradeController.trade.index, gCRepoTradeController.trade.indexTenor, gCRepoCollateralController.securityQuoteNames)}" />
+																<f:actionListener
+																	binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, gCRepoTradeController.currency)}" />
+																<f:actionListener binding="#{quotesController.refresh()}" />
+															</p:commandButton>
+														</div>
+													</div>
 												</p:column>
 											</p:row>
 										</f:facet>
@@ -347,7 +442,8 @@
 							<p:tab title="Collateral">
 								<p:messages showDetail="true" closable="true" id="colMsg"
 									for="colMsg" />
-								<div class="flex">
+								<p:outputPanel id="collateralPanel" layout="block"
+									styleClass="flex">
 									<p:panelGrid styleClass="tradista-nested"
 										columnClasses="ui-g-12 ui-md-6 ui-lg-12">
 										<p:row>
@@ -394,7 +490,7 @@
 														<p:selectBooleanCheckbox value="#{gCRepoCollateralController.excludeBondsPayingCoupons}" />
 														
 														<h:panelGroup id="optimizeCollateralWrapper" styleClass="btn-ai-wrapper">
-															<p:commandButton value="Optimize" action="#{gCRepoCollateralController.optimizeAllocation()}" update="@form" styleClass="rounded-button btn-ai" icon="pi pi-sparkles" iconPos="right" />
+															<p:commandButton id="optimizeCollateralBtn" value="Optimize" action="#{gCRepoCollateralController.optimizeAllocation()}" update="@form" styleClass="rounded-button btn-ai" icon="pi pi-sparkles" iconPos="right" />
 														</h:panelGroup>
 													</h:panelGrid>
 												</p:panel>
@@ -491,7 +587,14 @@
 									<p:chart
 										value="#{gCRepoCollateralController.collateralValueDonutModel}"
 										type="donut" />
-								</div>
+								</p:outputPanel>
+								<p:blockUI block="collateralPanel"
+									trigger="optimizeCollateralBtn">
+									<div style="text-align: center;">
+										<i class="pi pi-spin pi-spinner" style="font-size: 2rem;" />
+										<p style="margin-top: 8px;">Optimizing collateral with AI...</p>
+									</div>
+								</p:blockUI>
 							</p:tab>
 							<p:tab title="Partial Termination"
 								rendered="#{gCRepoPartialTerminationController.partialTerminations ne null}">
@@ -614,6 +717,17 @@ to remove (up to
 			</p:dialog>
 			<p:sidebar widgetVar="sidebarAnalysis" position="right" style="width: 500px; padding: 20px; overflow-y: auto;" baseZIndex="10000">
 				<h2 class="tradista-small-title" style="margin-top: 0; border-bottom: 2px solid #007ad9; padding-bottom: 10px;">Analysis</h2>
+				<div id="analysisLoading" style="display: none; margin-top: 15px;">
+					<p style="color: #666; font-size: 14px; margin-bottom: 12px;">
+						<i class="pi pi-spin pi-spinner" style="margin-right: 6px;" />Analysing with AI...
+					</p>
+					<p:skeleton width="100%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="92%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="96%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="78%" height="1rem" style="margin-bottom: 18px;" />
+					<p:skeleton width="100%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="85%" height="1rem" />
+				</div>
 				<p:outputPanel id="analysisResultPanel" style="white-space: pre-wrap; line-height: 1.6; color: #333; font-family: sans-serif; font-size: 14px; margin-top: 15px;">
 					<h:outputText value="#{bookController.analysisResult}" rendered="#{not empty bookController.analysisResult}" />
 					<h:outputText value="#{cashflowsController.analysisResult}" rendered="#{not empty cashflowsController.analysisResult}" />

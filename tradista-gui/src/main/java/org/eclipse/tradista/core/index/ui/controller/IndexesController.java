@@ -16,6 +16,7 @@ import org.eclipse.tradista.core.index.service.IndexBusinessDelegate;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -47,6 +48,9 @@ public class IndexesController extends TradistaControllerAdapter {
 	private Label nameLabel;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private TextArea description;
 
 	@FXML
@@ -72,10 +76,12 @@ public class IndexesController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
+		boolean isNew = name.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Index");
-		confirmation.setHeaderText("Save Index");
-		confirmation.setContentText("Do you want to save this Index?");
+		confirmation.setTitle(action + " Index");
+		confirmation.setHeaderText(action + " Index");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Index?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -89,6 +95,7 @@ public class IndexesController extends TradistaControllerAdapter {
 				nameLabel.setText(name.getText());
 				name.setVisible(false);
 				nameLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -113,6 +120,7 @@ public class IndexesController extends TradistaControllerAdapter {
 				name.setVisible(false);
 				nameLabel.setVisible(true);
 				nameLabel.setText(index.getName());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -153,6 +161,7 @@ public class IndexesController extends TradistaControllerAdapter {
 		name.setVisible(false);
 		nameLabel.setText(index.getName());
 		nameLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -164,6 +173,7 @@ public class IndexesController extends TradistaControllerAdapter {
 		nameLabel.setText(StringUtils.EMPTY);
 		name.setVisible(true);
 		nameLabel.setVisible(false);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 	@Override

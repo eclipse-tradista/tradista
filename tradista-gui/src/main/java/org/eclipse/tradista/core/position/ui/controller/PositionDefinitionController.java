@@ -62,6 +62,9 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 	private Label nameLabel;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private ComboBox<Book> book;
 
 	@FXML
@@ -154,10 +157,11 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 				proceed = true;
 			}
 		} else {
+			String action = isNew ? "Create" : "Update";
 			TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-			confirmation.setTitle("Save Position Definition");
-			confirmation.setHeaderText("Save Position Definition");
-			confirmation.setContentText("Do you want to save this Position Definition?");
+			confirmation.setTitle(action + " Position Definition");
+			confirmation.setHeaderText(action + " Position Definition");
+			confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Position Definition?");
 
 			Optional<ButtonType> result = confirmation.showAndWait();
 			if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -195,6 +199,7 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 				nameLabel.setText(name.getText());
 				name.setVisible(false);
 				nameLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -251,6 +256,7 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 				name.setVisible(false);
 				nameLabel.setVisible(true);
 				nameLabel.setText(positionDefinition.getName());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 				TradistaGUIUtil.fillPositionDefinitionComboBox(false, load);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -300,6 +306,7 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 		nameLabel.setText(positionDefinition.getName());
 		nameLabel.setVisible(true);
 		copyButton.setDisable(false);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -307,6 +314,7 @@ public class PositionDefinitionController extends TradistaControllerAdapter {
 	public void clear() {
 		positionDefinition = null;
 		name.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		book.setValue(null);
 		counterparty.setValue(BlankLegalEntity.getInstance());
 		currency.setValue(null);
