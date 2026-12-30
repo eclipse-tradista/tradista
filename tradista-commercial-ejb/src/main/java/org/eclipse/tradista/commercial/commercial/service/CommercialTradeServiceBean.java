@@ -4,6 +4,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.eclipse.tradista.commercial.commercial.messaging.CommercialTradeEvent;
 import org.eclipse.tradista.commercial.commercial.model.CommercialTrade;
 import org.eclipse.tradista.commercial.commercial.persistence.CommercialTradeSQL;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.messaging.service.LocalCoreMessagingService;
 import org.eclipse.tradista.core.workflow.model.Status;
@@ -46,26 +47,67 @@ public class CommercialTradeServiceBean implements CommercialTradeService {
 	private LocalWorkflowService workflowService;
 
 	@Override
-	public long saveCommercialTrade(CommercialTrade trade, String action) throws TradistaBusinessException {
+	public long saveCommercialTrade(CommercialTrade trade) throws TradistaBusinessException {
 		CommercialTradeEvent event = new CommercialTradeEvent();
+		String action;
 		if (trade.getId() != 0) {
 			CommercialTrade oldTrade = CommercialTradeSQL.getTradeById(trade.getId());
+			if (oldTrade == null) {
+				throw new TradistaBusinessException(
+						String.format("The commercial trade %s was not found.", trade.getId()));
+			}
 			event.setOldTrade(oldTrade);
+			trade.setStatus(oldTrade.getStatus());
+			action = ActionConstants.UPDATE;
 		} else {
 			Status initialStatus = workflowService.getInitialStatus(trade.getWorkflow());
 			trade.setStatus(initialStatus);
 			logger.info("Initializing status of new commercial trade to '{}'.",
 					initialStatus != null ? initialStatus.getName() : null);
+			action = ActionConstants.CREATE;
 		}
 
-		if (!StringUtils.isBlank(action)) {
-			trade = workflowService.applyAction(trade, action);
-		}
+		trade = workflowService.applyAction(trade, action);
 
 		event.setTrade(trade);
+		event.setAppliedAction(action);
 		long result = CommercialTradeSQL.saveTrade(trade);
 		messagingConfigurationService.publishEvent(event);
 		return result;
+	}
+
+	@Deprecated(forRemoval = true, since = "3.4.0")
+	@Override
+	public long saveCommercialTrade(CommercialTrade trade, String action) throws TradistaBusinessException {
+		if (StringUtils.isBlank(action)) {
+			throw new TradistaBusinessException("The action is mandatory.");
+		}
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			return saveCommercialTrade(trade);
+		}
+		return applyAction(trade.getId(), action).getId();
+	}
+
+	@Override
+	public CommercialTrade applyAction(long tradeId, String action) throws TradistaBusinessException {
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			throw new TradistaBusinessException(
+					String.format("Action '%s' must be performed via saveCommercialTrade.", action));
+		}
+		CommercialTrade oldTrade = CommercialTradeSQL.getTradeById(tradeId);
+		if (oldTrade == null) {
+			throw new TradistaBusinessException(String.format("The commercial trade %s was not found.", tradeId));
+		}
+		CommercialTrade trade = CommercialTradeSQL.getTradeById(tradeId);
+		trade = workflowService.applyAction(trade, action);
+
+		CommercialTradeEvent event = new CommercialTradeEvent();
+		event.setOldTrade(oldTrade);
+		event.setTrade(trade);
+		event.setAppliedAction(action);
+		CommercialTradeSQL.saveTrade(trade);
+		messagingConfigurationService.publishEvent(event);
+		return trade;
 	}
 
 	@Override

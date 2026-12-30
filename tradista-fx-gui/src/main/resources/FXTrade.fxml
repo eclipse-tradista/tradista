@@ -8,6 +8,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -16,6 +17,7 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
@@ -55,6 +57,30 @@
 								<Insets right="10.0" />
 							</HBox.margin>
 						</Label>
+						<Button fx:id="saveButton" mnemonicParsing="false" onAction="#save"
+							text="Create">
+							<HBox.margin>
+								<Insets right="10.0" />
+							</HBox.margin>
+						</Button>
+						<Region HBox.hgrow="ALWAYS" />
+						<Button fx:id="copyButton" mnemonicParsing="false" onAction="#copy" disable="true"
+							text="Copy">
+							<HBox.margin>
+								<Insets right="10.0" />
+							</HBox.margin>
+						</Button>
+						<Button mnemonicParsing="false" onAction="#clear"
+							text="New">
+							<HBox.margin>
+								<Insets right="10.0" />
+							</HBox.margin>
+						</Button>
+						<Separator orientation="VERTICAL">
+							<HBox.margin>
+								<Insets right="10.0" />
+							</HBox.margin>
+						</Separator>
 						<Label text="Load by trade id:">
 							<HBox.margin>
 								<Insets right="10.0" />
@@ -67,24 +93,6 @@
 						</TextField>
 						<Button mnemonicParsing="false" onAction="#load"
 							text="Load">
-							<HBox.margin>
-								<Insets right="10.0" />
-							</HBox.margin>
-						</Button>
-						<Button mnemonicParsing="false" onAction="#save"
-							text="Save">
-							<HBox.margin>
-								<Insets right="10.0" />
-							</HBox.margin>
-						</Button>
-						<Button mnemonicParsing="false" onAction="#copy"
-							text="Copy">
-							<HBox.margin>
-								<Insets right="10.0" />
-							</HBox.margin>
-						</Button>
-						<Button mnemonicParsing="false" onAction="#clear"
-							text="New">
 							<HBox.margin>
 								<Insets right="10.0" />
 							</HBox.margin>

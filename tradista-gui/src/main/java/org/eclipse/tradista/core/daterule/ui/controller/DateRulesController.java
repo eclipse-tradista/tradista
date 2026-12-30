@@ -76,6 +76,9 @@ public class DateRulesController extends TradistaControllerAdapter {
 	private Label nameLabel;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private DatePicker startDate;
 
 	@FXML
@@ -249,7 +252,10 @@ public class DateRulesController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
-		if (TradistaAlert.showConfirmationDialog("Save Date Rule", "Do you want to save this Date Rule?")) {
+		boolean isNew = name.isVisible();
+		String action = isNew ? "Create" : "Update";
+		if (TradistaAlert.showConfirmationDialog(action + " Date Rule",
+				"Do you want to " + action.toLowerCase() + " this Date Rule?")) {
 			try {
 				if (name.isVisible()) {
 					dateRule = new DateRule(name.getText());
@@ -314,6 +320,7 @@ public class DateRulesController extends TradistaControllerAdapter {
 				nameLabel.setText(name.getText());
 				name.setVisible(false);
 				nameLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -393,6 +400,7 @@ public class DateRulesController extends TradistaControllerAdapter {
 				name.setVisible(false);
 				nameLabel.setVisible(true);
 				nameLabel.setText(dateRule.getName());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -465,6 +473,7 @@ public class DateRulesController extends TradistaControllerAdapter {
 		name.setVisible(false);
 		nameLabel.setText(dateRule.getName());
 		nameLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@FXML
@@ -598,6 +607,7 @@ public class DateRulesController extends TradistaControllerAdapter {
 	public void clear() {
 		dateRule = null;
 		name.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		january.setSelected(false);
 		february.setSelected(false);
 		march.setSelected(false);

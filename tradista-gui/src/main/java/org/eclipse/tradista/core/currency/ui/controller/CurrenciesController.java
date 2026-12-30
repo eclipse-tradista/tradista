@@ -19,6 +19,7 @@ import org.eclipse.tradista.core.currency.service.CurrencyBusinessDelegate;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -48,6 +49,9 @@ public class CurrenciesController extends TradistaControllerAdapter {
 
 	@FXML
 	private Label isoCodeLabel;
+
+	@FXML
+	private Button saveButton;
 
 	@FXML
 	private TextField name;
@@ -103,10 +107,12 @@ public class CurrenciesController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
+		boolean isNew = isoCode.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Currency");
-		confirmation.setHeaderText("Save Currency");
-		confirmation.setContentText("Do you want to save this Currency?");
+		confirmation.setTitle(action + " Currency");
+		confirmation.setHeaderText(action + " Currency");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Currency?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -132,6 +138,7 @@ public class CurrenciesController extends TradistaControllerAdapter {
 				currency.setId(currencyBusinessDelegate.saveCurrency(currency));
 				isoCode.setVisible(false);
 				isoCodeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -165,6 +172,7 @@ public class CurrenciesController extends TradistaControllerAdapter {
 				isoCode.setVisible(false);
 				isoCodeLabel.setVisible(true);
 				isoCodeLabel.setText(currency.getIsoCode());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
 			TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -212,6 +220,7 @@ public class CurrenciesController extends TradistaControllerAdapter {
 		isoCode.setVisible(false);
 		isoCodeLabel.setText(currency.getIsoCode());
 		isoCodeLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -223,6 +232,7 @@ public class CurrenciesController extends TradistaControllerAdapter {
 		isoCode.setVisible(true);
 		isoCodeLabel.setVisible(false);
 		name.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		fixingDateOffset.setText("-2");
 	}
 

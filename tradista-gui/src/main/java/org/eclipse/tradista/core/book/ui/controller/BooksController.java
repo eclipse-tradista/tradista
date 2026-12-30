@@ -94,10 +94,11 @@ public class BooksController extends TradistaControllerAdapter {
 					proceed = true;
 				}
 			} else {
+				String action = isNew ? "Create" : "Update";
 				TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-				confirmation.setTitle("Save Book");
-				confirmation.setHeaderText("Save Book");
-				confirmation.setContentText("Do you want to save this Book?");
+				confirmation.setTitle(action + " Book");
+				confirmation.setHeaderText(action + " Book");
+				confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Book?");
 
 				Optional<ButtonType> result = confirmation.showAndWait();
 				if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -186,6 +187,7 @@ public class BooksController extends TradistaControllerAdapter {
 		nameLabel.setVisible(true);
 		bookChartPane.updateBookChart(book);
 		copyButton.setDisable(false);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -199,6 +201,7 @@ public class BooksController extends TradistaControllerAdapter {
 		nameLabel.setVisible(false);
 		bookChartPane.clear();
 		copyButton.setDisable(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 	@Override

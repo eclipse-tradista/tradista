@@ -47,6 +47,8 @@ public class BookController implements Serializable {
 
 	private static final long serialVersionUID = -7107650532883558795L;
 
+	private static final String BOOK_MSG = "bookMsg";
+
 	private String productDonutModel;
 
 	private String cashDonutModel;
@@ -102,7 +104,7 @@ public class BookController implements Serializable {
 		try {
 			refresh(bookBusinessDelegate.getBookByNameAndPoId("Demo Book", 2));
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
-			FacesContext.getCurrentInstance().addMessage(null,
+			FacesContext.getCurrentInstance().addMessage(BOOK_MSG,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}
@@ -126,7 +128,7 @@ public class BookController implements Serializable {
 		try {
 			bookContent = bookBusinessDelegate.getBookContent(book.getId());
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
-			FacesContext.getCurrentInstance().addMessage(null,
+			FacesContext.getCurrentInstance().addMessage(BOOK_MSG,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 
@@ -170,7 +172,8 @@ public class BookController implements Serializable {
 				analysisResult = "No book selected.";
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
-			FacesContext.getCurrentInstance().addMessage(null,
+			FacesContext.getCurrentInstance().validationFailed();
+			FacesContext.getCurrentInstance().addMessage(BOOK_MSG,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}

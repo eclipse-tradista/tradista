@@ -1794,6 +1794,37 @@ public final class TradistaGUIUtil {
 		return cb;
 	}
 
+	public static void updateSaveButtonText(Button button, boolean isNew) {
+		if (button != null) {
+			button.setText(isNew ? "Create" : "Update");
+		}
+	}
+
+	public static void applyWindowStyle(Window window, Node... nodes) {
+		if (window == null || nodes == null || !window.getProperties().containsKey(FONT_SIZE)) {
+			return;
+		}
+		double fontSize = (double) window.getProperties().get(FONT_SIZE);
+		String style = "-fx-font-size: " + fontSize + "px;";
+		Double componentsWidth = window.getProperties().containsKey(COMPONENTS_WIDTH)
+				? (double) window.getProperties().get(COMPONENTS_WIDTH)
+				: null;
+		for (Node n : nodes) {
+			if (n instanceof Labeled labeled) {
+				labeled.setStyle(style);
+			}
+			if (n instanceof ComboBox<?> comboBox) {
+				if (componentsWidth != null) {
+					comboBox.setPrefWidth(componentsWidth);
+				}
+				comboBox.setStyle(style);
+			}
+			if (n instanceof Button button) {
+				button.setStyle(style);
+			}
+		}
+	}
+
 	public static void applyTransferStatusStyle(Node node, Transfer.Status status) {
 		if (node == null) {
 			return;

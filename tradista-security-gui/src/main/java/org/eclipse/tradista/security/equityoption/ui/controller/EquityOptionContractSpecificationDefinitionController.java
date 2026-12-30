@@ -20,6 +20,7 @@ import org.eclipse.tradista.security.equityoption.service.EquityOptionContractSp
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -51,6 +52,9 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 
 	@FXML
 	private Label nameLabel;
+
+	@FXML
+	private Button saveButton;
 
 	@FXML
 	private ComboBox<VanillaOptionTrade.Style> style;
@@ -132,10 +136,13 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 
 	@FXML
 	protected void save() {
+		boolean isNew = name.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Equity Option Contract Specification");
-		confirmation.setHeaderText("Save Equity Option Contract Specification");
-		confirmation.setContentText("Do you want to save this Equity Option Contract Specification?");
+		confirmation.setTitle(action + " Equity Option Contract Specification");
+		confirmation.setHeaderText(action + " Equity Option Contract Specification");
+		confirmation.setContentText(
+				"Do you want to " + action.toLowerCase() + " this Equity Option Contract Specification?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -152,6 +159,7 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 				nameLabel.setText(name.getText());
 				name.setVisible(false);
 				nameLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -178,6 +186,7 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 				name.setVisible(false);
 				nameLabel.setVisible(true);
 				nameLabel.setText(equityOptionContractSpecification.getName());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 				TradistaGUIUtil.fillComboBox(
 						equityOptionSpecificationBusinessDelegate.getAllEquityOptionContractSpecifications(), load);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
@@ -225,6 +234,7 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 		name.setVisible(false);
 		nameLabel.setText(equityOptionContractSpecification.getName());
 		nameLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 		maturityDatesDateRule.setValue(equityOptionContractSpecification.getMaturityDatesDateRule());
 		multiplier.setText(TradistaGUIUtil.formatAmount(equityOptionContractSpecification.getMultiplier()));
 		premiumCurrency.setValue(equityOptionContractSpecification.getPremiumCurrency());
@@ -241,6 +251,7 @@ public class EquityOptionContractSpecificationDefinitionController implements Tr
 		name.setVisible(true);
 		nameLabel.setVisible(false);
 		multiplier.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 	@Override

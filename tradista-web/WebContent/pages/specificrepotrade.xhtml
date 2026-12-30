@@ -51,7 +51,14 @@
 												<p:column>
 													<p:inputNumber id="repoRate"
 														value="#{specificRepoTradeController.repoRate}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}"
 														disabled="#{specificRepoTradeController.interestType eq 'Floating'}" />
+													<h:outputText
+														value="#{specificRepoTradeController.repoRate}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade) and specificRepoTradeController.interestType ne 'Floating'}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -61,7 +68,13 @@
 												<p:column>
 													<p:inputNumber
 														value="#{specificRepoTradeController.amount}"
-														decimalPlaces="0" />
+														decimalPlaces="0"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<h:outputText value="#{specificRepoTradeController.amount}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}">
+														<f:convertNumber minFractionDigits="0"
+															maxFractionDigits="0" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -70,7 +83,14 @@
 												</p:column>
 												<p:column>
 													<p:inputNumber
-														value="#{specificRepoTradeController.marginRate}" />
+														value="#{specificRepoTradeController.marginRate}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<h:outputText
+														value="#{specificRepoTradeController.marginRate}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -80,10 +100,14 @@
 												<p:column>
 													<p:selectOneButton
 														value="#{specificRepoTradeController.direction}"
-														converter="directionConverter">
+														converter="directionConverter"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{specificRepoTradeController.allDirections}" />
 													</p:selectOneButton>
+													<p:outputLabel
+														value="#{specificRepoTradeController.direction}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -93,13 +117,17 @@
 												<p:column>
 													<p:selectOneMenu
 														value="#{specificRepoTradeController.currency}"
-														converter="currencyConverter" autoWidth="false">
+														converter="currencyConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{specificRepoTradeController.allCurrencies}" />
 														<p:ajax
 															update=":dashboardForm:quotesCashflowsTabs:cashflowsListDataTable"
 															listener="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, specificRepoTradeController.currency)}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{specificRepoTradeController.currency}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -109,11 +137,15 @@
 												<p:column>
 													<p:selectOneMenu id="securityComboBox"
 														value="#{specificRepoTradeController.security}"
-														converter="securityConverter" autoWidth="false">
+														converter="securityConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{specificRepoTradeController.allSecurities}"
 															converter="securityConverter" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{specificRepoTradeController.security}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 										</p:panelGrid>
@@ -126,7 +158,13 @@
 												<p:column>
 													<p:calendar
 														value="#{specificRepoTradeController.tradeDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<h:outputText
+														value="#{specificRepoTradeController.tradeDate}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -136,7 +174,8 @@
 												<p:column>
 													<p:selectOneMenu
 														value="#{specificRepoTradeController.book}"
-														converter="bookConverter" autoWidth="false">
+														converter="bookConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<p:ajax
 															listener="#{bookController.refresh(specificRepoTradeController.book)}"
 															update=":dashboardForm:book" />
@@ -144,6 +183,9 @@
 															value="#{specificRepoTradeController.allBooks}" var="b"
 															itemLabel="#{b.name}" itemValue="#{b}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{specificRepoTradeController.book.name}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -153,10 +195,14 @@
 												<p:column>
 													<p:selectOneMenu
 														value="#{specificRepoTradeController.counterparty}"
-														converter="legalEntityConverter" autoWidth="false">
+														converter="legalEntityConverter" autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{specificRepoTradeController.allCounterparties}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{specificRepoTradeController.counterparty}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -166,7 +212,8 @@
 												<p:column>
 													<p:selectOneButton
 														value="#{specificRepoTradeController.interestType}"
-														autoWidth="false">
+														autoWidth="false"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<f:selectItems
 															value="#{specificRepoTradeController.allInterestTypes}" />
 														<p:ajax update="repoRate indexName indexTenor indexOffset" />
@@ -178,6 +225,9 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneButton>
+													<p:outputLabel
+														value="#{specificRepoTradeController.interestType}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -188,6 +238,7 @@
 													<p:selectOneMenu id="indexName"
 														value="#{specificRepoTradeController.index}"
 														converter="indexConverter"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}"
 														disabled="#{specificRepoTradeController.interestType eq 'Fixed' or empty specificRepoTradeController.interestType}"
 														autoWidth="false">
 														<f:selectItems
@@ -198,6 +249,9 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{(specificRepoTradeController.interestType eq 'Fixed' or empty specificRepoTradeController.interestType) ? '' : specificRepoTradeController.index}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -208,6 +262,7 @@
 													<p:selectOneMenu
 														value="#{specificRepoTradeController.indexTenor}"
 														id="indexTenor"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}"
 														disabled="#{specificRepoTradeController.interestType eq 'Fixed' or empty specificRepoTradeController.interestType}"
 														autoWidth="false">
 														<f:selectItems
@@ -218,6 +273,9 @@
 															update=":dashboardForm:quotesCashflowsTabs:quotesListDataTable"
 															listener="#{quotesController.refresh()}" />
 													</p:selectOneMenu>
+													<p:outputLabel
+														value="#{(specificRepoTradeController.interestType eq 'Fixed' or empty specificRepoTradeController.interestType) ? '' : specificRepoTradeController.indexTenor}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -228,7 +286,14 @@
 													<p:inputNumber
 														value="#{specificRepoTradeController.indexOffset}"
 														id="indexOffset"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}"
 														disabled="#{specificRepoTradeController.interestType eq 'Fixed' or empty specificRepoTradeController.interestType}" />
+													<h:outputText
+														value="#{specificRepoTradeController.indexOffset}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade) and specificRepoTradeController.interestType ne 'Fixed' and not empty specificRepoTradeController.interestType}">
+														<f:convertNumber minFractionDigits="2"
+															maxFractionDigits="2" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 										</p:panelGrid>
@@ -240,7 +305,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{specificRepoTradeController.rightOfSubstitution}" />
+														value="#{specificRepoTradeController.rightOfSubstitution}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{specificRepoTradeController.rightOfSubstitution ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -249,7 +318,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{specificRepoTradeController.rightOfReuse}" />
+														value="#{specificRepoTradeController.rightOfReuse}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{specificRepoTradeController.rightOfReuse ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -258,7 +331,11 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{specificRepoTradeController.crossCurrencyCollateral}" />
+														value="#{specificRepoTradeController.crossCurrencyCollateral}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<p:outputLabel
+														value="#{specificRepoTradeController.crossCurrencyCollateral ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -267,9 +344,13 @@
 												</p:column>
 												<p:column>
 													<p:selectBooleanCheckbox
-														value="#{specificRepoTradeController.terminableOnDemand}">
+														value="#{specificRepoTradeController.terminableOnDemand}"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}">
 														<p:ajax update="noticePeriod" />
 													</p:selectBooleanCheckbox>
+													<p:outputLabel
+														value="#{specificRepoTradeController.terminableOnDemand ? 'Yes' : 'No'}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
 												</p:column>
 											</p:row>
 											<p:row>
@@ -280,7 +361,14 @@
 													<p:inputNumber
 														value="#{specificRepoTradeController.noticePeriod}"
 														id="noticePeriod" decimalPlaces="0"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}"
 														disabled="#{specificRepoTradeController.terminableOnDemand eq false or empty specificRepoTradeController.terminableOnDemand}" />
+													<h:outputText
+														value="#{specificRepoTradeController.noticePeriod}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade) and specificRepoTradeController.terminableOnDemand}">
+														<f:convertNumber minFractionDigits="0"
+															maxFractionDigits="0" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -290,7 +378,13 @@
 												<p:column>
 													<p:calendar
 														value="#{specificRepoTradeController.startDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<h:outputText
+														value="#{specificRepoTradeController.startDate}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 											<p:row>
@@ -299,57 +393,70 @@
 												</p:column>
 												<p:column>
 													<p:calendar value="#{specificRepoTradeController.endDate}"
-														pattern="dd/MM/yyyy" />
+														pattern="dd/MM/yyyy"
+														rendered="#{workflowActionsController.isEditable(specificRepoTradeController.trade)}" />
+													<h:outputText
+														value="#{specificRepoTradeController.endDate}"
+														rendered="#{!workflowActionsController.isEditable(specificRepoTradeController.trade)}">
+														<f:convertDateTime type="localDate" pattern="dd/MM/yyyy" />
+													</h:outputText>
 												</p:column>
 											</p:row>
 										</p:panelGrid>
 										<f:facet name="footer">
 											<p:row>
 												<p:column colspan="8">
-													<t:workflowActions
-														workflowObject="#{specificRepoTradeController.trade}"
-														selectedAction="#{specificRepoTradeController.action}"
-														onAction="#{specificRepoTradeController.save}" />
-													<p:commandButton value="Copy" styleClass="rounded-button"
-														update="@form">
-														<f:actionListener
-															binding="#{specificRepoTradeController.copy()}" />
-														<f:actionListener binding="#{bookController.loadBook()}" />
-														<f:actionListener
-															binding="#{specificRepoCollateralController.refresh(specificRepoTradeController.id)}" />
-														<f:actionListener
-															binding="#{specificRepoPartialTerminationController.refresh(specificRepoTradeController.id)}" />
-													</p:commandButton>
-													<p:commandButton value="New" styleClass="rounded-button"
-														action="#{specificRepoTradeController.clear}"
-														update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
-														<f:actionListener
-															binding="#{specificRepoCollateralController.clear()}" />
-														<f:actionListener
-															binding="#{specificRepoPartialTerminationController.clear()}" />
-														<f:actionListener binding="#{quotesController.clear()}" />
-														<f:actionListener
-															binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, specificRepoTradeController.currency)}" />
-														<f:actionListener binding="#{quotesController.refresh()}" />
-													</p:commandButton>
-													<p:outputLabel value="Load by Id"
-														styleClass="tradista-menu-item" />
-													<p:inputText
-														value="#{specificRepoTradeController.idToBeLoaded}"
-														styleClass="tradista-menu-item" />
-													<p:commandButton value="Load" styleClass="rounded-button"
-														action="#{specificRepoTradeController.load}"
-														update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
-														<f:actionListener
-															binding="#{specificRepoCollateralController.refresh(specificRepoTradeController.idToBeLoaded)}" />
-														<f:actionListener
-															binding="#{specificRepoPartialTerminationController.refresh(specificRepoTradeController.idToBeLoaded)}" />
-														<f:actionListener
-															binding="#{quotesController.updateQuoteNames(specificRepoTradeController.trade.index, specificRepoTradeController.trade.indexTenor, specificRepoCollateralController.securityQuoteNames)}" />
-														<f:actionListener
-															binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, specificRepoTradeController.currency)}" />
-														<f:actionListener binding="#{quotesController.refresh()}" />
-													</p:commandButton>
+													<div class="flex align-items-center justify-content-between w-full">
+														<div class="flex align-items-center gap-2">
+															<t:workflowActions
+																workflowObject="#{specificRepoTradeController.trade}"
+																selectedAction="#{specificRepoTradeController.action}"
+																onAction="#{specificRepoTradeController.save}" />
+														</div>
+														<div class="flex align-items-center gap-2">
+															<p:commandButton value="Copy" styleClass="rounded-button"
+																disabled="#{empty specificRepoTradeController.id}"
+																update="@form">
+																<f:actionListener
+																	binding="#{specificRepoTradeController.copy()}" />
+																<f:actionListener binding="#{bookController.loadBook()}" />
+																<f:actionListener
+																	binding="#{specificRepoCollateralController.refresh(specificRepoTradeController.id)}" />
+																<f:actionListener
+																	binding="#{specificRepoPartialTerminationController.refresh(specificRepoTradeController.id)}" />
+															</p:commandButton>
+															<p:commandButton value="New" styleClass="rounded-button"
+																action="#{specificRepoTradeController.clear}"
+																update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
+																<f:actionListener
+																	binding="#{specificRepoCollateralController.clear()}" />
+																<f:actionListener
+																	binding="#{specificRepoPartialTerminationController.clear()}" />
+																<f:actionListener binding="#{quotesController.clear()}" />
+																<f:actionListener
+																	binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, specificRepoTradeController.currency)}" />
+																<f:actionListener binding="#{quotesController.refresh()}" />
+															</p:commandButton>
+															<p:divider layout="vertical" style="margin: 0 0.5rem;" />
+															<p:inputText
+																value="#{specificRepoTradeController.idToBeLoaded}"
+																placeholder="Load by trade ID"
+																styleClass="tradista-menu-item" />
+															<p:commandButton value="Load" styleClass="rounded-button"
+																action="#{specificRepoTradeController.load}"
+																update="@form :dashboardForm:quotesCashflowsTabs:cashflowsListDataTable :dashboardForm:quotesCashflowsTabs:quotesListDataTable">
+																<f:actionListener
+																	binding="#{specificRepoCollateralController.refresh(specificRepoTradeController.idToBeLoaded)}" />
+																<f:actionListener
+																	binding="#{specificRepoPartialTerminationController.refresh(specificRepoTradeController.idToBeLoaded)}" />
+																<f:actionListener
+																	binding="#{quotesController.updateQuoteNames(specificRepoTradeController.trade.index, specificRepoTradeController.trade.indexTenor, specificRepoCollateralController.securityQuoteNames)}" />
+																<f:actionListener
+																	binding="#{cashflowsController.updateDiscountCurve(pricingController.pricingParameter, specificRepoTradeController.currency)}" />
+																<f:actionListener binding="#{quotesController.refresh()}" />
+															</p:commandButton>
+														</div>
+													</div>
 												</p:column>
 											</p:row>
 										</f:facet>
@@ -615,6 +722,17 @@ to remove (up to
 			</p:dialog>
 			<p:sidebar widgetVar="sidebarAnalysis" position="right" style="width: 500px; padding: 20px; overflow-y: auto;" baseZIndex="10000">
 				<h2 class="tradista-small-title" style="margin-top: 0; border-bottom: 2px solid #007ad9; padding-bottom: 10px;">Analysis</h2>
+				<div id="analysisLoading" style="display: none; margin-top: 15px;">
+					<p style="color: #666; font-size: 14px; margin-bottom: 12px;">
+						<i class="pi pi-spin pi-spinner" style="margin-right: 6px;" />Analysing with AI...
+					</p>
+					<p:skeleton width="100%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="92%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="96%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="78%" height="1rem" style="margin-bottom: 18px;" />
+					<p:skeleton width="100%" height="1rem" style="margin-bottom: 10px;" />
+					<p:skeleton width="85%" height="1rem" />
+				</div>
 				<p:outputPanel id="analysisResultPanel" style="white-space: pre-wrap; line-height: 1.6; color: #333; font-family: sans-serif; font-size: 14px; margin-top: 15px;">
 					<h:outputText value="#{bookController.analysisResult}" rendered="#{not empty bookController.analysisResult}" />
 					<h:outputText value="#{cashflowsController.analysisResult}" rendered="#{not empty cashflowsController.analysisResult}" />

@@ -50,6 +50,7 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -277,6 +278,12 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 
 	@FXML
 	private Label tradeId;
+
+	@FXML
+	private Button saveButton;
+
+	@FXML
+	private Button copyButton;
 
 	private IRSwapOptionTrade trade;
 
@@ -701,10 +708,12 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 
 	@FXML
 	protected void save() {
+		boolean isNew = trade == null || trade.getId() == 0;
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Trade");
-		confirmation.setHeaderText("Save Trade");
-		confirmation.setContentText("Do you want to save this Trade?");
+		confirmation.setTitle(action + " Trade");
+		confirmation.setHeaderText(action + " Trade");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Trade?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -720,6 +729,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 					trade.getUnderlying().setId(existingTrade.getUnderlying().getId());
 				}
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -757,6 +768,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 					trade.getUnderlying().setId(existingTrade.getUnderlying().getId());
 				}
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException tbe) {
 				trade.setId(oldTradeId);
 				underlying.setId(oldUnderlyingTradeId);
@@ -797,6 +810,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 	private void load(IRSwapOptionTrade trade) {
 		this.trade = trade;
 		tradeId.setText(String.valueOf(trade.getId()));
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+		copyButton.setDisable(false);
 		tradeDate.setValue(trade.getTradeDate());
 		settlementDate.setValue(trade.getSettlementDate());
 		buySell.setValue(trade.isBuy() ? Trade.Direction.BUY : Trade.Direction.SELL);
@@ -858,6 +873,8 @@ public class IRSwapOptionTradeDefinitionController extends TradistaTradeBookingC
 	public void clear() {
 		trade = null;
 		tradeId.setText("");
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
+		copyButton.setDisable(true);
 		strike.clear();
 		premium.clear();
 		maturityDate.setValue(null);

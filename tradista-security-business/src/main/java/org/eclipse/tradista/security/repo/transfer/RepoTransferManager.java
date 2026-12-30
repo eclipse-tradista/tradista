@@ -42,17 +42,21 @@ public abstract class RepoTransferManager {
 	}
 
 	public void createRepoTransfers(TradeEvent<?> event) throws TradistaBusinessException {
-		RepoTrade trade = (RepoTrade) event.getTrade();
+		Objects.requireNonNull(event, "event must not be null");
+		RepoTrade trade = (RepoTrade) Objects.requireNonNull(event.getTrade(), "trade must not be null");
+		String appliedAction = Objects.requireNonNull(event.getAppliedAction(),
+				() -> "appliedAction must not be null for trade " + trade.getId());
 		List<Transfer> transfersToBeSaved = new ArrayList<>();
 
 		if (event.getOldTrade() != null) {
 			RepoTrade oldTrade = (RepoTrade) event.getOldTrade();
 
 			// flag used for transfer generation
+			Objects.requireNonNull(trade.getStatus(), () -> "status must not be null for trade " + trade.getId());
 			boolean isAllocated = trade.getStatus().getName().equals(StatusConstants.ALLOCATED);
 
 			// flag used for partial termination
-			boolean isPartiallyTerminated = event.getAppliedAction().equals(ActionConstants.PARTIALLY_TERMINATE);
+			boolean isPartiallyTerminated = appliedAction.equals(ActionConstants.PARTIALLY_TERMINATE);
 			BigDecimal notionalReduction = null;
 			if (isPartiallyTerminated) {
 				notionalReduction = oldTrade.getAmount().subtract(trade.getAmount());

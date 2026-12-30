@@ -18,6 +18,7 @@ import org.eclipse.tradista.core.exchange.ui.view.ExchangeCreatorDialog;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -49,6 +50,9 @@ public class ExchangesController extends TradistaControllerAdapter {
 	private Label codeLabel;
 
 	@FXML
+	private Button saveButton;
+
+	@FXML
 	private TextField name;
 
 	@FXML
@@ -78,10 +82,12 @@ public class ExchangesController extends TradistaControllerAdapter {
 
 	@FXML
 	protected void save() {
+		boolean isNew = code.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Exchange");
-		confirmation.setHeaderText("Save Exchange");
-		confirmation.setContentText("Do you want to save this Exchange?");
+		confirmation.setTitle(action + " Exchange");
+		confirmation.setHeaderText(action + " Exchange");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Exchange?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -100,6 +106,7 @@ public class ExchangesController extends TradistaControllerAdapter {
 				exchange.setId(exchangeBusinessDelegate.saveExchange(exchange));
 				code.setVisible(false);
 				codeLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -126,6 +133,7 @@ public class ExchangesController extends TradistaControllerAdapter {
 				code.setVisible(false);
 				codeLabel.setVisible(true);
 				codeLabel.setText(exchange.getCode());
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 				name.setText(exchange.getName());
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
@@ -170,6 +178,7 @@ public class ExchangesController extends TradistaControllerAdapter {
 		code.setVisible(false);
 		codeLabel.setText(exchange.getCode());
 		codeLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 		isOtc.setSelected(exchange.isOtc());
 		name.setText(exchange.getName());
 	}
@@ -183,6 +192,7 @@ public class ExchangesController extends TradistaControllerAdapter {
 		code.setVisible(true);
 		codeLabel.setVisible(false);
 		name.clear();
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 	}
 
 	@Override

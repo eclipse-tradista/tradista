@@ -139,32 +139,40 @@
 								<f:facet name="footer">
 									<p:row>
 										<p:column colspan="6">
-											<p:commandButton value="Save" styleClass="rounded-button"
-												update="@all">
-												<f:actionListener binding="#{equityTradeController.save()}" />
-												<f:actionListener
-													binding="#{tradesListController.loadTrades()}" />
-												<f:actionListener binding="#{bookController.loadBook()}" />
-												<f:actionListener
-													binding="#{inventoryController.loadInventory()}" />
-											</p:commandButton>
-											<p:commandButton value="Copy" styleClass="rounded-button"
-												update="@all">
-												<f:actionListener binding="#{equityTradeController.copy()}" />
-												<f:actionListener
-													binding="#{tradesListController.loadTrades()}" />
-												<f:actionListener binding="#{bookController.loadBook()}" />
-												<f:actionListener
-													binding="#{inventoryController.loadInventory()}" />
-											</p:commandButton>
-											<p:commandButton value="New" styleClass="rounded-button"
-												action="#{equityTradeController.clear}" update="@form" />
-											<p:outputLabel value="Load by Id"
-												styleClass="tradista-menu-item" />
-											<p:inputText value="#{equityTradeController.idToBeLoaded}"
-												styleClass="tradista-menu-item" />
-											<p:commandButton value="Load" styleClass="rounded-button"
-												action="#{equityTradeController.load}" update="@form" />
+											<div class="flex align-items-center justify-content-between w-full">
+												<div class="flex align-items-center gap-2">
+													<p:commandButton
+														value="#{empty equityTradeController.id ? 'Create' : 'Update'}"
+														styleClass="rounded-button" update="@all">
+														<f:actionListener binding="#{equityTradeController.save()}" />
+														<f:actionListener
+															binding="#{tradesListController.loadTrades()}" />
+														<f:actionListener binding="#{bookController.loadBook()}" />
+														<f:actionListener
+															binding="#{inventoryController.loadInventory()}" />
+													</p:commandButton>
+												</div>
+												<div class="flex align-items-center gap-2">
+													<p:commandButton value="Copy" styleClass="rounded-button"
+														disabled="#{empty equityTradeController.id}"
+														update="@all">
+														<f:actionListener binding="#{equityTradeController.copy()}" />
+														<f:actionListener
+															binding="#{tradesListController.loadTrades()}" />
+														<f:actionListener binding="#{bookController.loadBook()}" />
+														<f:actionListener
+															binding="#{inventoryController.loadInventory()}" />
+													</p:commandButton>
+													<p:commandButton value="New" styleClass="rounded-button"
+														action="#{equityTradeController.clear}" update="@form" />
+													<p:divider layout="vertical" style="margin: 0 0.5rem;" />
+													<p:inputText value="#{equityTradeController.idToBeLoaded}"
+														placeholder="Load by trade ID"
+														styleClass="tradista-menu-item" />
+													<p:commandButton value="Load" styleClass="rounded-button"
+														action="#{equityTradeController.load}" update="@form" />
+												</div>
+											</div>
 										</p:column>
 									</p:row>
 								</f:facet>

@@ -277,6 +277,12 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 	@FXML
 	private Label tradeId;
 
+	@FXML
+	private Button saveButton;
+
+	@FXML
+	private Button copyButton;
+
 	private CcySwapTrade trade;
 
 	@FXML
@@ -795,6 +801,8 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 	private void load(CcySwapTrade trade) {
 		this.trade = trade;
 		tradeId.setText(String.valueOf(trade.getId()));
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+		copyButton.setDisable(false);
 		tradeDate.setValue(trade.getTradeDate());
 		buySell.setValue(trade.isBuy() ? Trade.Direction.BUY : Trade.Direction.SELL);
 		counterparty.setValue(trade.getCounterparty());
@@ -831,10 +839,12 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 
 	@FXML
 	protected void save() {
+		boolean isNew = trade == null || trade.getId() == 0;
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Trade");
-		confirmation.setHeaderText("Save Trade");
-		confirmation.setContentText("Do you want to save this Trade?");
+		confirmation.setTitle(action + " Trade");
+		confirmation.setHeaderText(action + " Trade");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Trade?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -845,6 +855,8 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 
 				trade.setId(ccySwapTradeBusinessDelegate.saveCcySwapTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -868,6 +880,8 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 				trade.setId(0);
 				trade.setId(ccySwapTradeBusinessDelegate.saveCcySwapTrade(trade));
 				tradeId.setText(String.valueOf(trade.getId()));
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
+				copyButton.setDisable(false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				trade.setId(oldTradeId);
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
@@ -1057,6 +1071,8 @@ public class CcySwapTradeDefinitionController extends TradistaTradeBookingContro
 	public void clear() {
 		trade = null;
 		tradeId.setText("");
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
+		copyButton.setDisable(true);
 		settlementDate.setValue(null);
 		maturityDate.setValue(null);
 		notionalAmountOne.clear();

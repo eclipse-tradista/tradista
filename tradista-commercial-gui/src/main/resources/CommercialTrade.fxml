@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import org.eclipse.tradista.core.book.ui.controller.TradistaBookPieChart?>
+<?import org.eclipse.tradista.core.workflow.ui.view.WorkflowActionsPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -15,6 +17,7 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
@@ -65,11 +68,13 @@
         <VBox spacing="10.0" GridPane.columnIndex="1" GridPane.rowIndex="0">
             <HBox spacing="10.0" alignment="CENTER_LEFT">
                 <Label text="Commercial Trade" styleClass="labelBold"/>
+                <WorkflowActionsPane fx:id="workflowActionsPane"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="copyButton" text="Copy" onAction="#copy" disable="true"/>
+                <Button text="New" onAction="#clear"/>
+                <Separator orientation="VERTICAL"/>
                 <TextField fx:id="loadTradeId" promptText="Load by trade ID" onAction="#load"/>
                 <Button text="Load" onAction="#load"/>
-                <Button text="Save" onAction="#save"/>
-                <Button text="Copy" onAction="#copy"/>
-                <Button text="New" onAction="#clear"/>
                 <Button text="Refresh" onAction="#refresh"/>
             </HBox>
 
@@ -83,26 +88,30 @@
                 <GridPane hgap="10.0" vgap="8.0" alignment="CENTER_LEFT">
                     <Label text="Book:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
                     <ComboBox fx:id="book" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="bookValueLabel" visible="false" managed="false" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
                     <Label text="Counterparty:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                     <ComboBox fx:id="counterparty" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label fx:id="counterpartyValueLabel" visible="false" managed="false" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
                     <Label text="Currency:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
                     <ComboBox fx:id="currency" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label fx:id="currencyValueLabel" visible="false" managed="false" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
                     <Label text="Direction (Buy/Sell):" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
                     <ComboBox fx:id="buySell" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <Label fx:id="buySellValueLabel" visible="false" managed="false" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
                     <Label text="Document Ref:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
                     <TextField fx:id="documentReference" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <Label fx:id="documentReferenceValueLabel" visible="false" managed="false" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
 
                     <Label text="Trade Date:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
                     <DatePicker fx:id="tradeDate" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    <Label fx:id="tradeDateValueLabel" visible="false" managed="false" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
 
                     <Label fx:id="statusTitleLabel" text="Status:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
                     <Label fx:id="statusLabel" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
-                    <Label fx:id="applyActionLabel" text="Apply action:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
-                    <ComboBox fx:id="actionComboBox" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
                 </GridPane>
 
                 <VBox spacing="8.0" HBox.hgrow="ALWAYS">

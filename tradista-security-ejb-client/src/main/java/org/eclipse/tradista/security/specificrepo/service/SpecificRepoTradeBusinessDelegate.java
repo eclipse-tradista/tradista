@@ -1,8 +1,11 @@
 package org.eclipse.tradista.security.specificrepo.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.book.model.Book;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.servicelocator.TradistaServiceLocator;
@@ -40,9 +43,93 @@ public class SpecificRepoTradeBusinessDelegate {
 		validator = new SpecificRepoTradeValidator();
 	}
 
-	public long saveSpecificRepoTrade(SpecificRepoTrade trade, String action) throws TradistaBusinessException {
+	public long saveSpecificRepoTrade(SpecificRepoTrade trade) throws TradistaBusinessException {
 		validator.validateTrade(trade);
-		return SecurityUtil.runEx(() -> specificRepoTradeService.saveSpecificRepoTrade(trade, action));
+		return SecurityUtil.runEx(() -> specificRepoTradeService.saveSpecificRepoTrade(trade));
+	}
+
+	/**
+	 * @deprecated use {@link #saveSpecificRepoTrade(SpecificRepoTrade)} for
+	 *             create/update, {@link #applyAction(long, String)} for workflow
+	 *             transitions, or the dedicated methods
+	 *             ({@link #partiallyTerminate}, {@link #allocate},
+	 *             {@link #substitute}) instead.
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
+	public long saveSpecificRepoTrade(SpecificRepoTrade trade, String action) throws TradistaBusinessException {
+		if (StringUtils.isBlank(action)) {
+			throw new TradistaBusinessException("The action is mandatory.");
+		}
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			return saveSpecificRepoTrade(trade);
+		}
+		if (trade == null || trade.getId() <= 0) {
+			throw new TradistaBusinessException(TRADE_ID_MUST_BE_POSITIVE);
+		}
+		if (ActionConstants.PARTIALLY_TERMINATE.equals(action)) {
+			if (trade.getPartialTerminations() == null || trade.getPartialTerminations().isEmpty()) {
+				throw new TradistaBusinessException("Partial termination details are mandatory.");
+			}
+			Map.Entry<LocalDate, BigDecimal> entry = trade.getPartialTerminations().entrySet().iterator().next();
+			return partiallyTerminate(trade.getId(), entry.getKey(), entry.getValue()).getId();
+		}
+		if (ActionConstants.ALLOCATE.equals(action)) {
+			return allocate(trade.getId(), trade.getCollateralToAdd()).getId();
+		}
+		if (ActionConstants.SUBSTITUTE.equals(action)) {
+			return substitute(trade.getId(), trade.getCollateralToAdd(), trade.getCollateralToRemove()).getId();
+		}
+		return applyAction(trade.getId(), action).getId();
+	}
+
+	public SpecificRepoTrade applyAction(long tradeId, String action) throws TradistaBusinessException {
+		if (tradeId <= 0) {
+			throw new TradistaBusinessException(TRADE_ID_MUST_BE_POSITIVE);
+		}
+		if (StringUtils.isBlank(action)) {
+			throw new TradistaBusinessException("The action is mandatory.");
+		}
+		if (ActionConstants.CREATE.equals(action) || ActionConstants.UPDATE.equals(action)) {
+			throw new TradistaBusinessException(
+					String.format("Action '%s' must be performed via saveSpecificRepoTrade.", action));
+		}
+		if (ActionConstants.PARTIALLY_TERMINATE.equals(action) || ActionConstants.ALLOCATE.equals(action)
+				|| ActionConstants.SUBSTITUTE.equals(action)) {
+			throw new TradistaBusinessException(
+					String.format("Action '%s' must be performed via its dedicated method.", action));
+		}
+		return SecurityUtil.runEx(() -> specificRepoTradeService.applyAction(tradeId, action));
+	}
+
+	public SpecificRepoTrade partiallyTerminate(long tradeId, LocalDate date, BigDecimal amount)
+			throws TradistaBusinessException {
+		if (tradeId <= 0) {
+			throw new TradistaBusinessException(TRADE_ID_MUST_BE_POSITIVE);
+		}
+		if (date == null) {
+			throw new TradistaBusinessException("The partial termination date is mandatory.");
+		}
+		if (amount == null || amount.signum() <= 0) {
+			throw new TradistaBusinessException("The partial termination amount must be positive.");
+		}
+		return SecurityUtil.runEx(() -> specificRepoTradeService.partiallyTerminate(tradeId, date, amount));
+	}
+
+	public SpecificRepoTrade allocate(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd)
+			throws TradistaBusinessException {
+		if (tradeId <= 0) {
+			throw new TradistaBusinessException(TRADE_ID_MUST_BE_POSITIVE);
+		}
+		return SecurityUtil.runEx(() -> specificRepoTradeService.allocate(tradeId, collateralToAdd));
+	}
+
+	public SpecificRepoTrade substitute(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd,
+			Map<Security, Map<Book, BigDecimal>> collateralToRemove) throws TradistaBusinessException {
+		if (tradeId <= 0) {
+			throw new TradistaBusinessException(TRADE_ID_MUST_BE_POSITIVE);
+		}
+		return SecurityUtil
+				.runEx(() -> specificRepoTradeService.substitute(tradeId, collateralToAdd, collateralToRemove));
 	}
 
 	public SpecificRepoTrade getSpecificRepoTradeById(long tradeId) throws TradistaBusinessException {

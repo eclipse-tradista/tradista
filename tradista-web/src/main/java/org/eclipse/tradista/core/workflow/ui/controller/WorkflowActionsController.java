@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.tradista.core.action.constants.ActionConstants;
 import org.eclipse.tradista.core.common.exception.TradistaBusinessException;
 import org.eclipse.tradista.core.common.exception.TradistaTechnicalException;
 import org.eclipse.tradista.core.workflow.model.WorkflowObject;
@@ -62,6 +63,11 @@ public class WorkflowActionsController {
 		} catch (TradistaBusinessException | TradistaTechnicalException _) {
 			return Collections.emptyList();
 		}
+	}
+
+	public boolean isEditable(WorkflowObject workflowObject) {
+		List<String> actions = getAvailableActions(workflowObject);
+		return actions.contains(ActionConstants.CREATE) || actions.contains(ActionConstants.UPDATE);
 	}
 
 	public String formatActionLabel(String action) {

@@ -69,6 +69,11 @@ public class CommercialTrade extends Trade<Product> {
 	}
 
 	@Override
+	public String getWorkflow() {
+		return COMMERCIAL;
+	}
+
+	@Override
 	public String getProductType() {
 		return COMMERCIAL;
 	}

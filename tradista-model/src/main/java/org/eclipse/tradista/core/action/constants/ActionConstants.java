@@ -23,7 +23,13 @@ public final class ActionConstants {
 
 	public static final String PARTIALLY_TERMINATE = "PARTIALLY_TERMINATE";
 
+	public static final String ALLOCATE = "ALLOCATE";
+
+	public static final String SUBSTITUTE = "SUBSTITUTE";
+
 	public static final String CREATE = "CREATE";
+
+	public static final String UPDATE = "UPDATE";
 
 	public static final String VALIDATE = "VALIDATE";
 

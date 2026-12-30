@@ -1,6 +1,7 @@
 package org.eclipse.tradista.security.gcrepo.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
 import org.eclipse.tradista.core.book.model.Book;
@@ -29,7 +30,26 @@ import jakarta.ejb.Remote;
 @Remote
 public interface GCRepoTradeService {
 
+	long saveGCRepoTrade(GCRepoTrade trade) throws TradistaBusinessException;
+
+	/**
+	 * @deprecated use {@link #saveGCRepoTrade(GCRepoTrade)} for create/update,
+	 *             {@link #applyAction(long, String)} for workflow transitions, or
+	 *             the dedicated methods ({@link #partiallyTerminate},
+	 *             {@link #allocate}, {@link #substitute}) instead.
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	long saveGCRepoTrade(GCRepoTrade trade, String action) throws TradistaBusinessException;
+
+	GCRepoTrade applyAction(long tradeId, String action) throws TradistaBusinessException;
+
+	GCRepoTrade partiallyTerminate(long tradeId, LocalDate date, BigDecimal amount) throws TradistaBusinessException;
+
+	GCRepoTrade allocate(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd)
+			throws TradistaBusinessException;
+
+	GCRepoTrade substitute(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd,
+			Map<Security, Map<Book, BigDecimal>> collateralToRemove) throws TradistaBusinessException;
 
 	GCRepoTrade getGCRepoTradeById(long id);
 

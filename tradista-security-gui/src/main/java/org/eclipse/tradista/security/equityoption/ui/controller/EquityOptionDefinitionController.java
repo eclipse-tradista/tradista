@@ -29,6 +29,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DateCell;
@@ -86,6 +87,9 @@ public class EquityOptionDefinitionController implements TradistaController {
 
 	@FXML
 	private Label equityOptionId;
+
+	@FXML
+	private Button saveButton;
 
 	@FXML
 	private DatePicker maturityDate;
@@ -167,10 +171,12 @@ public class EquityOptionDefinitionController implements TradistaController {
 
 	@FXML
 	protected void save() {
+		boolean isNew = code.isVisible();
+		String action = isNew ? "Create" : "Update";
 		TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-		confirmation.setTitle("Save Equity Option");
-		confirmation.setHeaderText("Save Equity Option");
-		confirmation.setContentText("Do you want to save this Equity Option?");
+		confirmation.setTitle(action + " Equity Option");
+		confirmation.setHeaderText(action + " Equity Option");
+		confirmation.setContentText("Do you want to " + action.toLowerCase() + " this Equity Option?");
 
 		Optional<ButtonType> result = confirmation.showAndWait();
 		if (result.get() == ButtonType.OK) {
@@ -210,6 +216,7 @@ public class EquityOptionDefinitionController implements TradistaController {
 				strikeLabel.setVisible(true);
 				maturityDateLabel.setVisible(true);
 				contractSpecificationLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -252,6 +259,7 @@ public class EquityOptionDefinitionController implements TradistaController {
 				strikeLabel.setVisible(true);
 				maturityDateLabel.setVisible(true);
 				contractSpecificationLabel.setVisible(true);
+				TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 			} catch (TradistaBusinessException | TradistaTechnicalException te) {
 				TradistaAlert alert = new TradistaAlert(AlertType.ERROR, te.getMessage());
 				alert.showAndWait();
@@ -335,6 +343,7 @@ public class EquityOptionDefinitionController implements TradistaController {
 		strikeLabel.setVisible(true);
 		maturityDateLabel.setVisible(true);
 		contractSpecificationLabel.setVisible(true);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, false);
 	}
 
 	@Override
@@ -342,6 +351,7 @@ public class EquityOptionDefinitionController implements TradistaController {
 	public void clear() {
 		equityOption = null;
 		equityOptionId.setText(StringUtils.EMPTY);
+		TradistaGUIUtil.updateSaveButtonText(saveButton, true);
 		code.clear();
 		strike.clear();
 		maturityDate.setValue(null);

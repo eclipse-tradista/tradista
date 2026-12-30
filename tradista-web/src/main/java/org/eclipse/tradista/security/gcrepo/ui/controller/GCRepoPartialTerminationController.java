@@ -38,6 +38,8 @@ public class GCRepoPartialTerminationController implements Serializable {
 
 	private static final long serialVersionUID = 6423693808393420014L;
 
+	private static final String TRADE_MSG = "tradeMsg";
+
 	private Set<PartialTermination> partialTerminations;
 
 	@Inject
@@ -63,7 +65,7 @@ public class GCRepoPartialTerminationController implements Serializable {
 				}
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
-			FacesContext.getCurrentInstance().addMessage(null,
+			FacesContext.getCurrentInstance().addMessage(TRADE_MSG,
 					new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error", te.getMessage()));
 		}
 	}

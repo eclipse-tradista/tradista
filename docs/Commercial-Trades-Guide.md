@@ -34,9 +34,11 @@ Each Commercial Trade follows the **Commercial** workflow:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> CREATED
-    CREATED --> PROFORMA : NEW
+    [*] --> DRAFT
+    DRAFT --> PROFORMA : CREATE
+    PROFORMA --> PROFORMA : UPDATE
     PROFORMA --> PURCHASE_ORDER : CONFIRM_ORDER
+    PURCHASE_ORDER --> PURCHASE_ORDER : UPDATE
     PURCHASE_ORDER --> INVOICED : INVOICE
     PROFORMA --> CANCELLED : CANCEL
     PURCHASE_ORDER --> CANCELLED : CANCEL
@@ -44,8 +46,10 @@ stateDiagram-v2
     CANCELLED --> [*]
 ```
 
-* When creating a new trade, saving applies the **`NEW`** action and moves the trade from **`CREATED`** to **`PROFORMA`**.
-* When modifying an existing saved trade, you can select an available workflow **Action** (`CONFIRM_ORDER`, `INVOICE`, or `CANCEL`) before saving to transition the trade to the next status.
+* When creating a new trade, clicking **Create** applies the **`CREATE`** action and moves the trade from **`DRAFT`** to **`PROFORMA`**.
+* While in **`PROFORMA`** or **`PURCHASE_ORDER`**, modifications are saved through the circular **`UPDATE`** action. For full details on how `UPDATE` works across Tradista, see the [Special Role of the `UPDATE` Action](Trades-User-Guide#special-role-of-the-update-action).
+* Lifecycle actions (**`CONFIRM_ORDER`**, **`INVOICE`**, **`CANCEL`**) are applied strictly to the persisted trade via `applyAction(tradeId, action)`. If you have unsaved edits in the form, the UI warns you to click **Update** first.
+* When the trade is in a status where neither `CREATE` nor `UPDATE` is available (e.g., `INVOICED`, `CANCELLED`), booking fields are displayed as **read-only labels** and cash flow editing is disabled.
 * Transitioning a trade to **`CANCELLED`** automatically cancels all of its pending (non-settled) cash transfers.
 
 ---

@@ -871,11 +871,11 @@ public class GCRepoCollateralController implements Serializable {
 						updateCollateralToAdd(entry.getValue());
 					}
 				}
-				FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, "Info",
-						"AI Optimization completed successfully."));
+				FacesContext.getCurrentInstance().addMessage(COL_MSG, new FacesMessage(FacesMessage.SEVERITY_INFO,
+						"Info", "AI Optimization completed successfully."));
 			}
 		} catch (TradistaBusinessException | TradistaTechnicalException te) {
-			FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error",
+			FacesContext.getCurrentInstance().addMessage(COL_MSG, new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error",
 					"AI Optimization failed: " + te.getMessage()));
 		}
 	}

@@ -270,9 +270,9 @@ public class JobsController extends TradistaControllerAdapter {
 				throw new TradistaBusinessException("A job instance must be loaded before saving it.");
 			}
 			TradistaAlert confirmation = new TradistaAlert(AlertType.CONFIRMATION);
-			confirmation.setTitle("Save Job Instance");
-			confirmation.setHeaderText("Save Job Instance");
-			confirmation.setContentText("Do you want to save this Job Instance?");
+			confirmation.setTitle("Update Job Instance");
+			confirmation.setHeaderText("Update Job Instance");
+			confirmation.setContentText("Do you want to update this Job Instance?");
 
 			Optional<ButtonType> result = confirmation.showAndWait();
 			if (result.isPresent() && result.get() == ButtonType.OK) {

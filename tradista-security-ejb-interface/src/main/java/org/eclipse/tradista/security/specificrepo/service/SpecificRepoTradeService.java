@@ -1,6 +1,7 @@
 package org.eclipse.tradista.security.specificrepo.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
 import org.eclipse.tradista.core.book.model.Book;
@@ -29,7 +30,28 @@ import jakarta.ejb.Remote;
 @Remote
 public interface SpecificRepoTradeService {
 
+	long saveSpecificRepoTrade(SpecificRepoTrade trade) throws TradistaBusinessException;
+
+	/**
+	 * @deprecated use {@link #saveSpecificRepoTrade(SpecificRepoTrade)} for
+	 *             create/update, {@link #applyAction(long, String)} for workflow
+	 *             transitions, or the dedicated methods
+	 *             ({@link #partiallyTerminate}, {@link #allocate},
+	 *             {@link #substitute}) instead.
+	 */
+	@Deprecated(forRemoval = true, since = "3.4.0")
 	long saveSpecificRepoTrade(SpecificRepoTrade trade, String action) throws TradistaBusinessException;
+
+	SpecificRepoTrade applyAction(long tradeId, String action) throws TradistaBusinessException;
+
+	SpecificRepoTrade partiallyTerminate(long tradeId, LocalDate date, BigDecimal amount)
+			throws TradistaBusinessException;
+
+	SpecificRepoTrade allocate(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd)
+			throws TradistaBusinessException;
+
+	SpecificRepoTrade substitute(long tradeId, Map<Security, Map<Book, BigDecimal>> collateralToAdd,
+			Map<Security, Map<Book, BigDecimal>> collateralToRemove) throws TradistaBusinessException;
 
 	SpecificRepoTrade getSpecificRepoTradeById(long id);
 
