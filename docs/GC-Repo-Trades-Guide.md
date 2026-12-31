@@ -136,7 +136,7 @@ Sums the present value (discounted using the trade currency's **Discount Curve**
 
 #### 7. `PNL` (Method: `defaultPNL`) — *Default PnL*
 Total profit and loss of the trade as of the **Pricing Date** in the **Pricing Currency**:
-$$\text{PNL} = \text{REALIZED\_PNL} + \text{UNREALIZED\_PNL}$$
+$$\text{PNL} = \text{Realized PnL} + \text{Unrealized PnL}$$
 
 ### Book Panel, Cashflows Forecast & AI Analysis
 * **Cashflows Forecast**: Generates opening leg, partial termination, and closing leg cash flows (with optional discounting if a discount curve is configured). Not available for open repos (no End Date) or when the Pricing Date is on/after the End Date.
