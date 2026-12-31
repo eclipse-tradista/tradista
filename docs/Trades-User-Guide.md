@@ -25,9 +25,7 @@ For workflow-managed trades (**Commercial Trades**, **GC Repo Trades**, and **Sp
 
 ### 1. Why a Circular `UPDATE` Action?
 * **Workflow-controlled editability**: A trade can only be modified when its current workflow status explicitly allows the **`UPDATE`** action (or **`CREATE`** when creating a new trade).
-  * **Commercial Trades**: `UPDATE` is available on `PROFORMA` and `PURCHASE_ORDER` (not on `INVOICED` or `CANCELLED`).
-  * **GC Repo & Specific Repo Trades**: `UPDATE` is available on `TO_BE_ALLOCATED` (not on `UNDER_ALLOCATED`, `ALLOCATED`, or `TERMINATED`).
-* **Clean audit trail**: Modifying trade fields always produces an event with `appliedAction = "UPDATE"`, while lifecycle transitions (`CONFIRM_ORDER`, `INVOICE`, `CANCEL`, `PRICE`, `REPRICE`, `TERMINATE`) never silently persist unrelated field edits.
+* **Clean audit trail**: Modifying trade fields always produces an event with `appliedAction = "UPDATE"`, while lifecycle transitions never silently persist unrelated field edits.
 
 ### 2. UI Behavior (Web & JavaFX)
 * **Automatic read-only mode**: When neither `CREATE` nor `UPDATE` is available for the trade's current status, booking fields are rendered as **read-only labels** instead of editable inputs.

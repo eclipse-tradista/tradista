@@ -47,7 +47,7 @@ stateDiagram-v2
 ```
 
 * When creating a new trade, clicking **Create** applies the **`CREATE`** action and moves the trade from **`DRAFT`** to **`PROFORMA`**.
-* While in **`PROFORMA`** or **`PURCHASE_ORDER`**, modifications are saved through the circular **`UPDATE`** action. For full details on how `UPDATE` works across Tradista, see the [Special Role of the `UPDATE` Action](Trades-User-Guide#special-role-of-the-update-action).
+* While in **`PROFORMA`** or **`PURCHASE_ORDER`**, modifications are saved through the circular **`UPDATE`** action. For full details on how `UPDATE` works across Eclipse Tradista, see the [Special Role of the `UPDATE` Action](Trades-User-Guide#special-role-of-the-update-action).
 * Lifecycle actions (**`CONFIRM_ORDER`**, **`INVOICE`**, **`CANCEL`**) are applied strictly to the persisted trade via `applyAction(tradeId, action)`. If you have unsaved edits in the form, the UI warns you to click **Update** first.
 * When the trade is in a status where neither `CREATE` nor `UPDATE` is available (e.g., `INVOICED`, `CANCELLED`), booking fields are displayed as **read-only labels** and cash flow editing is disabled.
 * Transitioning a trade to **`CANCELLED`** automatically cancels all of its pending (non-settled) cash transfers.
